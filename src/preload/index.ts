@@ -4,6 +4,8 @@ import type {
   HideoutData,
   MapsData,
   Progress,
+  QuestProgress,
+  QuestsData,
   ScanStatus,
   UpdateState
 } from '../shared/types'
@@ -16,6 +18,12 @@ const api = {
   getMaps: (mode: GameMode, force = false): Promise<MapsData> =>
     ipcRenderer.invoke('maps:get', mode, force),
   getMapImage: (name: string): Promise<string | null> => ipcRenderer.invoke('maps:image', name),
+  getQuests: (mode: GameMode, force = false): Promise<QuestsData> =>
+    ipcRenderer.invoke('quests:get', mode, force),
+  loadQuestProgress: (mode: GameMode): Promise<QuestProgress> =>
+    ipcRenderer.invoke('quests:progress:load', mode),
+  saveQuestProgress: (mode: GameMode, p: QuestProgress): Promise<void> =>
+    ipcRenderer.invoke('quests:progress:save', mode, p),
   loadProgress: (mode: GameMode): Promise<Progress> => ipcRenderer.invoke('progress:load', mode),
   saveProgress: (mode: GameMode, p: Progress): Promise<void> =>
     ipcRenderer.invoke('progress:save', mode, p),

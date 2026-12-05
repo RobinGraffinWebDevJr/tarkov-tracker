@@ -1,6 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { aspectRatio, project } from '../../../shared/mapview'
-import type { Faction, GameMode, MapInfo, MapsData } from '../../../shared/types'
+import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
+import {
+  emptyQuestProgress,
+  type Faction,
+  type GameMode,
+  type MapInfo,
+  type MapsData,
+  type QuestProgress,
+  type QuestsData
+} from '../../../shared/types'
 
 const FACTION_LABEL: Record<Faction, string> = {
   pmc: 'PMC',
@@ -14,21 +23,35 @@ interface Layers {
   scav: boolean
   shared: boolean
   transits: boolean
+  quests: boolean
   labels: boolean
 }
 
-export default function MapsPage(): React.JSX.Element {
+/** Ouvrir la carte sur une map et une quête précises (depuis l'onglet Quêtes) */
+export interface MapTarget {
+  map: string
+  quest: string
+}
+
+export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.Element {
   const [mode, setMode] = useState<GameMode>(
     () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
   )
   const [data, setData] = useState<MapsData | null>(null)
   const [loading, setLoading] = useState(false)
-  const [mapName, setMapName] = useState(() => localStorage.getItem('mapName') ?? 'customs')
+  const [mapName, setMapName] = useState(
+    () => target?.map ?? localStorage.getItem('mapName') ?? 'customs'
+  )
+  const [quests, setQuests] = useState<QuestsData | null>(null)
+  const [questProgress, setQuestProgress] = useState<QuestProgress>(emptyQuestProgress())
+  /** 'all' = toutes les quêtes en cours, sinon l'id d'une quête */
+  const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
   const [layers, setLayers] = useState<Layers>({
     pmc: true,
     scav: false,
     shared: true,
     transits: true,
+    quests: true,
     labels: true
   })
   const [focus, setFocus] = useState<string | null>(null)
@@ -37,6 +60,8 @@ export default function MapsPage(): React.JSX.Element {
     localStorage.setItem('gameMode', mode)
     let alive = true
     void window.api.getMaps(mode).then((d) => alive && setData(d))
+    void window.api.getQuests(mode).then((d) => alive && setQuests(d))
+    void window.api.loadQuestProgress(mode).then((p) => alive && setQuestProgress(p))
     return () => {
       alive = false
     }
@@ -56,6 +81,25 @@ export default function MapsPage(): React.JSX.Element {
 
   const maps = data?.maps ?? []
   const map = maps.find((m) => m.normalizedName === mapName) ?? maps[0]
+
+  // Quêtes en cours (et celle demandée depuis l'onglet Quêtes) qui ont quelque chose sur cette map
+  const allQuests = useMemo(() => quests?.quests ?? [], [quests])
+  const targetQuest = target?.quest
+  const activeQuests = questProgress.active
+  const candidates = useMemo(() => {
+    const ids = new Set(activeQuests)
+    if (targetQuest) ids.add(targetQuest)
+    return [...ids]
+  }, [activeQuests, targetQuest])
+  const mapId = map?.id
+  const mapObjectives = useMemo(
+    () => (mapId ? objectivesOnMap(allQuests, candidates, mapId) : []),
+    [allQuests, candidates, mapId]
+  )
+  const questsHere = [...new Map(mapObjectives.map((o) => [o.quest.id, o.quest])).values()]
+  const shownObjectives = layers.quests
+    ? mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
+    : []
   const toggle = (k: keyof Layers): void => setLayers((l) => ({ ...l, [k]: !l[k] }))
 
   return (
@@ -111,6 +155,19 @@ export default function MapsPage(): React.JSX.Element {
             <Toggle on={layers.transits} cls="transit" onClick={() => toggle('transits')}>
               Transits
             </Toggle>
+            <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
+              Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
+            </Toggle>
+            {layers.quests && questsHere.length > 0 && (
+              <select value={questFilter} onChange={(e) => setQuestFilter(e.target.value)}>
+                <option value="all">Toutes les quêtes ici</option>
+                {questsHere.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <label className="muted">
               <input type="checkbox" checked={layers.labels} onChange={() => toggle('labels')} />{' '}
               Noms sur la carte
@@ -127,10 +184,18 @@ export default function MapsPage(): React.JSX.Element {
               key={`${mode}-${map.normalizedName}`}
               map={map}
               layers={layers}
+              objectives={shownObjectives}
               focus={focus}
               onFocus={setFocus}
             />
-            <MapSidebar map={map} layers={layers} focus={focus} onFocus={setFocus} />
+            <MapSidebar
+              map={map}
+              layers={layers}
+              objectives={shownObjectives}
+              hasActive={questProgress.active.length > 0}
+              focus={focus}
+              onFocus={setFocus}
+            />
           </div>
         </>
       )}
@@ -165,11 +230,13 @@ const visibleExtracts = (map: MapInfo, layers: Layers): MapInfo['extracts'] =>
 function MapCanvas({
   map,
   layers,
+  objectives,
   focus,
   onFocus
 }: {
   map: MapInfo
   layers: Layers
+  objectives: MapObjective[]
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
@@ -238,7 +305,7 @@ function MapCanvas({
     return <div className="map-frame empty muted">Carte injoignable (tarkov.dev).</div>
   if (!image) return <div className="map-frame empty muted">Chargement de la carte…</div>
 
-  const markers = [
+  const markers: Marker[] = [
     ...visibleExtracts(map, layers).map((e) => ({
       id: e.id,
       name: e.name,
@@ -254,8 +321,41 @@ function MapCanvas({
           x: t.x,
           z: t.z
         }))
-      : [])
+      : []),
+    // Objectifs de quêtes : un repère au centre de chaque zone, un par emplacement d'objet.
+    // group = id de l'objectif : cliquer un repère met en évidence tout l'objectif.
+    ...objectives.flatMap((o) => [
+      ...o.zones.map((z, i) => ({
+        id: `${o.objective.id}:z${i}`,
+        group: o.objective.id,
+        name: o.quest.name,
+        detail: `${o.quest.name} : ${o.objective.text}`,
+        cls: 'quest',
+        x: z.x,
+        z: z.z
+      })),
+      ...o.points.map((pt, i) => ({
+        id: `${o.objective.id}:p${i}`,
+        group: o.objective.id,
+        name: o.quest.name,
+        detail: `${o.quest.name} : ${o.objective.text}`,
+        cls: 'quest item',
+        x: pt.x,
+        z: pt.z
+      }))
+    ])
   ]
+  const zones = objectives.flatMap((o) =>
+    o.zones.map((z, i) => ({
+      id: `${o.objective.id}:z${i}`,
+      group: o.objective.id,
+      points: z.outline
+        .map((p) => project(view, p.x, p.z))
+        .map(({ u, v }) => `${u},${v}`)
+        .join(' ')
+    }))
+  )
+  const groupOf = (m: Marker): string => m.group ?? m.id
 
   return (
     <div
@@ -296,19 +396,34 @@ function MapCanvas({
           }
         >
           <img src={image} alt={map.name} draggable={false} />
+          {zones.length > 0 && (
+            <svg className="zones" viewBox="0 0 1 1" preserveAspectRatio="none">
+              {zones.map((z) => (
+                <polygon
+                  key={z.id}
+                  className={focus === z.group ? 'focus' : ''}
+                  points={z.points}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+          )}
           {markers.map((m) => {
             const { u, v } = project(view, m.x, m.z)
+            const g = groupOf(m)
             return (
               <div
                 key={m.id}
-                className={`marker ${m.cls} ${focus === m.id ? 'focus' : ''}`}
+                className={`marker ${m.cls} ${focus === g ? 'focus' : ''}`}
                 style={{ left: `${u * 100}%`, top: `${v * 100}%` }}
-                title={m.name}
+                title={m.detail ?? m.name}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => onFocus(focus === m.id ? null : m.id)}
+                onClick={() => onFocus(focus === g ? null : g)}
               >
                 <span className="pin" />
-                {(layers.labels || focus === m.id) && <span className="label">{m.name}</span>}
+                {(layers.labels || focus === g) && (
+                  <span className="label">{focus === g && m.detail ? m.detail : m.name}</span>
+                )}
               </div>
             )
           })}
@@ -316,6 +431,18 @@ function MapCanvas({
       )}
     </div>
   )
+}
+
+interface Marker {
+  id: string
+  /** Repères d'un même objectif : mis en évidence ensemble */
+  group?: string
+  name: string
+  /** Texte affiché quand le repère est sélectionné */
+  detail?: string
+  cls: string
+  x: number
+  z: number
 }
 
 interface Zoom {
@@ -356,17 +483,59 @@ function clampPan(z: Zoom, f: Fit): Zoom {
 function MapSidebar({
   map,
   layers,
+  objectives,
+  hasActive,
   focus,
   onFocus
 }: {
   map: MapInfo
   layers: Layers
+  objectives: MapObjective[]
+  hasActive: boolean
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
   const extracts = visibleExtracts(map, layers)
+  const byQuest = new Map<string, MapObjective[]>()
+  for (const o of objectives) byQuest.set(o.quest.id, [...(byQuest.get(o.quest.id) ?? []), o])
   return (
     <div className="map-side">
+      {layers.quests && (
+        <section>
+          <h3>Quêtes sur cette map</h3>
+          {byQuest.size === 0 && (
+            <p className="muted">
+              {hasActive
+                ? 'Aucun objectif positionné ici pour tes quêtes en cours.'
+                : 'Passe des quêtes « en cours » dans l’onglet Quêtes pour les voir ici.'}
+            </p>
+          )}
+          {[...byQuest.values()].map((objs) => (
+            <div key={objs[0].quest.id} className="quest-block">
+              <div className="quest-title">{objs[0].quest.name}</div>
+              <ul>
+                {objs.map((o) => (
+                  <li
+                    key={o.objective.id}
+                    className={focus === o.objective.id ? 'focus' : ''}
+                    onClick={() => onFocus(focus === o.objective.id ? null : o.objective.id)}
+                  >
+                    <span className="dot quest" />
+                    <span className="grow">
+                      {o.objective.text}
+                      {o.objective.optional && <span className="muted"> (facultatif)</span>}
+                    </span>
+                    <span className="muted">
+                      {o.points.length > 1 ? `${o.points.length} empl.` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+
       <section>
         <h3>Extracts ({extracts.length})</h3>
         {extracts.length === 0 && <p className="muted">Aucun extract pour les filtres choisis.</p>}

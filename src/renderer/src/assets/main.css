@@ -124,3 +124,40 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 .map-side li.boss:hover { background: none; }
 .map-side .grow { flex: 1; }
 .map-side a { font-size: 12px; }
+
+/* Quêtes sur la carte */
+:root { --quest: #ff8c42; }
+.marker.quest, .dot.quest, .toggle.quest { --c: var(--quest); }
+.marker.quest .pin { border-radius: 2px; }
+.marker.quest.item .pin { width: 10px; height: 10px; left: -5px; top: -5px; border-radius: 50%; }
+.marker.quest .label { font-weight: 500; }
+svg.zones { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+svg.zones polygon { fill: #ff8c4233; stroke: var(--quest); stroke-width: 1.5; }
+svg.zones polygon.focus { fill: #ff8c4266; stroke-width: 3; }
+.quest-block + .quest-block { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.quest-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+
+/* Onglet Quêtes */
+input.search { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; min-width: 220px; }
+section.trader { margin-bottom: 18px; }
+section.trader h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+section.trader h3 img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.quest-list { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.quest + .quest { border-top: 1px solid var(--border); }
+.quest-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; }
+.quest-head:hover { background: var(--panel-2); }
+.quest-head .grow { flex: 1; display: flex; align-items: center; gap: 8px; }
+.quest-head .lvl { width: 52px; text-align: right; }
+.quest-head .actions { display: flex; gap: 6px; }
+.quest-head .actions button { padding: 3px 10px; font-size: 12px; }
+.quest.done .quest-head { opacity: .5; }
+.quest.locked .quest-head strong { color: var(--muted); }
+.pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; width: 82px; text-align: center; background: var(--panel-2); }
+.pill.available { color: var(--trader); } .pill.active { color: var(--quest); } .pill.done { color: var(--muted); } .pill.locked { color: var(--muted); }
+.quest-body { padding: 4px 16px 12px 24px; font-size: 13px; }
+.quest-body ul { margin: 6px 0; padding: 0; list-style: none; }
+.quest-body li { padding: 2px 0; }
+.quest-body .nopos { color: var(--muted); display: inline-block; width: 18px; text-align: center; }
+.quest-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.quest-links button { font-size: 12px; padding: 3px 10px; }
+.marker.quest.focus .label { white-space: normal; width: max-content; max-width: 280px; }

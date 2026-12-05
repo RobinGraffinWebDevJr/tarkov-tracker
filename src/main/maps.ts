@@ -134,7 +134,7 @@ interface RawMap {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `maps-cache-v2-${mode}.json`)
+  join(app.getPath('userData'), `maps-cache-v3-${mode}.json`)
 const svgDir = (): string => join(app.getPath('userData'), 'maps')
 
 async function getJson<T>(path: string): Promise<T> {
@@ -194,8 +194,10 @@ export async function getMaps(mode: GameMode, forceRefresh = false): Promise<Map
         players: m.players,
         wiki: m.wiki ?? null,
         extracts: m.extracts
-          .map((e) => ({
-            id: e.id,
+          // tarkov.dev donne le même id aux versions PMC et Scav d'un extract (Usine, Bois) :
+          // on rend l'id unique, sinon React confond les deux dans la liste
+          .map((e, i) => ({
+            id: `${e.id}:${i}`,
             name: t[e.name] ?? e.name,
             faction: toFaction(e.faction),
             ...xz(e.position)

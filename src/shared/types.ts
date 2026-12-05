@@ -132,3 +132,83 @@ export interface MapsData {
   fromCache: boolean
   error?: string
 }
+
+export interface MapPoint {
+  x: number
+  z: number
+}
+
+/** Zone d'un objectif (aller à, marquer, poser, éliminer dans la zone) */
+export interface QuestZone {
+  map: string
+  outline: MapPoint[]
+  x: number
+  z: number
+  /** Hauteur du centre, pour indiquer un étage */
+  y: number
+}
+
+export interface QuestObjective {
+  id: string
+  text: string
+  type: string
+  optional: boolean
+  zones: QuestZone[]
+  /** Emplacements possibles d'un objet de quête */
+  points: (MapPoint & { map: string; y: number })[]
+}
+
+export type QuestFaction = 'Any' | 'BEAR' | 'USEC'
+
+export interface QuestRequirement {
+  id: string
+  /** Statuts de la quête requise qui débloquent celle-ci : complete, active, failed */
+  status: string[]
+}
+
+export interface Quest {
+  id: string
+  name: string
+  traderId: string
+  minLevel: number
+  faction: QuestFaction
+  kappa: boolean
+  lightkeeper: boolean
+  wiki: string | null
+  /** Map principale de la quête (id de map), null si plusieurs ou aucune */
+  map: string | null
+  requires: QuestRequirement[]
+  objectives: QuestObjective[]
+}
+
+export interface Trader {
+  id: string
+  name: string
+  imageLink: string | null
+}
+
+export interface QuestsData {
+  mode: GameMode
+  quests: Quest[]
+  /** Dans l'ordre du jeu */
+  traders: Trader[]
+  fetchedAt: number
+  fromCache: boolean
+  error?: string
+}
+
+export interface QuestProgress {
+  level: number
+  faction: 'BEAR' | 'USEC'
+  /** Quêtes terminées */
+  done: string[]
+  /** Quêtes en cours (affichées sur la carte) */
+  active: string[]
+}
+
+export const emptyQuestProgress = (): QuestProgress => ({
+  level: 1,
+  faction: 'USEC',
+  done: [],
+  active: []
+})

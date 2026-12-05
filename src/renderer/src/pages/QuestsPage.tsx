@@ -1,0 +1,346 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  lockOf,
+  markDone,
+  questMaps,
+  questStatus,
+  setActive,
+  unmarkDone,
+  type QuestStatus
+} from '../../../shared/quests'
+import {
+  emptyQuestProgress,
+  type GameMode,
+  type MapsData,
+  type Quest,
+  type QuestProgress,
+  type QuestsData
+} from '../../../shared/types'
+import type { MapTarget } from './MapsPage'
+
+type StatusFilter = 'todo' | QuestStatus | 'all'
+
+const STATUS_LABEL: Record<QuestStatus, string> = {
+  available: 'Disponible',
+  active: 'En cours',
+  done: 'Terminée',
+  locked: 'Verrouillée'
+}
+
+export default function QuestsPage({
+  onShowOnMap
+}: {
+  onShowOnMap: (target: MapTarget) => void
+}): React.JSX.Element {
+  const [mode, setMode] = useState<GameMode>(
+    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
+  )
+  const [data, setData] = useState<QuestsData | null>(null)
+  const [maps, setMaps] = useState<MapsData | null>(null)
+  const [progress, setProgress] = useState<QuestProgress>(emptyQuestProgress())
+  /** Mode dont la progression est chargée : tant qu'il diffère de mode, aucune sauvegarde */
+  const [loadedFor, setLoadedFor] = useState<GameMode | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [trader, setTrader] = useState('all')
+  const [status, setStatus] = useState<StatusFilter>('todo')
+  const [kappaOnly, setKappaOnly] = useState(false)
+  const [mapFilter, setMapFilter] = useState('all')
+  const [search, setSearch] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+
+  useEffect(() => {
+    localStorage.setItem('gameMode', mode)
+    let alive = true
+    void window.api.getQuests(mode).then((d) => alive && setData(d))
+    void window.api.getMaps(mode).then((d) => alive && setMaps(d))
+    void window.api.loadQuestProgress(mode).then((p) => {
+      if (!alive) return
+      setProgress(p)
+      setLoadedFor(mode)
+    })
+    return () => {
+      alive = false
+    }
+  }, [mode])
+
+  // Sauvegarde à chaque action. Juste après un changement de mode, progress contient encore
+  // celle de l'ancien mode : on ignore l'action plutôt que de l'écrire dans le fichier du nouveau.
+  const ready = loadedFor === mode
+  const update = (fn: (p: QuestProgress) => QuestProgress): void => {
+    if (!ready) return
+    const next = fn(progress)
+    setProgress(next)
+    void window.api.saveQuestProgress(mode, next)
+  }
+
+  const forceRefresh = async (): Promise<void> => {
+    setLoading(true)
+    setData(await window.api.getQuests(mode, true))
+    setLoading(false)
+  }
+
+  const quests = useMemo(() => data?.quests ?? [], [data])
+  const byId = useMemo(() => new Map(quests.map((q) => [q.id, q])), [quests])
+  const mapById = useMemo(() => new Map((maps?.maps ?? []).map((m) => [m.id, m])), [maps])
+  const statusOf = useMemo(() => {
+    const done = new Set(progress.done)
+    const active = new Set(progress.active)
+    return new Map(quests.map((q) => [q.id, questStatus(q, progress, done, active)]))
+  }, [quests, progress])
+
+  const needle = search.trim().toLowerCase()
+  const visible = quests.filter((q) => {
+    const s = statusOf.get(q.id)!
+    if (status === 'todo' ? s !== 'available' && s !== 'active' : status !== 'all' && s !== status)
+      return false
+    if (trader !== 'all' && q.traderId !== trader) return false
+    if (kappaOnly && !q.kappa) return false
+    if (mapFilter !== 'all' && q.map !== mapFilter && !questMaps(q).includes(mapFilter))
+      return false
+    if (needle && !q.name.toLowerCase().includes(needle)) return false
+    // Quêtes de l'autre faction : jamais faisables, inutile de les montrer
+    if (q.faction !== 'Any' && q.faction !== progress.faction) return false
+    return true
+  })
+
+  // Les quêtes de l'autre faction ne comptent nulle part (ni affichées, ni dans les compteurs)
+  const eligible = quests.filter((q) => q.faction === 'Any' || q.faction === progress.faction)
+  const count = (s: QuestStatus): number => eligible.filter((q) => statusOf.get(q.id) === s).length
+  const kappaLeft = eligible.filter((q) => q.kappa && statusOf.get(q.id) !== 'done').length
+  const traders = data?.traders ?? []
+  const mapName = (id: string | null): string => (id ? (mapById.get(id)?.name ?? '') : '')
+
+  return (
+    <>
+      <div className="topbar">
+        <h2>Quêtes</h2>
+        <div className="seg">
+          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
+            PvP
+          </button>
+          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
+            PvE
+          </button>
+        </div>
+        <label className="muted">
+          Niveau{' '}
+          <input
+            type="number"
+            min={1}
+            max={79}
+            value={progress.level}
+            onChange={(e) =>
+              update((p) => ({ ...p, level: Math.max(1, Number(e.target.value) || 1) }))
+            }
+          />
+        </label>
+        <select
+          value={progress.faction}
+          onChange={(e) => update((p) => ({ ...p, faction: e.target.value as 'BEAR' | 'USEC' }))}
+        >
+          <option value="USEC">USEC</option>
+          <option value="BEAR">BEAR</option>
+        </select>
+        <span className="spacer" />
+        <button onClick={() => void forceRefresh()} disabled={loading || !data}>
+          {loading || !data ? 'Chargement…' : 'Actualiser'}
+        </button>
+      </div>
+
+      {data?.error && (
+        <div className="warn">
+          API tarkov.dev injoignable
+          {data.fetchedAt ? ', affichage des dernières données en cache' : ''}.{' '}
+          <span className="muted">{data.error.slice(0, 160)}</span>
+        </div>
+      )}
+
+      <div className="cards">
+        <Card label="Disponibles" value={String(count('available'))} />
+        <Card label="En cours" value={String(count('active'))} />
+        <Card label="Terminées" value={`${count('done')} / ${eligible.length}`} />
+        <Card label="Kappa restantes" value={String(kappaLeft)} />
+      </div>
+
+      <div className="topbar">
+        <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
+          <option value="todo">À faire (disponibles et en cours)</option>
+          <option value="available">Disponibles</option>
+          <option value="active">En cours</option>
+          <option value="locked">Verrouillées</option>
+          <option value="done">Terminées</option>
+          <option value="all">Toutes</option>
+        </select>
+        <select value={trader} onChange={(e) => setTrader(e.target.value)}>
+          <option value="all">Tous les marchands</option>
+          {traders.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <select value={mapFilter} onChange={(e) => setMapFilter(e.target.value)}>
+          <option value="all">Toutes les maps</option>
+          {(maps?.maps ?? []).map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        <label className="muted">
+          <input
+            type="checkbox"
+            checked={kappaOnly}
+            onChange={(e) => setKappaOnly(e.target.checked)}
+          />{' '}
+          Kappa seulement
+        </label>
+        <input
+          className="search"
+          type="search"
+          placeholder="Rechercher une quête"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
+      {data && visible.length === 0 && <p className="muted">Aucune quête pour ces filtres.</p>}
+
+      {traders.map((t) => {
+        const list = visible.filter((q) => q.traderId === t.id)
+        if (list.length === 0) return null
+        return (
+          <section key={t.id} className="trader">
+            <h3>
+              {t.imageLink && <img src={t.imageLink} alt="" />}
+              {t.name} <span className="muted">({list.length})</span>
+            </h3>
+            <div className="quest-list">
+              {list.map((q) => (
+                <QuestRow
+                  key={q.id}
+                  quest={q}
+                  status={statusOf.get(q.id)!}
+                  progress={progress}
+                  open={open === q.id}
+                  onToggle={() => setOpen(open === q.id ? null : q.id)}
+                  mapName={mapName}
+                  questName={(id) => byId.get(id)?.name ?? id}
+                  onStart={(on) => update((p) => setActive(q, p, on))}
+                  onDone={(on) => update((p) => (on ? markDone(q, p, byId) : unmarkDone(q, p)))}
+                  onShowOnMap={(mapId) => {
+                    const m = mapById.get(mapId)
+                    if (m) onShowOnMap({ map: m.normalizedName, quest: q.id })
+                  }}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      })}
+    </>
+  )
+}
+
+function Card({ label, value }: { label: string; value: string }): React.JSX.Element {
+  return (
+    <div className="card">
+      <div className="label">{label}</div>
+      <div className="value">{value}</div>
+    </div>
+  )
+}
+
+function QuestRow({
+  quest: q,
+  status,
+  progress,
+  open,
+  onToggle,
+  mapName,
+  questName,
+  onStart,
+  onDone,
+  onShowOnMap
+}: {
+  quest: Quest
+  status: QuestStatus
+  progress: QuestProgress
+  open: boolean
+  onToggle: () => void
+  mapName: (id: string | null) => string
+  questName: (id: string) => string
+  onStart: (on: boolean) => void
+  onDone: (on: boolean) => void
+  onShowOnMap: (mapId: string) => void
+}): React.JSX.Element {
+  const lock = status === 'locked' ? lockOf(q, progress) : null
+  const onMaps = questMaps(q)
+  return (
+    <div className={`quest ${status} ${open ? 'open' : ''}`}>
+      <div className="quest-head" onClick={onToggle}>
+        <span className="grow">
+          <strong>{q.name}</strong>
+          {q.kappa && <span className="badge currency">Kappa</span>}
+          {q.faction !== 'Any' && <span className="badge trader">{q.faction}</span>}
+        </span>
+        <span className="muted">
+          {mapName(q.map) || (onMaps.length > 1 ? 'Plusieurs maps' : '')}
+        </span>
+        <span className="muted lvl">{q.minLevel > 1 ? `niv. ${q.minLevel}` : ''}</span>
+        <span className={`pill ${status}`}>{STATUS_LABEL[status]}</span>
+        <span className="actions" onClick={(e) => e.stopPropagation()}>
+          {status === 'available' && <button onClick={() => onStart(true)}>Commencer</button>}
+          {status === 'active' && <button onClick={() => onStart(false)}>Arrêter</button>}
+          {status !== 'done' ? (
+            <button onClick={() => onDone(true)} title="Termine aussi les quêtes à faire avant">
+              Terminée ✓
+            </button>
+          ) : (
+            <button onClick={() => onDone(false)}>Annuler</button>
+          )}
+        </span>
+      </div>
+      {open && (
+        <div className="quest-body">
+          {lock && (
+            <p className="warn">
+              {[
+                lock.level != null ? `Niveau ${lock.level} requis` : null,
+                lock.faction ? `Réservée aux ${q.faction}` : null,
+                lock.quests.length ? `Après : ${lock.quests.map(questName).join(', ')}` : null
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+          <ul>
+            {q.objectives.map((o) => (
+              <li key={o.id}>
+                <span className={o.zones.length || o.points.length ? 'pos' : 'nopos'}>
+                  {o.zones.length || o.points.length ? '📍' : '•'}
+                </span>{' '}
+                {o.text}
+                {o.optional && <span className="muted"> (facultatif)</span>}
+              </li>
+            ))}
+          </ul>
+          <div className="quest-links">
+            {onMaps.map((id) =>
+              mapName(id) ? (
+                <button key={id} onClick={() => onShowOnMap(id)}>
+                  Voir sur {mapName(id)}
+                </button>
+              ) : null
+            )}
+            {q.wiki && (
+              <a className="muted" href={q.wiki} target="_blank" rel="noreferrer">
+                Wiki ↗
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

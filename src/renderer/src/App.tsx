@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
 import ScanPage from './pages/ScanPage'
-import MapsPage from './pages/MapsPage'
+import MapsPage, { type MapTarget } from './pages/MapsPage'
+import QuestsPage from './pages/QuestsPage'
 import type { UpdateState } from '../../shared/types'
 
 type Tab = 'hideout' | 'maps' | 'scan' | 'quests'
 
 function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
+  /** Map et quête à ouvrir quand on vient de l'onglet Quêtes */
+  const [mapTarget, setMapTarget] = useState<MapTarget | undefined>()
+  const go = (t: Tab): void => {
+    setMapTarget(undefined)
+    setTab(t)
+  }
   const [update, setUpdate] = useState<UpdateState | null>(null)
 
   useEffect(() => {
@@ -20,18 +27,18 @@ function App(): React.JSX.Element {
         <h1>TARKOV TRACKER</h1>
         <button
           className={`nav ${tab === 'hideout' ? 'active' : ''}`}
-          onClick={() => setTab('hideout')}
+          onClick={() => go('hideout')}
         >
           Planque
         </button>
-        <button className={`nav ${tab === 'maps' ? 'active' : ''}`} onClick={() => setTab('maps')}>
+        <button className={`nav ${tab === 'maps' ? 'active' : ''}`} onClick={() => go('maps')}>
           Maps
         </button>
-        <button className={`nav ${tab === 'scan' ? 'active' : ''}`} onClick={() => setTab('scan')}>
+        <button className={`nav ${tab === 'scan' ? 'active' : ''}`} onClick={() => go('scan')}>
           Scan inventaire
         </button>
-        <button className="nav" disabled>
-          Quêtes (bientôt)
+        <button className={`nav ${tab === 'quests' ? 'active' : ''}`} onClick={() => go('quests')}>
+          Quêtes
         </button>
         <div className="sidebar-foot">
           {update?.kind === 'available' && (
@@ -64,7 +71,20 @@ function App(): React.JSX.Element {
       </aside>
       <main className="main">
         {tab === 'hideout' && <HideoutPage />}
-        {tab === 'maps' && <MapsPage />}
+        {tab === 'maps' && (
+          <MapsPage
+            key={mapTarget ? `${mapTarget.map}-${mapTarget.quest}` : 'maps'}
+            target={mapTarget}
+          />
+        )}
+        {tab === 'quests' && (
+          <QuestsPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
         {tab === 'scan' && <ScanPage />}
       </main>
     </div>
