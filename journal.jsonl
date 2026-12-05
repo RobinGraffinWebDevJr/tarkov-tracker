@@ -43,3 +43,4 @@
 {"id":43,"ts":"2026-12-05 21:25:08","action":"note","summary":"Starting: quêtes (pair-1z4p onglet, pair-i5y9 calque carte) — nouveaux src/main/quests.ts, src/shared/quests.ts, pages/QuestsPage.tsx ; touche types.ts, index.ts, preload, App.tsx, MapsPage.tsx, main.css","tags":"task","session":"pty-d4f776c1","branch":"feat/quetes"}
 {"id":44,"ts":"2026-12-05 21:29:38","action":"issue_created","ref":"pair-0ley","summary":"Maps : extracts PMC/Scav au même id dupliqués dans la liste","branch":"feat/quetes"}
 {"id":45,"ts":"2026-12-05 21:29:39","action":"crew_ticket","ref":"pair-0ley","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/quetes"}
+{"id":46,"ts":"2026-12-05 21:29:39","action":"comment_added","ref":"pair-0ley","summary":"Corrigé et vérifié dans l'app (compte de la liste = éléments affichés sur Usi...","branch":"feat/quetes"}
