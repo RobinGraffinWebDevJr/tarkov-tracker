@@ -93,3 +93,5 @@
 {"id":93,"ts":"2026-12-05 22:42:23","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":8.272973,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":8.272973}","tags":"cost","session":"pty-d4f776c1","branch":"feat/quetes"}
 {"id":94,"ts":"2026-12-05 22:48:47","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":8.338051,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":8.338051}","tags":"cost","session":"pty-d4f776c1","branch":"feat/quetes"}
 {"id":95,"ts":"2026-12-05 22:51:10","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":8.653811,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":8.653811}","tags":"cost","session":"pty-d4f776c1","branch":"feat/quetes"}
+{"id":96,"ts":"2026-12-05 22:52:39","action":"issue_created","ref":"pair-q2tv","summary":"Onglet Histoire : 10 chapitres, arbre du Ticket, suivi et carte","branch":"feat/histoire"}
+{"id":97,"ts":"2026-12-05 22:52:39","action":"crew_ticket","ref":"pair-q2tv","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/histoire"}
