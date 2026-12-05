@@ -38,3 +38,4 @@
 {"id":38,"ts":"2026-12-05 21:24:46","action":"crew_ticket","ref":"pair-1z4p","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/onglet-maps"}
 {"id":39,"ts":"2026-12-05 21:24:46","action":"issue_created","ref":"pair-i5y9","summary":"Calque Quêtes sur la carte : zones et objets des quêtes en cours","branch":"feat/onglet-maps"}
 {"id":40,"ts":"2026-12-05 21:24:46","action":"crew_ticket","ref":"pair-i5y9","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/onglet-maps"}
+{"id":41,"ts":"2026-12-05 21:25:07","action":"status_changed","ref":"pair-1z4p","summary":"open → in_progress","branch":"feat/quetes"}
