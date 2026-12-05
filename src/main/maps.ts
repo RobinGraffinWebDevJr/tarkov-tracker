@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
+import { gameToTile, tileToGame, type TileTransform } from '../shared/mapview.ts'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -10,12 +11,118 @@ const DATA_TTL_MS = 6 * 60 * 60 * 1000
 const SVG_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
- * Pose des cartes SVG, reprise de la carte interactive de tarkov.dev
- * (github.com/the-hideout/tarkov-dev, src/data/maps.json : svgPath, svgLayer, coordinateRotation,
- * svgBounds ou bounds). Labo, Labyrinthe et Brise-glace n'existent qu'en tuiles : pas de carte.
+ * Pose des cartes, reprise de la carte interactive de tarkov.dev
+ * (github.com/the-hideout/tarkov-dev, src/data/maps.json). Cartes SVG : svgPath, svgLayer,
+ * coordinateRotation, svgBounds ou bounds. Labo, Labyrinthe et Brise-glace n'existent qu'en tuiles :
+ * transform, tileSize, tilePath et layers ; les tuiles sont assemblées en une image (getMapImage).
  */
+interface SvgView extends MapView {
+  svgPath: string
+  /** Groupe SVG du rez-de-chaussée : les étages sont masqués */
+  layer: string
+}
+interface TileView extends MapView {
+  tiles: TileTransform & {
+    /** Zoom des tuiles assemblées : 2^zoom tuiles de côté */
+    zoom: number
+    /** Chemin des tuiles de chaque niveau ({z}/{x}/{y}), dans l'ordre de levels */
+    paths: string[]
+    key: string
+  }
+}
+type View = SvgView | TileView
+
+const TILES = 'https://assets.tarkov.dev/maps'
+
+/** Bounds = carré complet des tuiles, quand ceux de tarkov.dev ne correspondent pas à la carte */
+function fullSquare(t: TileTransform): MapView['bounds'] {
+  const a = tileToGame(t, 0, 0)
+  const b = tileToGame(t, t.tileSize, t.tileSize)
+  return [
+    [a.x, a.z],
+    [b.x, b.z]
+  ]
+}
+
+const ICEBREAKER_LEVELS: [string, string][] = [
+  ['Infirmerie', '06_infirmary'],
+  ['Salle de contrôle', '00_control_room'],
+  ['Salle des machines', '01_engine_room'],
+  ['Salle des machines (haut)', '02_engine_room_upper'],
+  ['Pompes à carburant (bas)', '03_fuel_pumps_lower'],
+  ['Pompes à carburant', '04_fuel_pumps'],
+  ['Stockage et sécurité', '05_storage_ecurity'],
+  ['Héliport', '07_helipad'],
+  ['Gymnase et cantine', '08_gym-canteen'],
+  ["Quartiers de l'équipage (bas)", '09_accommodation_lower'],
+  ["Quartiers de l'équipage (milieu)", '10_accommodation_mid'],
+  ["Quartiers de l'équipage (haut)", '11_accommodation_upper'],
+  ['Pont des officiers', '12_officers_deck'],
+  ['Escalier (bloqué)', '13_stairs_blocked'],
+  ['Passerelle', '14_bridge'],
+  ['Toit de la passerelle', '15_bridge_roof']
+]
+/**
+ * Le transform publié pour le Brise-glace ([2, 125, 3.5, 91]) place l'extract hors de l'image.
+ * Recalé à la main sur les tuiles : échelle horizontale publiée gardée (2), décalage et échelle
+ * verticale ajustés pour que l'extract hélicoptère tombe sur l'héliport et que les portes à clé et
+ * objets au sol tombent dans la superstructure (niveaux Héliport et Quartiers de l'équipage).
+ */
+const icebreakerTiles: TileTransform = {
+  transform: [2, 128.4, 1.48, 133.8],
+  rotation: 180,
+  tileSize: 256
+}
+
+const TILE_VIEWS: Record<string, TileView> = {
+  'the-lab': {
+    rotation: 270,
+    bounds: [
+      [-80, -477],
+      [-287, -193]
+    ],
+    levels: ['1er niveau', '2e niveau', 'Sous-sol technique'],
+    tiles: {
+      key: 'labs_v4',
+      transform: [0.575, 281.2, 0.575, 193.7],
+      rotation: 270,
+      tileSize: 175,
+      zoom: 4,
+      paths: ['labs_v4/1st', 'labs_v4/2nd', 'labs_v4/technical']
+    }
+  },
+  'the-labyrinth': {
+    rotation: 270,
+    bounds: [
+      [-52, -37],
+      [53, 76]
+    ],
+    tiles: {
+      key: 'labyrinth',
+      transform: [2.115, 85.5, 2.115, 128],
+      rotation: 270,
+      tileSize: 256,
+      zoom: 4,
+      paths: ['labyrinth/main']
+    }
+  },
+  // Les bounds publiés pour le Brise-glace sont ceux de l'Usine (copie) : on prend le carré complet
+  icebreaker: {
+    rotation: 180,
+    bounds: fullSquare(icebreakerTiles),
+    levels: ICEBREAKER_LEVELS.map(([n]) => n),
+    tiles: {
+      key: 'icebreaker',
+      ...icebreakerTiles,
+      zoom: 4,
+      paths: ICEBREAKER_LEVELS.map(([, p]) => `icebreaker/${p}`)
+    }
+  }
+}
+
 const SVG = 'https://assets.tarkov.dev/maps/svg'
-const VIEWS: Record<string, MapView> = {
+const VIEWS: Record<string, View> = {
+  ...TILE_VIEWS,
   customs: {
     svgPath: `${SVG}/Customs.svg`,
     layer: 'Ground_Level',
@@ -111,7 +218,9 @@ const VIEWS: Record<string, MapView> = {
 const ALT_VIEWS: Record<string, string> = {
   'night-factory': 'factory',
   'infected-factory': 'factory',
-  'ground-zero-21': 'ground-zero'
+  'ground-zero-21': 'ground-zero',
+  'the-lab-dark': 'the-lab',
+  'infected-lab': 'the-lab'
 }
 /** Maps sans intérêt pour un raid normal */
 const HIDDEN = new Set(['ground-zero-tutorial'])
@@ -164,7 +273,12 @@ function toBosses(raw: RawMap['bosses'], tr: Translations): MapBoss[] {
 
 async function readCache(mode: GameMode): Promise<MapsData | null> {
   try {
-    return JSON.parse(await readFile(dataPath(mode), 'utf-8')) as MapsData
+    const data = JSON.parse(await readFile(dataPath(mode), 'utf-8')) as MapsData
+    // La pose des cartes vient du code, pas du cache : une mise à jour de l'appli s'applique tout de suite
+    return {
+      ...data,
+      maps: data.maps.map((m) => ({ ...m, view: publicView(viewFor(m.normalizedName)) }))
+    }
   } catch {
     return null
   }
@@ -210,7 +324,7 @@ export async function getMaps(mode: GameMode, forceRefresh = false): Promise<Map
           ...xz(tt.position)
         })),
         bosses: toBosses(m.bosses, t),
-        view: viewFor(m.normalizedName)
+        view: publicView(viewFor(m.normalizedName))
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 
@@ -225,20 +339,25 @@ export async function getMaps(mode: GameMode, forceRefresh = false): Promise<Map
 }
 
 /** Seules les clés de VIEWS / ALT_VIEWS comptent : un nom venu du renderer ne peut pas viser autre chose. */
-const viewFor = (name: string): MapView | null => {
+const viewFor = (name: string): View | null => {
   const key = Object.hasOwn(ALT_VIEWS, name) ? ALT_VIEWS[name] : name
   return Object.hasOwn(VIEWS, key) ? VIEWS[key] : null
 }
 
 const xz = (p: Pos): Pos => ({ x: p.x, z: p.z })
 
+/** Ce que le renderer a besoin de savoir pour poser les repères */
+const publicView = (v: View | null): MapView | null =>
+  v && { rotation: v.rotation, bounds: v.bounds, ...(v.levels ? { levels: v.levels } : {}) }
+
 /**
  * Carte SVG en data URL, étages masqués et étirée sur ses coordonnées (preserveAspectRatio none),
  * pour que les marqueurs posés en pourcentage tombent au bon endroit.
  */
-export async function getMapImage(normalizedName: string): Promise<string | null> {
+export async function getMapImage(normalizedName: string, level = 0): Promise<string | null> {
   const view = viewFor(normalizedName)
   if (!view) return null
+  if ('tiles' in view) return tileImage(view, level)
   const file = join(svgDir(), view.svgPath.split('/').pop() ?? 'map.svg')
   let svg: string | null = null
   try {
@@ -266,4 +385,98 @@ export async function getMapImage(normalizedName: string): Promise<string | null
     return `<svg${clean} preserveAspectRatio="none">${layerStyle}`
   })
   return `data:image/svg+xml;base64,${Buffer.from(patched).toString('base64')}`
+}
+
+const TILE_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const tileImages = new Map<string, Promise<string | null>>()
+/** Une image assemblée pèse jusqu'à ~17 Mo : on n'en garde que les dernières vues */
+const TILE_IMAGES_MAX = 4
+
+/**
+ * Carte en tuiles : les tuiles qui couvrent bounds, assemblées dans un SVG (data URL) recadré sur
+ * bounds. Tuiles en cache disque, image en cache mémoire.
+ */
+function tileImage(view: TileView, level: number): Promise<string | null> {
+  const lvl = Number.isInteger(level) && level >= 0 && level < view.tiles.paths.length ? level : 0
+  const key = `${view.tiles.key}:${lvl}`
+  let p = tileImages.get(key)
+  if (!p) {
+    p = buildTileImage(view, lvl).catch((e) => {
+      tileImages.delete(key)
+      throw e
+    })
+    tileImages.set(key, p)
+    while (tileImages.size > TILE_IMAGES_MAX) tileImages.delete(tileImages.keys().next().value!)
+  } else {
+    // Remise en fin de file : la plus récemment vue est gardée le plus longtemps
+    tileImages.delete(key)
+    tileImages.set(key, p)
+  }
+  return p
+}
+
+async function buildTileImage(view: TileView, level: number): Promise<string | null> {
+  const t = view.tiles
+  const scale = 2 ** t.zoom
+  const corners = view.bounds.map(([x, z]) => gameToTile(t, x, z))
+  const x0 = Math.min(...corners.map((c) => c.px)) * scale
+  const x1 = Math.max(...corners.map((c) => c.px)) * scale
+  const y0 = Math.min(...corners.map((c) => c.py)) * scale
+  const y1 = Math.max(...corners.map((c) => c.py)) * scale
+  const T = t.tileSize
+  const clamp = (n: number): number => Math.min(scale - 1, Math.max(0, n))
+  const jobs: { x: number; y: number }[] = []
+  for (let x = clamp(Math.floor(x0 / T)); x <= clamp(Math.ceil(x1 / T) - 1); x++)
+    for (let y = clamp(Math.floor(y0 / T)); y <= clamp(Math.ceil(y1 / T) - 1); y++)
+      jobs.push({ x, y })
+
+  const dir = join(svgDir(), 'tiles', t.paths[level].replace(/[^a-z0-9_-]/gi, '_'), String(t.zoom))
+  await mkdir(dir, { recursive: true })
+  const images: string[] = []
+  let failed = 0
+  const run = async (job: { x: number; y: number }): Promise<void> => {
+    const png = await tile(
+      `${TILES}/${t.paths[level]}/${t.zoom}/${job.x}/${job.y}.png`,
+      join(dir, `${job.x}_${job.y}.png`)
+    )
+    if (!png) {
+      failed++
+      return
+    }
+    images.push(
+      `<image x="${job.x * T}" y="${job.y * T}" width="${T}" height="${T}" href="data:image/png;base64,${png.toString('base64')}"/>`
+    )
+  }
+  // 8 téléchargements à la fois
+  const queue = [...jobs]
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      for (let j = queue.shift(); j; j = queue.shift()) await run(j)
+    })
+  )
+  if (images.length === 0 || failed > jobs.length / 2) throw new Error('Tuiles injoignables')
+  const w = x1 - x0
+  const h = y1 - y0
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" preserveAspectRatio="none">${images.join('')}</svg>`
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+}
+
+/** Une tuile : cache disque, sinon téléchargement ; null si elle n'existe pas */
+async function tile(url: string, file: string): Promise<Buffer | null> {
+  try {
+    if (Date.now() - (await stat(file)).mtimeMs < TILE_TTL_MS) return await readFile(file)
+  } catch {
+    // pas encore en cache
+  }
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
+    if (res.status === 404) return null
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const buf = Buffer.from(await res.arrayBuffer())
+    await writeFile(file, buf)
+    return buf
+  } catch {
+    // Hors ligne : une vieille copie vaut mieux que rien
+    return readFile(file).catch(() => null)
+  }
 }

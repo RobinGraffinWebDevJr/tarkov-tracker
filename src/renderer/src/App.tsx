@@ -3,13 +3,14 @@ import HideoutPage from './pages/HideoutPage'
 import ScanPage from './pages/ScanPage'
 import MapsPage, { type MapTarget } from './pages/MapsPage'
 import QuestsPage from './pages/QuestsPage'
+import StoryPage from './pages/StoryPage'
 import type { UpdateState } from '../../shared/types'
 
-type Tab = 'hideout' | 'maps' | 'scan' | 'quests'
+type Tab = 'hideout' | 'maps' | 'scan' | 'quests' | 'story'
 
 function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
-  /** Map et quête à ouvrir quand on vient de l'onglet Quêtes */
+  /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
   const [mapTarget, setMapTarget] = useState<MapTarget | undefined>()
   const go = (t: Tab): void => {
     setMapTarget(undefined)
@@ -39,6 +40,9 @@ function App(): React.JSX.Element {
         </button>
         <button className={`nav ${tab === 'quests' ? 'active' : ''}`} onClick={() => go('quests')}>
           Quêtes
+        </button>
+        <button className={`nav ${tab === 'story' ? 'active' : ''}`} onClick={() => go('story')}>
+          Histoire
         </button>
         <div className="sidebar-foot">
           {update?.kind === 'available' && (
@@ -73,12 +77,20 @@ function App(): React.JSX.Element {
         {tab === 'hideout' && <HideoutPage />}
         {tab === 'maps' && (
           <MapsPage
-            key={mapTarget ? `${mapTarget.map}-${mapTarget.quest}` : 'maps'}
+            key={mapTarget ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}` : 'maps'}
             target={mapTarget}
           />
         )}
         {tab === 'quests' && (
           <QuestsPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
+        {tab === 'story' && (
+          <StoryPage
             onShowOnMap={(t) => {
               setMapTarget(t)
               setTab('maps')

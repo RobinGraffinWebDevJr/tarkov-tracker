@@ -161,3 +161,113 @@ section.trader h3 img { width: 28px; height: 28px; border-radius: 50%; object-fi
 .quest-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .quest-links button { font-size: 12px; padding: 3px 10px; }
 .marker.quest.focus .label { white-space: normal; width: max-content; max-width: 280px; }
+
+/* Histoire sur la carte */
+:root { --story: #e85d9a; --savior: #5aa9e6; --debtor: #c8a64b; --survivor: #7fc17b; --fallen: #e0645c; }
+.marker.story, .dot.story, .toggle.story { --c: var(--story); }
+.marker.story .pin { border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.marker.story.secteur .pin { background: transparent; border: 2px dashed var(--c); box-shadow: none; width: 26px; height: 26px; left: -13px; top: -13px; border-radius: 50%; transform: none; }
+.marker.story.pin .pin { background: #fff; box-shadow: 0 0 0 2px var(--c); }
+.dot.story.secteur { background: transparent; border: 2px dashed var(--c); }
+.dot.story.pin { background: #fff; box-shadow: 0 0 0 2px var(--c); }
+.dot.story.none { background: transparent; border: 1px solid var(--muted); }
+.map-frame.placing, .map-frame.placing:active { cursor: crosshair; }
+.map-side li.done { opacity: .6; }
+.story-where { display: block; margin-top: 3px; }
+.pin-actions { display: flex; gap: 10px; margin-top: 3px; }
+.small { font-size: 12px; }
+
+/* Onglet Histoire */
+.bar { display: block; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; margin: 6px 0 4px; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.endings-line { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ending { font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--e, var(--muted)); color: var(--e, var(--muted)); white-space: nowrap; }
+.ending.savior { --e: var(--savior); } .ending.debtor { --e: var(--debtor); } .ending.survivor { --e: var(--survivor); } .ending.fallen { --e: var(--fallen); }
+.ending.closed { opacity: .35; text-decoration: line-through; }
+button.link.next { font-size: 13px; margin-top: 8px; }
+
+.story-layout { display: grid; grid-template-columns: 250px 1fr; gap: 16px; align-items: start; }
+.chapters { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; }
+.chapter { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; padding: 8px 10px; background: var(--panel); }
+.chapter .bar, .chapter > .small { grid-column: 1 / -1; }
+.chapter.current { outline: 1px solid var(--accent); border-color: var(--accent); background: var(--panel-2); }
+.chapter.done .chapter-name { color: var(--muted); }
+.pill.todo { color: var(--muted); } .pill.started { color: var(--quest); }
+
+.chapter-detail header { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.chapter-detail header h3 { margin: 0 0 6px; font-size: 18px; }
+.chapter-detail header p { margin: 4px 0; }
+.chapter-detail .spacer, .option-foot .spacer { flex: 1; }
+.chapter-detail h4 { margin: 0 0 8px; font-size: 14px; }
+.chapter-detail .source { margin-top: 18px; }
+
+section.steps { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+section.steps ul { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; gap: 10px; padding: 7px 4px; border-top: 1px solid var(--border); align-items: flex-start; }
+.step:first-child { border-top: none; }
+.step input { margin-top: 3px; }
+.step .grow { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.step-text { cursor: pointer; }
+.step.done .step-text { text-decoration: line-through; color: var(--muted); }
+.step.done .where, .step.done .reward, .step.done .small { opacity: .6; }
+.step.optional .step-text { font-style: italic; }
+.step-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.step-meta:empty { display: none; }
+.badge.map { color: var(--flea); } .badge.wait { color: var(--quest); }
+.where { color: var(--text); }
+.reward { color: var(--trader); }
+.step-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.step-actions button:not(.link) { font-size: 12px; padding: 3px 10px; white-space: nowrap; }
+.step-actions .link { visibility: hidden; }
+.step:hover .step-actions .link { visibility: visible; }
+
+.when.on { border-left: 2px solid var(--accent); padding-left: 10px; margin-bottom: 12px; }
+.when-title { font-size: 13px; color: var(--accent); margin-bottom: 6px; }
+details.when.off { opacity: .5; background: var(--panel); border: 1px dashed var(--border); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
+details.when.off summary { cursor: pointer; font-size: 13px; }
+
+section.choice { border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: #2a2618; }
+section.choice.outcome { border-color: var(--border); background: var(--panel); }
+.choice-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.warn.confirm { margin: 8px 0; }
+.options { display: grid; gap: 10px; margin-top: 8px; }
+.option { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.option.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.option.dim { opacity: .45; }
+.option.dim:hover { opacity: .8; }
+.option.pending { border-color: var(--quest); }
+.option-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.option ul { margin: 0; padding-left: 18px; }
+.option-foot { display: flex; align-items: center; gap: 8px; }
+.option-foot button { font-size: 12px; padding: 3px 10px; }
+.picked-tag { color: var(--accent); font-weight: 600; font-size: 12px; }
+details.preview summary { cursor: pointer; color: var(--muted); }
+.preview-body { margin-top: 8px; max-height: 420px; overflow: auto; }
+.preview-body section.steps, .preview-body section.choice { background: var(--bg); }
+.branch { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--accent); }
+.branch.savior { border-left-color: var(--savior); } .branch.debtor { border-left-color: var(--debtor); }
+.branch.survivor { border-left-color: var(--survivor); } .branch.fallen { border-left-color: var(--fallen); }
+
+/* Arbre des fins (organigramme) */
+.etree-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.etree { overflow-x: auto; padding: 8px 0; }
+.etree ul { display: flex; justify-content: center; padding: 16px 0 0; margin: 0; position: relative; }
+.etree > ul { padding-top: 0; }
+.etree li { list-style: none; position: relative; padding: 16px 4px 0; display: flex; flex-direction: column; align-items: center; }
+.etree li::before, .etree li::after { content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: 16px; border-top: 1px solid var(--border); }
+.etree li::after { right: auto; left: 50%; border-left: 1px solid var(--border); }
+.etree li:only-child::before, .etree li:only-child::after { display: none; }
+.etree li:only-child { padding-top: 0; }
+.etree li:first-child::before, .etree li:last-child::after { border: 0 none; }
+.etree li:last-child::before { border-right: 1px solid var(--border); border-radius: 0 6px 0 0; }
+.etree li:first-child::after { border-radius: 6px 0 0 0; }
+.etree ul ul::before { content: ''; position: absolute; top: 0; left: 50%; height: 16px; border-left: 1px solid var(--border); }
+.etree > ul > li { padding-top: 0; }
+.etree > ul > li::before, .etree > ul > li::after { display: none; }
+.node { display: inline-block; font-size: 12px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); max-width: 210px; text-align: center; line-height: 1.3; }
+button.node.q { border-color: var(--accent); }
+.node.opt.picked { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+.node.ending { --e: var(--muted); border: 2px solid var(--e); color: var(--e); font-weight: 600; }
+.node.ending.savior { --e: var(--savior); } .node.ending.debtor { --e: var(--debtor); }
+.node.ending.survivor { --e: var(--survivor); } .node.ending.fallen { --e: var(--fallen); }
+.node.closed { opacity: .3; }

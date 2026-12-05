@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { aspectRatio, project } from '../../../shared/mapview'
+import { aspectRatio, project, unproject } from '../../../shared/mapview'
 import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
 import {
   emptyQuestProgress,
@@ -10,6 +10,19 @@ import {
   type QuestProgress,
   type QuestsData
 } from '../../../shared/types'
+import {
+  allSteps,
+  chapterProgress,
+  CHAPTERS,
+  emptyStoryProgress,
+  pathSteps,
+  PLACES,
+  setPin,
+  type StoryChapter,
+  type StoryPlace,
+  type StoryProgress,
+  type StoryStep
+} from '../../../shared/story/index.ts'
 
 const FACTION_LABEL: Record<Faction, string> = {
   pmc: 'PMC',
@@ -24,13 +37,24 @@ interface Layers {
   shared: boolean
   transits: boolean
   quests: boolean
+  story: boolean
   labels: boolean
 }
 
-/** Ouvrir la carte sur une map et une quête précises (depuis l'onglet Quêtes) */
+/** Ouvrir la carte sur une map et une quête ou une étape de l'histoire précises */
 export interface MapTarget {
   map: string
-  quest: string
+  quest?: string
+  /** Id d'une étape de l'histoire */
+  story?: string
+}
+
+/** Étape de l'histoire sur la map affichée, avec sa position si on en connaît une */
+interface StoryHere {
+  step: StoryStep
+  chapter: StoryChapter
+  done: boolean
+  pos: { x: number; z: number; kind: 'exact' | 'secteur' | 'pin'; place?: StoryPlace } | null
 }
 
 export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.Element {
@@ -52,9 +76,16 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     shared: true,
     transits: true,
     quests: true,
+    story: true,
     labels: true
   })
-  const [focus, setFocus] = useState<string | null>(null)
+  const [focus, setFocus] = useState<string | null>(target?.story ? `story:${target.story}` : null)
+  const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
+  const [storyFor, setStoryFor] = useState<GameMode | null>(null)
+  /** Étape dont on pose l'épingle : le prochain clic sur la carte la place */
+  const [placing, setPlacing] = useState<string | null>(null)
+  /** Niveau affiché (cartes à plusieurs étages) */
+  const [level, setLevel] = useState(0)
 
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
@@ -62,6 +93,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     void window.api.getMaps(mode).then((d) => alive && setData(d))
     void window.api.getQuests(mode).then((d) => alive && setQuests(d))
     void window.api.loadQuestProgress(mode).then((p) => alive && setQuestProgress(p))
+    void window.api.loadStoryProgress(mode).then((p) => {
+      if (!alive) return
+      setStory(p)
+      setStoryFor(mode)
+    })
     return () => {
       alive = false
     }
@@ -77,6 +113,15 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     localStorage.setItem('mapName', name)
     setMapName(name)
     setFocus(null)
+    setPlacing(null)
+    setLevel(0)
+  }
+
+  const updateStory = (fn: (p: StoryProgress) => StoryProgress): void => {
+    if (storyFor !== mode) return
+    const next = fn(story)
+    setStory(next)
+    void window.api.saveStoryProgress(mode, next)
   }
 
   const maps = data?.maps ?? []
@@ -101,6 +146,59 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     ? mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
     : []
   const toggle = (k: keyof Layers): void => setLayers((l) => ({ ...l, [k]: !l[k] }))
+
+  // Histoire : étapes à faire du parcours du joueur sur cette map (plus celle demandée)
+  const targetStep = target?.story
+  const storyHere = useMemo((): StoryHere[] => {
+    const name = map?.normalizedName
+    if (!name) return []
+    const done = new Set(story.done)
+    const here = (chapter: StoryChapter, step: StoryStep): StoryHere => {
+      const pin = story.pins[step.id]
+      const place = step.place ? PLACES[step.place as keyof typeof PLACES] : undefined
+      const pos =
+        pin && pin.map === name
+          ? { x: pin.x, z: pin.z, kind: 'pin' as const }
+          : place && place.map === name
+            ? { x: place.x, z: place.z, kind: place.precision, place }
+            : null
+      return { step, chapter, done: done.has(step.id), pos }
+    }
+    const out: StoryHere[] = []
+    for (const chapter of CHAPTERS)
+      for (const step of pathSteps(chapter, story.choices))
+        if (step.map === name && (!done.has(step.id) || step.id === targetStep))
+          out.push(here(chapter, step))
+    // Étape demandée hors du parcours (branche pas choisie) : l'afficher quand même
+    if (targetStep && !out.some((s) => s.step.id === targetStep))
+      for (const chapter of CHAPTERS)
+        for (const step of allSteps(chapter))
+          if (step.id === targetStep && step.map === name) out.push(here(chapter, step))
+    return out
+  }, [map?.normalizedName, story, targetStep])
+  // Par défaut : chapitres en cours (et celui de l'étape demandée), comme les quêtes en cours
+  const [storyFilter, setStoryFilter] = useState('started')
+  const startedChapters = new Set(
+    CHAPTERS.filter((c) => chapterProgress(c, story).status === 'started').map((c) => c.id)
+  )
+  const storyShown = layers.story
+    ? storyHere.filter(
+        (s) =>
+          s.step.id === targetStep ||
+          storyFilter === 'all' ||
+          (storyFilter === 'started'
+            ? startedChapters.has(s.chapter.id)
+            : s.chapter.id === storyFilter)
+      )
+    : []
+  const chaptersHere = [...new Map(storyHere.map((s) => [s.chapter.id, s.chapter])).values()]
+  const placeAt = (x: number, z: number): void => {
+    if (!placing || !map) return
+    const id = placing
+    updateStory((p) => setPin(p, id, { map: map.normalizedName, x, z }))
+    setPlacing(null)
+    setFocus(`story:${id}`)
+  }
 
   return (
     <>
@@ -155,6 +253,20 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
             <Toggle on={layers.transits} cls="transit" onClick={() => toggle('transits')}>
               Transits
             </Toggle>
+            <Toggle on={layers.story} cls="story" onClick={() => toggle('story')}>
+              Histoire{storyShown.length ? ` (${storyShown.length})` : ''}
+            </Toggle>
+            {layers.story && chaptersHere.length > 0 && (
+              <select value={storyFilter} onChange={(e) => setStoryFilter(e.target.value)}>
+                <option value="started">Chapitres en cours</option>
+                <option value="all">Tous les chapitres</option>
+                {chaptersHere.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
               Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
             </Toggle>
@@ -172,6 +284,15 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               <input type="checkbox" checked={layers.labels} onChange={() => toggle('labels')} />{' '}
               Noms sur la carte
             </label>
+            {map.view?.levels && map.view.levels.length > 1 && (
+              <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>
+                {map.view.levels.map((l, i) => (
+                  <option key={l} value={i}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            )}
             <span className="spacer" />
             {map.view && (
               <span className="map-hint muted">
@@ -181,10 +302,14 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
           </div>
           <div className="map-layout">
             <MapCanvas
-              key={`${mode}-${map.normalizedName}`}
+              key={`${mode}-${map.normalizedName}-${level}`}
+              level={level}
               map={map}
               layers={layers}
               objectives={shownObjectives}
+              story={storyShown}
+              placing={!!placing}
+              onPlace={placeAt}
               focus={focus}
               onFocus={setFocus}
             />
@@ -193,6 +318,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               layers={layers}
               objectives={shownObjectives}
               hasActive={questProgress.active.length > 0}
+              story={storyShown}
+              hasView={!!map.view}
+              placing={placing}
+              onPlacing={setPlacing}
+              onUnpin={(id) => updateStory((p) => setPin(p, id, null))}
               focus={focus}
               onFocus={setFocus}
             />
@@ -231,12 +361,20 @@ function MapCanvas({
   map,
   layers,
   objectives,
+  level,
+  story,
+  placing,
+  onPlace,
   focus,
   onFocus
 }: {
   map: MapInfo
+  level: number
   layers: Layers
   objectives: MapObjective[]
+  story: StoryHere[]
+  placing: boolean
+  onPlace: (x: number, z: number) => void
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
@@ -246,20 +384,21 @@ function MapCanvas({
   const [frameSize, setFrameSize] = useState({ w: 0, h: 0 })
   const frame = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const canvas = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     // Le composant est remonté à chaque changement de map (key) : état déjà vierge
     let alive = true
     if (map.view) {
       window.api
-        .getMapImage(map.normalizedName)
+        .getMapImage(map.normalizedName, level)
         .then((url) => alive && (url ? setImage(url) : setImageError(true)))
         .catch(() => alive && setImageError(true))
     }
     return () => {
       alive = false
     }
-  }, [map.normalizedName, map.view])
+  }, [map.normalizedName, map.view, level])
 
   // Taille du cadre : la carte y est posée en entier (comme object-fit: contain)
   useEffect(() => {
@@ -343,7 +482,24 @@ function MapCanvas({
         x: pt.x,
         z: pt.z
       }))
-    ])
+    ]),
+    // Histoire : exact, secteur (zone approximative) ou épingle posée par le joueur
+    ...story.flatMap((s) =>
+      s.pos
+        ? [
+            {
+              id: `story:${s.step.id}`,
+              name: s.chapter.name,
+              detail: `${s.chapter.name} : ${s.step.text}${
+                s.pos.kind === 'secteur' ? ` (secteur : ${s.pos.place?.label})` : ''
+              }${s.pos.kind === 'pin' ? ' (ton épingle)' : ''}`,
+              cls: `story ${s.pos.kind}`,
+              x: s.pos.x,
+              z: s.pos.z
+            }
+          ]
+        : []
+    )
   ]
   const zones = objectives.flatMap((o) =>
     o.zones.map((z, i) => ({
@@ -360,7 +516,7 @@ function MapCanvas({
   return (
     <div
       ref={frame}
-      className="map-frame"
+      className={`map-frame ${placing ? 'placing' : ''}`}
       onPointerDown={(e) => {
         drag.current = { x: e.clientX, y: e.clientY, moved: false }
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -375,14 +531,25 @@ function MapCanvas({
         d.y = e.clientY
         setZoom((z) => clampPan({ ...z, x: z.x + dx, y: z.y + dy }, fit))
       }}
-      onPointerUp={() => {
-        if (drag.current && !drag.current.moved) onFocus(null)
+      onPointerUp={(e) => {
+        const click = drag.current && !drag.current.moved
         drag.current = null
+        if (!click) return
+        const r = canvas.current?.getBoundingClientRect()
+        if (placing && r && view) {
+          const { x, z } = unproject(
+            view,
+            (e.clientX - r.left) / r.width,
+            (e.clientY - r.top) / r.height
+          )
+          onPlace(x, z)
+        } else onFocus(null)
       }}
       onDoubleClick={() => setZoom(NO_ZOOM)}
     >
       {fit && (
         <div
+          ref={canvas}
           className="map-canvas"
           style={
             {
@@ -485,6 +652,11 @@ function MapSidebar({
   layers,
   objectives,
   hasActive,
+  story,
+  hasView,
+  placing,
+  onPlacing,
+  onUnpin,
   focus,
   onFocus
 }: {
@@ -492,6 +664,11 @@ function MapSidebar({
   layers: Layers
   objectives: MapObjective[]
   hasActive: boolean
+  story: StoryHere[]
+  hasView: boolean
+  placing: string | null
+  onPlacing: (id: string | null) => void
+  onUnpin: (id: string) => void
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
@@ -500,6 +677,68 @@ function MapSidebar({
   for (const o of objectives) byQuest.set(o.quest.id, [...(byQuest.get(o.quest.id) ?? []), o])
   return (
     <div className="map-side">
+      {layers.story && (
+        <section>
+          <h3>Histoire sur cette map</h3>
+          {placing && (
+            <p className="warn small">
+              Clique sur la carte à l&apos;endroit voulu.{' '}
+              <button className="link" onClick={() => onPlacing(null)}>
+                Annuler
+              </button>
+            </p>
+          )}
+          {story.length === 0 && (
+            <p className="muted">
+              Aucune étape à faire ici pour ce filtre. Un chapitre est « en cours » dès qu&apos;une
+              étape y est cochée dans l&apos;onglet Histoire.
+            </p>
+          )}
+          <ul>
+            {story.map((s) => {
+              const id = `story:${s.step.id}`
+              return (
+                <li
+                  key={s.step.id}
+                  className={`${focus === id ? 'focus' : ''} ${s.done ? 'done' : ''}`}
+                  onClick={() => s.pos && onFocus(focus === id ? null : id)}
+                >
+                  <span className={`dot story ${s.pos?.kind ?? 'none'}`} />
+                  <span className="grow">
+                    {s.step.text}
+                    <span className="stations">
+                      {' '}
+                      · {s.chapter.name}
+                      {s.pos?.kind === 'exact' && ' · position exacte'}
+                      {s.pos?.kind === 'secteur' && ` · secteur : ${s.pos.place?.label}`}
+                      {s.pos?.kind === 'pin' && ' · ton épingle'}
+                      {!s.pos && ' · position inconnue'}
+                    </span>
+                    {focus === id && s.step.where && (
+                      <span className="stations story-where">📍 {s.step.where}</span>
+                    )}
+                    {hasView && (
+                      <span className="pin-actions" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          className="link"
+                          onClick={() => onPlacing(placing === s.step.id ? null : s.step.id)}
+                        >
+                          {s.pos?.kind === 'pin' ? 'Déplacer mon épingle' : 'Poser mon épingle'}
+                        </button>
+                        {s.pos?.kind === 'pin' && (
+                          <button className="link" onClick={() => onUnpin(s.step.id)}>
+                            Retirer
+                          </button>
+                        )}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       {layers.quests && (
         <section>
           <h3>Quêtes sur cette map</h3>

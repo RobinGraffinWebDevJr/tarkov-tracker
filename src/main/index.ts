@@ -5,7 +5,14 @@ import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
 import { getMapImage, getMaps } from './maps'
 import { getQuests } from './quests'
-import { loadProgress, loadQuestProgress, saveProgress, saveQuestProgress } from './progress'
+import {
+  loadProgress,
+  loadQuestProgress,
+  loadStoryProgress,
+  saveProgress,
+  saveQuestProgress,
+  saveStoryProgress
+} from './progress'
 import { initUpdater } from './updater'
 import { initScan } from './scan'
 import type { GameMode } from '../shared/types'
@@ -65,13 +72,19 @@ app.whenReady().then(() => {
   ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) =>
     getMaps(asMode(mode), !!force)
   )
-  ipcMain.handle('maps:image', (_e, name: string) => getMapImage(String(name)))
+  ipcMain.handle('maps:image', (_e, name: string, level?: number) =>
+    getMapImage(String(name), Number(level) || 0)
+  )
   ipcMain.handle('quests:get', (_e, mode: GameMode, force?: boolean) =>
     getQuests(asMode(mode), !!force)
   )
   ipcMain.handle('quests:progress:load', (_e, mode: GameMode) => loadQuestProgress(asMode(mode)))
   ipcMain.handle('quests:progress:save', (_e, mode: GameMode, p) =>
     saveQuestProgress(asMode(mode), p)
+  )
+  ipcMain.handle('story:progress:load', (_e, mode: GameMode) => loadStoryProgress(asMode(mode)))
+  ipcMain.handle('story:progress:save', (_e, mode: GameMode, p) =>
+    saveStoryProgress(asMode(mode), p)
   )
   ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(asMode(mode)))
   ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(asMode(mode), p))

@@ -9,6 +9,7 @@ import type {
   ScanStatus,
   UpdateState
 } from '../shared/types'
+import type { StoryProgress } from '../shared/story/model.ts'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
@@ -17,13 +18,18 @@ const api = {
     ipcRenderer.invoke('hideout:get', mode, force),
   getMaps: (mode: GameMode, force = false): Promise<MapsData> =>
     ipcRenderer.invoke('maps:get', mode, force),
-  getMapImage: (name: string): Promise<string | null> => ipcRenderer.invoke('maps:image', name),
+  getMapImage: (name: string, level = 0): Promise<string | null> =>
+    ipcRenderer.invoke('maps:image', name, level),
   getQuests: (mode: GameMode, force = false): Promise<QuestsData> =>
     ipcRenderer.invoke('quests:get', mode, force),
   loadQuestProgress: (mode: GameMode): Promise<QuestProgress> =>
     ipcRenderer.invoke('quests:progress:load', mode),
   saveQuestProgress: (mode: GameMode, p: QuestProgress): Promise<void> =>
     ipcRenderer.invoke('quests:progress:save', mode, p),
+  loadStoryProgress: (mode: GameMode): Promise<StoryProgress> =>
+    ipcRenderer.invoke('story:progress:load', mode),
+  saveStoryProgress: (mode: GameMode, p: StoryProgress): Promise<void> =>
+    ipcRenderer.invoke('story:progress:save', mode, p),
   loadProgress: (mode: GameMode): Promise<Progress> => ipcRenderer.invoke('progress:load', mode),
   saveProgress: (mode: GameMode, p: Progress): Promise<void> =>
     ipcRenderer.invoke('progress:save', mode, p),

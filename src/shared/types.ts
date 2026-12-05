@@ -78,13 +78,12 @@ export type Faction = 'pmc' | 'scav' | 'shared' | 'unknown'
 
 /** Comment poser la carte SVG de tarkov.dev sur les coordonnées du jeu (x, z). */
 export interface MapView {
-  svgPath: string
-  /** Groupe SVG du rez-de-chaussée : les étages sont masqués */
-  layer: string
   /** Rotation en degrés appliquée aux coordonnées du jeu */
   rotation: number
   /** Coins de l'image en coordonnées du jeu : [[x, z], [x, z]] */
   bounds: [[number, number], [number, number]]
+  /** Niveaux affichables (cartes à plusieurs étages) : le premier est celui par défaut */
+  levels?: string[]
 }
 
 export interface MapExtract {

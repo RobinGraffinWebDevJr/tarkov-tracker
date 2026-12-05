@@ -25,3 +25,40 @@ export function aspectRatio(view: MapView): number {
   const [a, b] = view.bounds.map(([bx, bz]) => rotate(bx, bz, view.rotation))
   return Math.abs(a[0] - b[0]) / Math.abs(a[1] - b[1])
 }
+
+/** Inverse de project : point du jeu (x, z) sous une position (0 à 1) de l'image. */
+export function unproject(view: MapView, u: number, v: number): { x: number; z: number } {
+  const [a, b] = view.bounds.map(([bx, bz]) => rotate(bx, bz, view.rotation))
+  const minX = Math.min(a[0], b[0])
+  const maxZ = Math.max(a[1], b[1])
+  const px = minX + u * Math.abs(a[0] - b[0])
+  const pz = maxZ - v * Math.abs(a[1] - b[1])
+  const [x, z] = rotate(px, pz, -view.rotation)
+  return { x, z }
+}
+
+/**
+ * Cartes en tuiles (Labo, Labyrinthe, Brise-glace) : même repère que la carte interactive de
+ * tarkov.dev (Leaflet CRS.Simple). Au zoom 0, toutes les tuiles tiennent dans un carré de
+ * tileSize pixels : px = a·x' + b, py = d − c·z', où (x', z') est le point du jeu tourné.
+ */
+export interface TileTransform {
+  /** [a, b, c, d] de tarkov.dev (champ transform) */
+  transform: [number, number, number, number]
+  rotation: number
+  tileSize: number
+}
+
+/** Pixel au zoom 0 d'un point du jeu */
+export function gameToTile(t: TileTransform, x: number, z: number): { px: number; py: number } {
+  const [a, b, c, d] = t.transform
+  const [rx, rz] = rotate(x, z, t.rotation)
+  return { px: a * rx + b, py: d - c * rz }
+}
+
+/** Point du jeu sous un pixel au zoom 0 */
+export function tileToGame(t: TileTransform, px: number, py: number): { x: number; z: number } {
+  const [a, b, c, d] = t.transform
+  const [x, z] = rotate((px - b) / a, (d - py) / c, -t.rotation)
+  return { x, z }
+}
