@@ -72,3 +72,63 @@ export interface ScanStatus {
   /** Aperçu (data URL) de la dernière capture */
   preview: string | null
 }
+
+/** unknown : tarkov.dev ne précise pas qui peut sortir (ex. Usine de nuit) */
+export type Faction = 'pmc' | 'scav' | 'shared' | 'unknown'
+
+/** Comment poser la carte SVG de tarkov.dev sur les coordonnées du jeu (x, z). */
+export interface MapView {
+  svgPath: string
+  /** Groupe SVG du rez-de-chaussée : les étages sont masqués */
+  layer: string
+  /** Rotation en degrés appliquée aux coordonnées du jeu */
+  rotation: number
+  /** Coins de l'image en coordonnées du jeu : [[x, z], [x, z]] */
+  bounds: [[number, number], [number, number]]
+}
+
+export interface MapExtract {
+  id: string
+  name: string
+  faction: Faction
+  x: number
+  z: number
+}
+
+export interface MapTransit {
+  id: string
+  name: string
+  /** Map d'arrivée */
+  target: string | null
+  x: number
+  z: number
+}
+
+export interface MapBoss {
+  id: string
+  name: string
+  /** 0 à 1 */
+  chance: number
+  zones: string[]
+}
+
+export interface MapInfo {
+  id: string
+  normalizedName: string
+  name: string
+  raidDuration: number
+  players: string
+  wiki: string | null
+  extracts: MapExtract[]
+  transits: MapTransit[]
+  bosses: MapBoss[]
+  view: MapView | null
+}
+
+export interface MapsData {
+  mode: GameMode
+  maps: MapInfo[]
+  fetchedAt: number
+  fromCache: boolean
+  error?: string
+}

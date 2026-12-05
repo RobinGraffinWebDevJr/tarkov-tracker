@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
+import { getMapImage, getMaps } from './maps'
 import { loadProgress, saveProgress } from './progress'
 import { initUpdater } from './updater'
 import { initScan } from './scan'
@@ -55,6 +56,8 @@ app.whenReady().then(() => {
   })
 
   ipcMain.handle('hideout:get', (_e, mode: GameMode, force?: boolean) => getHideout(mode, !!force))
+  ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) => getMaps(mode, !!force))
+  ipcMain.handle('maps:image', (_e, name: string) => getMapImage(String(name)))
   ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(mode))
   ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(mode, p))
 

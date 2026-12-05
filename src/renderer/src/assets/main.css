@@ -75,3 +75,52 @@ tr.done td { opacity: .45; }
 img.preview { max-width: 640px; width: 100%; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
 
 button.link { background: none; border: none; padding: 0; color: var(--accent); text-align: left; text-decoration: underline; font-size: 12px; }
+
+/* Maps */
+:root { --pmc: #5aa9e6; --scav: #7fc17b; --shared: #c8a64b; --transit: #c77dff; --unknown: #b0b5bf; }
+.map-layout { display: grid; grid-template-columns: 1fr 300px; gap: 14px; }
+.map-frame {
+  position: relative; overflow: hidden; height: calc(100vh - 190px); min-height: 360px;
+  background: #0f1114; border: 1px solid var(--border); border-radius: 10px;
+  cursor: grab; user-select: none; touch-action: none;
+}
+.map-frame:active { cursor: grabbing; }
+.map-frame.empty { display: flex; align-items: center; justify-content: center; cursor: default; padding: 20px; text-align: center; }
+.map-canvas { position: absolute; transform-origin: 0 0; }
+.map-canvas img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.map-hint { font-size: 12px; }
+
+.marker { position: absolute; width: 0; height: 0; transform: scale(calc(1 / var(--k))); transform-origin: 0 0; cursor: pointer; z-index: 1; }
+.marker .pin {
+  position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #0f1114; background: var(--c); box-shadow: 0 0 0 1px var(--c);
+}
+.marker.transit .pin { border-radius: 3px; transform: rotate(45deg); }
+.marker .label {
+  position: absolute; left: 10px; top: -9px; white-space: nowrap; font-size: 11px; font-weight: 600;
+  color: var(--c); text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000;
+}
+.marker.focus { z-index: 2; }
+.marker.focus .pin { width: 22px; height: 22px; left: -11px; top: -11px; box-shadow: 0 0 0 3px var(--c), 0 0 12px var(--c); }
+.marker.focus .label { font-size: 13px; top: -10px; left: 14px; background: #0f1114e0; padding: 1px 5px; border-radius: 4px; }
+.marker.pmc, .dot.pmc, .toggle.pmc { --c: var(--pmc); }
+.marker.scav, .dot.scav, .toggle.scav { --c: var(--scav); }
+.marker.shared, .dot.shared, .toggle.shared { --c: var(--shared); }
+.marker.transit, .dot.transit, .toggle.transit { --c: var(--transit); }
+.marker.unknown, .dot.unknown { --c: var(--unknown); }
+
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
+.toggle { opacity: .5; display: inline-flex; align-items: center; gap: 6px; }
+.toggle.on { opacity: 1; border-color: var(--c); }
+
+.map-side { display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 190px); overflow: auto; }
+.map-side section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.map-side h3 { margin: 0 0 6px; font-size: 14px; }
+.map-side ul { list-style: none; margin: 0; padding: 0; }
+.map-side li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.map-side li:hover { background: var(--panel-2); }
+.map-side li.focus { background: var(--panel-2); outline: 1px solid var(--accent); }
+.map-side li.boss { cursor: default; }
+.map-side li.boss:hover { background: none; }
+.map-side .grow { flex: 1; }
+.map-side a { font-size: 12px; }
