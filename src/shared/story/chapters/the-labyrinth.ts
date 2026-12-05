@@ -7,7 +7,7 @@ export const theLabyrinth: StoryChapter = {
   nameEn: 'The Labyrinth',
   order: 8,
   summary:
-    "Sous la station thermale de Littoral, Knossos LLC, un sous-traitant de TerraGroup, cache un abri souterrain : « le Labyrinthe ». Une escouade BEAR y a disparu, et Jaeger veut savoir ce qui lui est arrivé.",
+    'Sous la station thermale de Littoral, Knossos LLC, un sous-traitant de TerraGroup, cache un abri souterrain : « le Labyrinthe ». Une escouade BEAR y a disparu, et Jaeger veut savoir ce qui lui est arrivé.',
   start:
     "Trouver le transit vers Le labyrinthe sur Littoral : sous-sol de l'aile ouest de la station thermale (clé des installations Knossos LLC).",
   maps: ['shoreline', 'the-labyrinth'],
@@ -15,23 +15,38 @@ export const theLabyrinth: StoryChapter = {
   rewards: ['+160 000 XP', 'Succès « Theseus »'],
   blocks: [
     steps('laby.access', "L'accès aux installations", [
-      step('laby.ask-traders', 'Demander aux marchands des infos sur les installations souterraines', {
-        npc: 'Jaeger'
-      }),
-      opt('laby.ask-therapist', 'Demander à la Toubib comment accéder aux installations souterraines', {
-        npc: 'La Toubib'
-      }),
+      step(
+        'laby.ask-traders',
+        'Demander aux marchands des infos sur les installations souterraines',
+        {
+          npc: 'Jaeger'
+        }
+      ),
+      opt(
+        'laby.ask-therapist',
+        'Demander à la Toubib comment accéder aux installations souterraines',
+        {
+          npc: 'La Toubib'
+        }
+      ),
       step('laby.wait-jaeger', "Attendre que Jaeger rassemble les cartes d'accès", {
         npc: 'Jaeger',
         wait: '12 à 24 h, puis lui reparler du Labyrinthe',
-        rewards: ["2 cartes d'accès Labrys par message", "Échange chez Jaeger pour en obtenir d'autres"]
+        rewards: [
+          "2 cartes d'accès Labrys par message",
+          "Échange chez Jaeger pour en obtenir d'autres"
+        ]
       }),
-      opt('laby.entrance', "Localiser l'entrée des installations souterraines sous la station thermale", {
-        map: 'shoreline',
-        place: 'shoreline:labyrinth',
-        where: "Sous-sol de l'aile ouest de la station thermale.",
-        items: ['Clé des installations Knossos LLC', "Carte d'accès Labrys"]
-      }),
+      opt(
+        'laby.entrance',
+        "Localiser l'entrée des installations souterraines sous la station thermale",
+        {
+          map: 'shoreline',
+          place: 'shoreline:labyrinth',
+          where: "Sous-sol de l'aile ouest de la station thermale.",
+          items: ['Clé des installations Knossos LLC', "Carte d'accès Labrys"]
+        }
+      ),
       opt('laby.enter', 'Accéder aux installations', {
         map: 'shoreline',
         place: 'shoreline:labyrinth',
@@ -41,12 +56,17 @@ export const theLabyrinth: StoryChapter = {
     steps('laby.bear', "Ce qui est arrivé à l'escouade BEAR", [
       opt('laby.bear-traces', "Localiser les traces de l'escouade BEAR dans le labyrinthe", {
         map: 'the-labyrinth',
-        where: "Ordres de Leshy dans une caisse de nourriture, par terre devant la salle d'apparition n° 2."
+        where:
+          "Ordres de Leshy dans une caisse de nourriture, par terre devant la salle d'apparition n° 2."
       }),
-      opt('laby.regroup', "Enquêter sur le lieu de regroupement de l'escouade BEAR près de l'objet n° 1156", {
-        map: 'the-labyrinth',
-        where: "Zone de l'arme prototype."
-      }),
+      opt(
+        'laby.regroup',
+        "Enquêter sur le lieu de regroupement de l'escouade BEAR près de l'objet n° 1156",
+        {
+          map: 'the-labyrinth',
+          where: "Zone de l'arme prototype."
+        }
+      ),
       opt('laby.squad-leader', "Localiser le chef d'escouade", {
         map: 'the-labyrinth',
         where: 'Dans la salle de torture.'
@@ -81,12 +101,16 @@ export const theLabyrinth: StoryChapter = {
       })
     ]),
     steps('laby.report', 'Le rapport de recherche', [
-      opt('laby.get-report', 'Localiser et obtenir le rapport de recherche sur les installations du Labyrinthe', {
-        map: 'shoreline',
-        place: 'shoreline:pier',
-        where:
-          "Au tuyau d'évacuation à côté de la jetée de Littoral : sur la rive juste avant la jetée, à droite du pont, au pied du pilier."
-      }),
+      opt(
+        'laby.get-report',
+        'Localiser et obtenir le rapport de recherche sur les installations du Labyrinthe',
+        {
+          map: 'shoreline',
+          place: 'shoreline:pier',
+          where:
+            "Au tuyau d'évacuation à côté de la jetée de Littoral : sur la rive juste avant la jetée, à droite du pont, au pied du pilier."
+        }
+      ),
       step('laby.read-report', 'Lire le rapport de recherche sur les installations du Labyrinthe', {
         tip: "C'est une preuve majeure pour M. Kerman (Le ticket)."
       })
