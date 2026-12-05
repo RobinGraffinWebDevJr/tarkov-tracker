@@ -26,3 +26,4 @@
 {"id":26,"ts":"2026-12-05 21:22:31","action":"crew_resolved","ref":"23","summary":"Resolved #23: Oui commite et ferme","tags":"answered:app","session":"pty-d4f776c1","branch":"main"}
 {"id":27,"ts":"2026-12-05 21:22:38","action":"auto_commit","summary":"commit: Onglet Maps : carte avec extracts, transits et boss (pair-hlrv)","tags":"auto-commit,sha:16bfa23880c5,ticket:pair-hlrv","session":"pty-d4f776c1","branch":"feat/onglet-maps"}
 {"id":28,"ts":"2026-12-05 21:22:40","action":"comment_added","ref":"pair-hlrv","summary":"Commité : 16bfa23 sur la branche feat/onglet-maps (non poussé).","branch":"feat/onglet-maps"}
+{"id":29,"ts":"2026-12-05 21:22:41","action":"issue_closed","ref":"pair-hlrv","summary":"Onglet Maps : carte avec extracts, transits et boss","branch":"feat/onglet-maps"}
