@@ -101,3 +101,5 @@
 {"id":101,"ts":"2026-12-05 22:52:40","action":"crew_ticket","ref":"pair-q2tv.2","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/histoire"}
 {"id":102,"ts":"2026-12-05 22:52:40","action":"issue_created","ref":"pair-q2tv.3","summary":"Calque Histoire sur les cartes + épingles manuelles","branch":"feat/histoire"}
 {"id":103,"ts":"2026-12-05 22:52:40","action":"crew_ticket","ref":"pair-q2tv.3","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/histoire"}
+{"id":104,"ts":"2026-12-05 23:07:13","action":"comment_added","ref":"pair-q2tv","summary":"Implémenté (non commité) : données FR des 10 chapitres (src/shared/story), pa...","branch":"feat/histoire"}
+{"id":105,"ts":"2026-12-05 23:07:21","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":13.952491,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":13.952491}","tags":"cost","session":"pty-d4f776c1","branch":"feat/histoire"}
