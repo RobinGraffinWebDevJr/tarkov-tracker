@@ -57,3 +57,4 @@
 {"id":57,"ts":"2026-12-05 21:30:20","action":"crew_resolved","ref":"55","summary":"Resolved #55: Tout corriger","tags":"answered:app","session":"pty-d4f776c1","branch":"feat/quetes"}
 {"id":58,"ts":"2026-12-05 21:30:24","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":3.754059,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":3.754059}","tags":"cost","session":"pty-d4f776c1","branch":"feat/quetes"}
 {"id":59,"ts":"2026-12-05 21:32:47","action":"comment_added","ref":"pair-1z4p","summary":"Corrections d'audit appliquées et vérifiées. Commité : 065bde8 sur feat/quete...","branch":"feat/quetes"}
+{"id":60,"ts":"2026-12-05 21:32:47","action":"issue_closed","ref":"pair-1z4p","summary":"Onglet Quêtes : suivi par marchand, filtre Kappa, dispo selon niveau et prérequis","branch":"feat/quetes"}
