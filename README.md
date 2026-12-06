@@ -67,6 +67,11 @@ npm test           # tests de la logique partagée
 npm run typecheck
 ```
 
+## Licence
+
+[MIT](LICENSE). Le code est libre ; les contenus du jeu (noms, images, données) restent la
+propriété de Battlestate Games et de leurs auteurs.
+
 ## Remerciements et sources
 
 - [tarkov.dev](https://tarkov.dev) : données de jeu, cartes et positions (projet communautaire).
