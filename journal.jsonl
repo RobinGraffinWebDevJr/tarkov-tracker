@@ -211,3 +211,4 @@
 {"id":211,"ts":"2026-12-06 22:01:26","action":"auto_commit","summary":"commit: feat(prix): données de langue française de l'OCR embarquées","tags":"auto-commit,sha:a220fbd78a37,ticket:pair-blzu","session":"pty-d4f776c1","branch":"feat/histoire"}
 {"id":212,"ts":"2026-12-06 22:01:31","action":"comment_added","ref":"pair-uvpk","summary":"Fait (aca40fa) : repères Cl. 1-6 (gilets, casques, armures) et P1-P6 (munitio...","branch":"feat/histoire"}
 {"id":213,"ts":"2026-12-06 22:01:31","action":"issue_closed","ref":"pair-uvpk","summary":"Classement des items en un coup d'œil (munitions, gilets, casques)","branch":"feat/histoire"}
+{"id":214,"ts":"2026-12-06 22:01:32","action":"issue_closed","ref":"pair-q2tv.1","summary":"Données histoire FR : 10 chapitres, branches, choix, conséquences, récompenses","branch":"feat/histoire"}
