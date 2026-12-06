@@ -5,6 +5,7 @@ import { rename, rm } from 'fs/promises'
 import { spawn } from 'child_process'
 import { Readable } from 'stream'
 import { pipeline } from 'stream/promises'
+import { isNewer } from '../shared/version'
 import type { UpdateState } from '../shared/types'
 
 /**
@@ -34,17 +35,6 @@ const exePath = (): string | undefined => process.env['PORTABLE_EXECUTABLE_FILE'
 function set(next: UpdateState): void {
   state = { ...next, checkedAt: next.checkedAt ?? state.checkedAt }
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('update:changed', state)
-}
-
-/** Compare « 0.1.10 » et « 0.1.2 » numériquement. */
-function isNewer(latest: string, current: string): boolean {
-  const a = latest.split('.').map(Number)
-  const b = current.split('.').map(Number)
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const d = (a[i] ?? 0) - (b[i] ?? 0)
-    if (d !== 0) return d > 0
-  }
-  return false
 }
 
 async function check(): Promise<void> {

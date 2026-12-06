@@ -7,7 +7,8 @@ import {
   objectivesOnMap,
   questMaps,
   questStatus,
-  setActive
+  setActive,
+  unmarkDone
 } from './quests.ts'
 import type { Quest, QuestProgress } from './types.ts'
 
@@ -113,4 +114,9 @@ test('terminer une quête ne termine pas un prérequis demandé seulement « en 
   assert.deepEqual([...ancestors(e, map)].sort(), ['a', 'd'])
   assert.deepEqual([...ancestors(onlyActive, map)], [])
   assert.deepEqual(markDone(onlyActive, progress(), map).done, ['f'])
+})
+
+test('unmarkDone : retire la quête des terminées sans toucher aux autres', () => {
+  const p = unmarkDone(b, progress({ done: ['a', 'b'] }))
+  assert.deepEqual(p.done, ['a'])
 })

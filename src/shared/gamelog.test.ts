@@ -146,3 +146,11 @@ test('latestLogFolder : tri par date, pas par ordre alphabétique', () => {
   )
   assert.equal(latestLogFolder(['x']), null)
 })
+
+test('parseEvent : mode PvP reconnu, mode inconnu ignoré', () => {
+  const ev = (mode: string): LogEvent | null =>
+    parseEvent(splitEntries(H('00:00', `application|Session mode: ${mode}`) + '\n').entries[0])
+  assert.deepEqual(ev('Regular') && { kind: ev('Regular')?.kind }, { kind: 'mode' })
+  assert.equal((ev('Pvp') as { mode: string }).mode, 'regular')
+  assert.equal(ev('Mystère'), null)
+})

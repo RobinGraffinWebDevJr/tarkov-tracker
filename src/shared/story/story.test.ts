@@ -12,9 +12,11 @@ import {
   PLACES,
   pendingChoices,
   reachableEndings,
+  placeOf,
   setChoice,
   toggleStep
 } from './index.ts'
+import { setPin } from './model.ts'
 import type { StoryBlock, StoryCond } from './model.ts'
 
 const MAPS = new Set([
@@ -226,4 +228,28 @@ test('checkUpTo coche le chemin jusqu’à l’étape, sans les facultatives d�
     'fs.get-gwagon-usb'
   ])
   assert.equal(checkUpTo(fs, p, 'inconnue'), p)
+})
+
+test('toggleStep, setChoice : décocher et effacer un choix', () => {
+  let p = toggleStep(emptyStoryProgress(), 'a', true)
+  p = toggleStep(p, 'a', false)
+  assert.deepEqual(p.done, [])
+  p = setChoice(p, 'c', 'x')
+  assert.equal(p.choices.c, 'x')
+  p = setChoice(p, 'c', null)
+  assert.equal('c' in p.choices, false)
+})
+
+test('setPin : poser puis retirer une épingle', () => {
+  let p = setPin(emptyStoryProgress(), 's1', { map: 'customs', x: 1, z: 2 })
+  assert.deepEqual(p.pins.s1, { map: 'customs', x: 1, z: 2 })
+  p = setPin(p, 's1', null)
+  assert.equal('s1' in p.pins, false)
+})
+
+test('placeOf : lieu connu, inconnu ou absent', () => {
+  assert.ok(placeOf('labyrinth:torture'))
+  assert.equal(placeOf('nope'), null)
+  assert.equal(placeOf('constructor'), null)
+  assert.equal(placeOf(undefined), null)
 })

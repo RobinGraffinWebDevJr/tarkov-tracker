@@ -1,5 +1,7 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
+import { readdir, rm } from 'fs/promises'
+import { obsoleteCaches } from '../shared/caches'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
@@ -63,6 +65,14 @@ function createWindow(): void {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  // Anciens caches laissés par les changements de format : on les supprime en arrière-plan
+  const dir = app.getPath('userData')
+  void readdir(dir)
+    .then((names) =>
+      Promise.all(obsoleteCaches(names).map((n) => rm(join(dir, n), { force: true })))
+    )
+    .catch(() => {})
+
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
