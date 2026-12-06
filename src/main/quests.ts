@@ -26,7 +26,15 @@ interface RawObjective {
   optional?: boolean
   zones?: { map: string; position: Pos; outline?: Pos[] }[] | null
   possibleLocations?: { map: string; positions: Pos[] }[] | null
+  items?: string[]
+  markerItem?: string
+  count?: number
+  foundInRaid?: boolean
+  maps?: string[]
 }
+
+/** Objectifs qui demandent d'avoir l'objet sur soi : à le remettre, le poser ou le marquer avec */
+const ITEM_OBJECTIVES = new Set(['giveItem', 'plantItem', 'mark'])
 interface RawTask {
   id: string
   name: string
@@ -48,7 +56,7 @@ interface RawTrader {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `quests-cache-${mode}.json`)
+  join(app.getPath('userData'), `quests-cache-v2-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -75,7 +83,15 @@ function toObjective(o: RawObjective, tr: Translations): QuestObjective {
       })),
     points: (o.possibleLocations ?? []).flatMap((l) =>
       l.positions.map((p) => ({ map: l.map, x: p.x, y: p.y, z: p.z }))
-    )
+    ),
+    ...(ITEM_OBJECTIVES.has(o.type)
+      ? {
+          items: o.type === 'mark' && o.markerItem ? [o.markerItem] : (o.items ?? []),
+          count: o.count ?? 1,
+          foundInRaid: !!o.foundInRaid,
+          maps: o.maps ?? []
+        }
+      : {})
   }
 }
 

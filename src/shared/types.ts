@@ -1,3 +1,5 @@
+import type { PriceItem, PriceSummary } from './pricecheck'
+import type { KeepReason } from './keep'
 export type GameMode = 'regular' | 'pve'
 
 export type ReqKind = 'flea' | 'trader' | 'fir' | 'currency'
@@ -155,6 +157,12 @@ export interface QuestObjective {
   zones: QuestZone[]
   /** Emplacements possibles d'un objet de quête */
   points: (MapPoint & { map: string; y: number })[]
+  /** Objets à remettre, poser ou marquer : un seul parmi la liste suffit */
+  items?: string[]
+  count?: number
+  foundInRaid?: boolean
+  /** Maps où l'objectif se fait (vide : n'importe où) */
+  maps?: string[]
 }
 
 export type QuestFaction = 'Any' | 'BEAR' | 'USEC'
@@ -211,3 +219,52 @@ export const emptyQuestProgress = (): QuestProgress => ({
   done: [],
   active: []
 })
+
+/** Raccourci prix (voir main/pricecheck.ts) */
+export interface PriceCheckSettings {
+  enabled: boolean
+  /** Accélérateur Electron, ex. F7 ou Alt+Q */
+  accelerator: string
+  /** Mode dont on affiche les prix */
+  mode: GameMode
+}
+
+export interface PriceCheckResult {
+  status: 'reading' | 'ok' | 'notfound' | 'error'
+  /** Texte lu (ou message d'erreur) */
+  text: string
+  ms: number
+  /** Date des prix (ms) */
+  pricesAt: number
+  item?: PriceItem
+  /** Ressemblance entre le texte lu et le nom, 0 à 1 */
+  score?: number
+  /** Nombre d'autres objets portant le même nom */
+  variants?: number
+  summary?: PriceSummary
+  /** Pourquoi garder l'objet (vide : rien ne le demande) */
+  keep?: KeepReason[]
+}
+
+/** Suivi automatique par les logs du jeu (voir main/gamelog.ts) */
+export interface GameLogSettings {
+  enabled: boolean
+  /** Dossier Logs choisi à la main, null = détection automatique */
+  logsPath: string | null
+  /** Ouvrir la carte de la map au chargement d'un raid */
+  openMap: boolean
+}
+
+export interface GameLogStatus {
+  watching: boolean
+  logsPath: string | null
+  /** Session de jeu suivie (dossier log_…) */
+  folder: string | null
+  mode: GameMode | null
+  /** Map du dernier raid (nom normalisé tarkov.dev) */
+  map: string | null
+  inRaid: boolean
+  lastEvent: string | null
+  questsUpdated: number
+  message: string
+}

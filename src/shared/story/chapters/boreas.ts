@@ -210,6 +210,7 @@ export const boreas: StoryChapter = {
         where: "Salle médicale centrale du niveau 1, à côté du corps d'un ingénieur."
       }),
       step('boreas.engine-room', 'Accéder à la salle des machines', {
+        place: 'icebreaker:engine-door',
         map: 'icebreaker',
         where:
           'Niveau 0 côté est : porte à lecteur de badge à côté de la salle de contrôle, puis escalier vers le niveau 1, portes de la salle des machines, descendre au niveau -2.',
@@ -246,7 +247,10 @@ export const boreas: StoryChapter = {
           tip: "The Wedge occupe les quartiers de l'équipage. Grenade lacrymogène piégée à la porte d'entrée."
         }
       ),
-      opt('boreas.crew-quarters', "Fouiller les quartiers de l'équipage", { map: 'icebreaker' }),
+      opt('boreas.crew-quarters', "Fouiller les quartiers de l'équipage", {
+        place: 'icebreaker:crew-quarters',
+        map: 'icebreaker'
+      }),
       step('boreas.upper-way', 'Trouver un chemin vers les ponts supérieurs', {
         map: 'icebreaker',
         where: "Niveau 5 : sortir des quartiers, prendre l'escalier jusqu'à la porte à code."
@@ -286,6 +290,7 @@ export const boreas: StoryChapter = {
         tip: 'Code 3-1-2-2-2-0 : toujours le même, pour toutes les portes de la zone qui mènent dehors.'
       }),
       step('boreas.find-c1', 'Trouver le compartiment C-1', {
+        place: 'icebreaker:c1-door',
         map: 'icebreaker',
         where: "Niveau 7, à côté de la sortie vers l'extérieur."
       }),
@@ -307,18 +312,22 @@ export const boreas: StoryChapter = {
         where: 'Passerelle, niveau 9 (on trouve son corps).'
       }),
       step('boreas.access-c1', 'Accéder au compartiment C-1', {
+        place: 'icebreaker:c1-door',
         map: 'icebreaker',
         items: ['Badge du compartiment C-1']
       }),
       step('boreas.hdd-3', 'Fouiller les étagères du compartiment C-1', {
+        place: 'icebreaker:c1-room',
         map: 'icebreaker',
         where: 'Disque dur n° 3 sur les étagères à gauche en entrant.'
       }),
       step('boreas.hdd-1', 'Fouiller le poste de travail du compartiment C-1', {
+        place: 'icebreaker:c1-room',
         map: 'icebreaker',
         where: 'Disque dur n° 1 sous le bureau, sur les unités centrales.'
       }),
       step('boreas.hdd-2', 'Fouiller les serveurs du compartiment C-1', {
+        place: 'icebreaker:c1-room',
         map: 'icebreaker',
         where: 'Disque dur n° 2 sur les serveurs posés au sol.'
       })
@@ -374,7 +383,7 @@ export const boreas: StoryChapter = {
         'Remettre 2 plaques balistiques de classe 5 ou plus au conducteur du BTR',
         {
           npc: 'Conducteur du BTR',
-          items: ['Compatibles avec le gilet Kirasa-N']
+          items: ['2 plaques balistiques de classe 5 ou plus (compatibles avec le gilet Kirasa-N)']
         }
       ),
       step('boreas.kirasa', 'Remettre le gilet pare-balles BNTI Kirasa-N au conducteur du BTR', {

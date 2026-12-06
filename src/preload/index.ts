@@ -2,7 +2,11 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   GameMode,
   HideoutData,
+  GameLogSettings,
+  GameLogStatus,
   MapsData,
+  PriceCheckResult,
+  PriceCheckSettings,
   Progress,
   QuestProgress,
   QuestsData,
@@ -10,6 +14,7 @@ import type {
   UpdateState
 } from '../shared/types'
 import type { StoryProgress } from '../shared/story/model.ts'
+import type { KeepEntry, KeepFilters } from '../shared/keep'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
@@ -41,6 +46,44 @@ const api = {
     const handler = (_e: unknown, s: ScanStatus): void => cb(s)
     ipcRenderer.on('scan:changed', handler)
     return () => ipcRenderer.removeListener('scan:changed', handler)
+  },
+  getKeepList: (mode: GameMode, filters: KeepFilters): Promise<KeepEntry[]> =>
+    ipcRenderer.invoke('keep:get', mode, filters),
+  getGameLog: (): Promise<{ settings: GameLogSettings; status: GameLogStatus }> =>
+    ipcRenderer.invoke('gamelog:get'),
+  saveGameLog: (patch: Partial<GameLogSettings>): Promise<GameLogSettings> =>
+    ipcRenderer.invoke('gamelog:save', patch),
+  pickGameLogDir: (): Promise<GameLogSettings> => ipcRenderer.invoke('gamelog:pick'),
+  importGameLog: (): Promise<{ events: number; sessions: number }> =>
+    ipcRenderer.invoke('gamelog:import'),
+  onGameLog: (cb: (s: GameLogStatus) => void): (() => void) => {
+    const handler = (_e: unknown, s: GameLogStatus): void => cb(s)
+    ipcRenderer.on('gamelog:status', handler)
+    return () => ipcRenderer.removeListener('gamelog:status', handler)
+  },
+  onRaid: (cb: (r: { map: string; mode: GameMode | null }) => void): (() => void) => {
+    const handler = (_e: unknown, r: { map: string; mode: GameMode | null }): void => cb(r)
+    ipcRenderer.on('gamelog:raid', handler)
+    return () => ipcRenderer.removeListener('gamelog:raid', handler)
+  },
+  onQuestProgressChanged: (cb: (mode: GameMode) => void): (() => void) => {
+    const handler = (_e: unknown, mode: GameMode): void => cb(mode)
+    ipcRenderer.on('quests:progress:changed', handler)
+    return () => ipcRenderer.removeListener('quests:progress:changed', handler)
+  },
+  getPriceSettings: (): Promise<{ settings: PriceCheckSettings; error: string | null }> =>
+    ipcRenderer.invoke('price:settings'),
+  savePriceSettings: (
+    patch: Partial<PriceCheckSettings>
+  ): Promise<{ settings: PriceCheckSettings; error: string | null }> =>
+    ipcRenderer.invoke('price:settings:save', patch),
+  getLastPrice: (): Promise<PriceCheckResult | null> => ipcRenderer.invoke('price:last'),
+  testPrice: (): Promise<void> => ipcRenderer.invoke('price:test'),
+  openPriceDir: (): Promise<void> => ipcRenderer.invoke('price:open-dir'),
+  onPrice: (cb: (r: PriceCheckResult) => void): (() => void) => {
+    const handler = (_e: unknown, r: PriceCheckResult): void => cb(r)
+    ipcRenderer.on('price:result', handler)
+    return () => ipcRenderer.removeListener('price:result', handler)
   },
   getUpdateState: (): Promise<UpdateState> => ipcRenderer.invoke('update:get'),
   checkUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:check'),

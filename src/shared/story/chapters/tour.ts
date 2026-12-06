@@ -137,6 +137,7 @@ export const tour: StoryChapter = {
       }),
       step('tour.enter-lab', 'Entrer dans le complexe secret de TerraGroup', { map: 'the-lab' }),
       step('tour.lab-offices', 'Fouiller les bureaux de la direction du Labo', {
+        place: 'lab:manager-office',
         map: 'the-lab',
         where: 'Bureau du directeur des laboratoires (O21), 2e niveau.'
       }),

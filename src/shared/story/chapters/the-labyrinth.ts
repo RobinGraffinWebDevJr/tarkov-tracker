@@ -68,10 +68,12 @@ export const theLabyrinth: StoryChapter = {
         }
       ),
       opt('laby.squad-leader', "Localiser le chef d'escouade", {
+        place: 'labyrinth:torture',
         map: 'the-labyrinth',
         where: 'Dans la salle de torture.'
       }),
       opt('laby.squad-info', "Obtenir davantage d'informations sur l'escouade", {
+        place: 'labyrinth:torture',
         map: 'the-labyrinth',
         where: 'Journal de Leshy, à côté de son corps dans la salle de torture.'
       }),
@@ -81,11 +83,13 @@ export const theLabyrinth: StoryChapter = {
           "5 notes de l'assistant à côté des scientifiques morts (groupes n° 3, n° 8, n° 3 et 10, n° 12, sujets TG-Vi-24). La n° 4 demande la clé de la salle d'observation. Ce sont aussi des preuves mineures pour M. Kerman."
       }),
       opt('laby.locked-office', 'Accéder au bureau verrouillé', {
+        place: 'labyrinth:observation',
         map: 'the-labyrinth',
         where: "C'est la salle d'observation.",
         items: ["Clé de la salle d'observation"]
       }),
       step('laby.office-tape', 'Écouter la cassette audio du bureau', {
+        place: 'labyrinth:observation',
         map: 'the-labyrinth',
         where:
           "Cassette du scientifique décédé, par terre sous sa main droite, dans la salle d'observation."

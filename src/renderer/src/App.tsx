@@ -4,9 +4,11 @@ import ScanPage from './pages/ScanPage'
 import MapsPage, { type MapTarget } from './pages/MapsPage'
 import QuestsPage from './pages/QuestsPage'
 import StoryPage from './pages/StoryPage'
+import PricePage from './pages/PricePage'
+import KeepPage from './pages/KeepPage'
 import type { UpdateState } from '../../shared/types'
 
-type Tab = 'hideout' | 'maps' | 'scan' | 'quests' | 'story'
+type Tab = 'hideout' | 'maps' | 'scan' | 'quests' | 'story' | 'keep' | 'price'
 
 function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
@@ -17,6 +19,17 @@ function App(): React.JSX.Element {
     setTab(t)
   }
   const [update, setUpdate] = useState<UpdateState | null>(null)
+
+  // Suivi automatique : un raid se charge, on ouvre sa carte dans le bon mode
+  useEffect(
+    () =>
+      window.api.onRaid(({ map, mode }) => {
+        if (mode) localStorage.setItem('gameMode', mode)
+        setMapTarget({ map })
+        setTab('maps')
+      }),
+    []
+  )
 
   useEffect(() => {
     void window.api.getUpdateState().then(setUpdate)
@@ -43,6 +56,12 @@ function App(): React.JSX.Element {
         </button>
         <button className={`nav ${tab === 'story' ? 'active' : ''}`} onClick={() => go('story')}>
           Histoire
+        </button>
+        <button className={`nav ${tab === 'keep' ? 'active' : ''}`} onClick={() => go('keep')}>
+          À garder
+        </button>
+        <button className={`nav ${tab === 'price' ? 'active' : ''}`} onClick={() => go('price')}>
+          Prix
         </button>
         <div className="sidebar-foot">
           {update?.kind === 'available' && (
@@ -98,6 +117,8 @@ function App(): React.JSX.Element {
           />
         )}
         {tab === 'scan' && <ScanPage />}
+        {tab === 'keep' && <KeepPage />}
+        {tab === 'price' && <PricePage />}
       </main>
     </div>
   )

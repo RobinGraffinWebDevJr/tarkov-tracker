@@ -64,7 +64,13 @@ async function check(): Promise<void> {
         isNewer(latest, app.getVersion()) && (!exe || !sha)
           ? `v${latest} publiée mais sans exe ou empreinte`
           : undefined
-      set({ kind: 'up-to-date', version: app.getVersion(), latest, message: why, checkedAt: Date.now() })
+      set({
+        kind: 'up-to-date',
+        version: app.getVersion(),
+        latest,
+        message: why,
+        checkedAt: Date.now()
+      })
       return
     }
     pending = { latest, exeUrl: exe.browser_download_url, shaUrl: sha.browser_download_url }
@@ -91,7 +97,8 @@ async function install(): Promise<void> {
 
     const shaText = await (await fetch(shaUrl, { headers: { 'User-Agent': USER_AGENT } })).text()
     const expected = shaText.trim().split(/\s+/)[0]?.toLowerCase()
-    if (!expected || !/^[0-9a-f]{64}$/.test(expected)) throw new Error('empreinte SHA-256 illisible')
+    if (!expected || !/^[0-9a-f]{64}$/.test(expected))
+      throw new Error('empreinte SHA-256 illisible')
 
     const res = await fetch(exeUrl, { headers: { 'User-Agent': USER_AGENT } })
     if (!res.ok || !res.body) throw new Error(`téléchargement : HTTP ${res.status}`)
@@ -100,7 +107,8 @@ async function install(): Promise<void> {
     const source = Readable.fromWeb(res.body as never)
     source.on('data', (chunk: Buffer) => hash.update(chunk))
     await pipeline(source, out)
-    if (hash.digest('hex') !== expected) throw new Error('empreinte SHA-256 incorrecte, mise à jour refusée')
+    if (hash.digest('hex') !== expected)
+      throw new Error('empreinte SHA-256 incorrecte, mise à jour refusée')
 
     // Windows interdit de supprimer un exe en cours d'exécution mais pas de le renommer.
     await rm(old, { force: true })
@@ -111,7 +119,11 @@ async function install(): Promise<void> {
     app.quit()
   } catch (e) {
     await rm(staged, { force: true }).catch(() => undefined)
-    set({ kind: 'failed', version: app.getVersion(), message: e instanceof Error ? e.message : String(e) })
+    set({
+      kind: 'failed',
+      version: app.getVersion(),
+      message: e instanceof Error ? e.message : String(e)
+    })
   }
 }
 
@@ -132,7 +144,11 @@ export function initUpdater(): void {
         ? 'exe non portable (PORTABLE_EXECUTABLE_FILE absente)'
         : null
   if (reason) {
-    set({ kind: 'disabled', version: app.getVersion(), message: `Mises à jour désactivées : ${reason}` })
+    set({
+      kind: 'disabled',
+      version: app.getVersion(),
+      message: `Mises à jour désactivées : ${reason}`
+    })
     return
   }
   // Reste de la mise à jour précédente (l'ancien exe, renommé avant le remplacement)

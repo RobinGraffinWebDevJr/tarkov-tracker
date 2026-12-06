@@ -15,6 +15,10 @@ import {
 } from './progress'
 import { initUpdater } from './updater'
 import { initScan } from './scan'
+import { closeOverlay, initPriceCheck } from './pricecheck'
+import { getKeepList } from './keep'
+import { initGameLog } from './gamelog'
+import { DEFAULT_KEEP_FILTERS, type KeepFilters } from '../shared/keep'
 import type { GameMode } from '../shared/types'
 
 /** Le mode sert dans des noms de fichiers et des URL : seules deux valeurs sont acceptées. */
@@ -33,6 +37,8 @@ function createWindow(): void {
       sandbox: false
     }
   })
+
+  mainWindow.on('closed', closeOverlay)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -86,11 +92,16 @@ app.whenReady().then(() => {
   ipcMain.handle('story:progress:save', (_e, mode: GameMode, p) =>
     saveStoryProgress(asMode(mode), p)
   )
+  ipcMain.handle('keep:get', (_e, mode: GameMode, f: Partial<KeepFilters>) =>
+    getKeepList(asMode(mode), { ...DEFAULT_KEEP_FILTERS, ...f })
+  )
   ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(asMode(mode)))
   ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(asMode(mode), p))
 
   initUpdater()
   initScan()
+  void initPriceCheck()
+  void initGameLog()
   createWindow()
 
   app.on('activate', function () {

@@ -5,7 +5,7 @@
  * - exact : porte à clé, extract ou transit des données tarkov.dev, ou objet de quête placé par le
  *   mod ManimalTerminal (MIT), recoupé avec la description du wiki ;
  * - secteur : lieu nommé de la carte interactive tarkov.dev (le repère montre la zone, pas l'objet).
- * Une étape sans lieu vérifié n'a pas de repère : le joueur peut poser sa propre épingle.
+ * Une étape sans lieu vérifié n'a pas de repère : elle reste dans la liste de la map, avec sa description.
  */
 
 export type PlacePrecision = 'exact' | 'secteur'
@@ -321,7 +321,33 @@ export const PLACES = {
     'Passage de service (badge Black Division)',
     LOCK
   ),
-  'terminal:pier-door': p('terminal', -258.8, 340.9, 'exact', 'Porte de la jetée', LOCK)
+  'terminal:pier-door': p('terminal', -258.8, 340.9, 'exact', 'Porte de la jetée', LOCK),
+  // Labyrinthe (portes à clé tarkov.dev : la salle porte le nom de sa clé)
+  'labyrinth:torture': p('the-labyrinth', 18, 7, 'exact', 'Salle de torture', LOCK),
+  'labyrinth:observation': p('the-labyrinth', 9, 8, 'exact', "Salle d'observation", LOCK),
+  // Brise-glace : portes à badge (calage de la carte à quelques mètres près)
+  'icebreaker:engine-door': p(
+    'icebreaker',
+    10,
+    26,
+    'exact',
+    'Porte de la salle des machines (badge)',
+    LOCK
+  ),
+  'icebreaker:c1-door': p('icebreaker', -5, 28, 'exact', 'Porte du compartiment C-1 (badge)', LOCK),
+  'icebreaker:c1-room': p('icebreaker', -5, 28, 'secteur', 'Compartiment C-1', LOCK),
+  'icebreaker:c3-door': p('icebreaker', 11, 42, 'secteur', 'Compartiment C-3 (badge)', LOCK),
+  // Centre des 9 portes à badge des quartiers de l'équipage
+  'icebreaker:crew-quarters': p('icebreaker', 0, 33, 'secteur', "Quartiers de l'équipage", LOCK),
+  // Labo : porte à clé du bureau de la direction
+  'lab:manager-office': p(
+    'the-lab',
+    -165,
+    -343.5,
+    'secteur',
+    'Bureau du manager des laboratoires',
+    LOCK
+  )
 } satisfies Record<string, StoryPlace>
 
 export type PlaceId = keyof typeof PLACES

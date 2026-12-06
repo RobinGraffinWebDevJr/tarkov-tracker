@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { aspectRatio, project, unproject } from '../../../shared/mapview'
+import { aspectRatio, project } from '../../../shared/mapview'
 import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
 import {
   emptyQuestProgress,
@@ -17,7 +17,6 @@ import {
   emptyStoryProgress,
   pathSteps,
   PLACES,
-  setPin,
   type StoryChapter,
   type StoryPlace,
   type StoryProgress,
@@ -54,7 +53,7 @@ interface StoryHere {
   step: StoryStep
   chapter: StoryChapter
   done: boolean
-  pos: { x: number; z: number; kind: 'exact' | 'secteur' | 'pin'; place?: StoryPlace } | null
+  pos: { x: number; z: number; kind: 'exact' | 'secteur'; place?: StoryPlace } | null
 }
 
 export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.Element {
@@ -81,9 +80,6 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   })
   const [focus, setFocus] = useState<string | null>(target?.story ? `story:${target.story}` : null)
   const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
-  const [storyFor, setStoryFor] = useState<GameMode | null>(null)
-  /** Étape dont on pose l'épingle : le prochain clic sur la carte la place */
-  const [placing, setPlacing] = useState<string | null>(null)
   /** Niveau affiché (cartes à plusieurs étages) */
   const [level, setLevel] = useState(0)
 
@@ -96,7 +92,6 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     void window.api.loadStoryProgress(mode).then((p) => {
       if (!alive) return
       setStory(p)
-      setStoryFor(mode)
     })
     return () => {
       alive = false
@@ -113,15 +108,7 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     localStorage.setItem('mapName', name)
     setMapName(name)
     setFocus(null)
-    setPlacing(null)
     setLevel(0)
-  }
-
-  const updateStory = (fn: (p: StoryProgress) => StoryProgress): void => {
-    if (storyFor !== mode) return
-    const next = fn(story)
-    setStory(next)
-    void window.api.saveStoryProgress(mode, next)
   }
 
   const maps = data?.maps ?? []
@@ -147,6 +134,19 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     : []
   const toggle = (k: keyof Layers): void => setLayers((l) => ({ ...l, [k]: !l[k] }))
 
+  // Plein écran : la zone carte (filtres au-dessus, carte, liste) prend tout l'écran
+  const stage = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    const onChange = (): void => setFullscreen(document.fullscreenElement === stage.current)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+  const toggleFullscreen = (): void => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void stage.current?.requestFullscreen()
+  }
+
   // Histoire : étapes à faire du parcours du joueur sur cette map (plus celle demandée)
   const targetStep = target?.story
   const storyHere = useMemo((): StoryHere[] => {
@@ -154,14 +154,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     if (!name) return []
     const done = new Set(story.done)
     const here = (chapter: StoryChapter, step: StoryStep): StoryHere => {
-      const pin = story.pins[step.id]
       const place = step.place ? PLACES[step.place as keyof typeof PLACES] : undefined
       const pos =
-        pin && pin.map === name
-          ? { x: pin.x, z: pin.z, kind: 'pin' as const }
-          : place && place.map === name
-            ? { x: place.x, z: place.z, kind: place.precision, place }
-            : null
+        place && place.map === name
+          ? { x: place.x, z: place.z, kind: place.precision, place }
+          : null
       return { step, chapter, done: done.has(step.id), pos }
     }
     const out: StoryHere[] = []
@@ -192,13 +189,6 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
       )
     : []
   const chaptersHere = [...new Map(storyHere.map((s) => [s.chapter.id, s.chapter])).values()]
-  const placeAt = (x: number, z: number): void => {
-    if (!placing || !map) return
-    const id = placing
-    updateStory((p) => setPin(p, id, { map: map.normalizedName, x, z }))
-    setPlacing(null)
-    setFocus(`story:${id}`)
-  }
 
   return (
     <>
@@ -239,7 +229,7 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
       )}
 
       {map && (
-        <>
+        <div ref={stage} className={`map-stage ${fullscreen ? 'full' : ''}`}>
           <div className="topbar">
             <Toggle on={layers.pmc} cls="pmc" onClick={() => toggle('pmc')}>
               Extracts PMC
@@ -294,11 +284,14 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               </select>
             )}
             <span className="spacer" />
-            {map.view && (
+            {map.view && !fullscreen && (
               <span className="map-hint muted">
                 Molette : zoom · glisser : déplacer · double-clic : recentrer
               </span>
             )}
+            <button onClick={toggleFullscreen}>
+              {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+            </button>
           </div>
           <div className="map-layout">
             <MapCanvas
@@ -308,8 +301,6 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               layers={layers}
               objectives={shownObjectives}
               story={storyShown}
-              placing={!!placing}
-              onPlace={placeAt}
               focus={focus}
               onFocus={setFocus}
             />
@@ -319,15 +310,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               objectives={shownObjectives}
               hasActive={questProgress.active.length > 0}
               story={storyShown}
-              hasView={!!map.view}
-              placing={placing}
-              onPlacing={setPlacing}
-              onUnpin={(id) => updateStory((p) => setPin(p, id, null))}
               focus={focus}
               onFocus={setFocus}
             />
           </div>
-        </>
+        </div>
       )}
       {!map && data && <p className="muted">Aucune map disponible.</p>}
     </>
@@ -363,8 +350,6 @@ function MapCanvas({
   objectives,
   level,
   story,
-  placing,
-  onPlace,
   focus,
   onFocus
 }: {
@@ -373,8 +358,6 @@ function MapCanvas({
   layers: Layers
   objectives: MapObjective[]
   story: StoryHere[]
-  placing: boolean
-  onPlace: (x: number, z: number) => void
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
@@ -483,16 +466,16 @@ function MapCanvas({
         z: pt.z
       }))
     ]),
-    // Histoire : exact, secteur (zone approximative) ou épingle posée par le joueur
+    // Histoire : position exacte ou secteur (zone approximative)
     ...story.flatMap((s) =>
       s.pos
         ? [
             {
               id: `story:${s.step.id}`,
-              name: s.chapter.name,
+              name: s.pos.place?.label ?? s.chapter.name,
               detail: `${s.chapter.name} : ${s.step.text}${
                 s.pos.kind === 'secteur' ? ` (secteur : ${s.pos.place?.label})` : ''
-              }${s.pos.kind === 'pin' ? ' (ton épingle)' : ''}`,
+              }`,
               cls: `story ${s.pos.kind}`,
               x: s.pos.x,
               z: s.pos.z
@@ -516,7 +499,7 @@ function MapCanvas({
   return (
     <div
       ref={frame}
-      className={`map-frame ${placing ? 'placing' : ''}`}
+      className="map-frame"
       onPointerDown={(e) => {
         drag.current = { x: e.clientX, y: e.clientY, moved: false }
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -531,19 +514,10 @@ function MapCanvas({
         d.y = e.clientY
         setZoom((z) => clampPan({ ...z, x: z.x + dx, y: z.y + dy }, fit))
       }}
-      onPointerUp={(e) => {
+      onPointerUp={() => {
         const click = drag.current && !drag.current.moved
         drag.current = null
-        if (!click) return
-        const r = canvas.current?.getBoundingClientRect()
-        if (placing && r && view) {
-          const { x, z } = unproject(
-            view,
-            (e.clientX - r.left) / r.width,
-            (e.clientY - r.top) / r.height
-          )
-          onPlace(x, z)
-        } else onFocus(null)
+        if (click) onFocus(null)
       }}
       onDoubleClick={() => setZoom(NO_ZOOM)}
     >
@@ -653,10 +627,6 @@ function MapSidebar({
   objectives,
   hasActive,
   story,
-  hasView,
-  placing,
-  onPlacing,
-  onUnpin,
   focus,
   onFocus
 }: {
@@ -665,10 +635,6 @@ function MapSidebar({
   objectives: MapObjective[]
   hasActive: boolean
   story: StoryHere[]
-  hasView: boolean
-  placing: string | null
-  onPlacing: (id: string | null) => void
-  onUnpin: (id: string) => void
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
@@ -680,12 +646,10 @@ function MapSidebar({
       {layers.story && (
         <section>
           <h3>Histoire sur cette map</h3>
-          {placing && (
-            <p className="warn small">
-              Clique sur la carte à l&apos;endroit voulu.{' '}
-              <button className="link" onClick={() => onPlacing(null)}>
-                Annuler
-              </button>
+          {story.some((s) => !s.pos) && (
+            <p className="muted">
+              Les étapes « position pas encore connue » n&apos;ont pas de repère sur la carte : on
+              n&apos;a pas encore de coordonnée fiable. Leur description reste affichée.
             </p>
           )}
           {story.length === 0 && (
@@ -711,26 +675,10 @@ function MapSidebar({
                       · {s.chapter.name}
                       {s.pos?.kind === 'exact' && ' · position exacte'}
                       {s.pos?.kind === 'secteur' && ` · secteur : ${s.pos.place?.label}`}
-                      {s.pos?.kind === 'pin' && ' · ton épingle'}
-                      {!s.pos && ' · position inconnue'}
+                      {!s.pos && ' · position pas encore connue'}
                     </span>
-                    {focus === id && s.step.where && (
+                    {s.step.where && (focus === id || !s.pos) && (
                       <span className="stations story-where">📍 {s.step.where}</span>
-                    )}
-                    {hasView && (
-                      <span className="pin-actions" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          className="link"
-                          onClick={() => onPlacing(placing === s.step.id ? null : s.step.id)}
-                        >
-                          {s.pos?.kind === 'pin' ? 'Déplacer mon épingle' : 'Poser mon épingle'}
-                        </button>
-                        {s.pos?.kind === 'pin' && (
-                          <button className="link" onClick={() => onUnpin(s.step.id)}>
-                            Retirer
-                          </button>
-                        )}
-                      </span>
                     )}
                   </span>
                 </li>

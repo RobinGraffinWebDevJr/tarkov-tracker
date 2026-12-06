@@ -50,7 +50,10 @@ async function tick(): Promise<void> {
     const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: size })
     const src = sources.find((s) => GAME_TITLE.test(s.name))
     if (!src) {
-      emit({ found: false, message: 'Fenêtre du jeu introuvable. Lance Tarkov en fenêtré sans bordure.' })
+      emit({
+        found: false,
+        message: 'Fenêtre du jeu introuvable. Lance Tarkov en fenêtré sans bordure.'
+      })
     } else {
       const img = src.thumbnail
       const { width, height } = img.getSize()
@@ -70,7 +73,10 @@ async function tick(): Promise<void> {
         const frames = status.frames + 1
         let saved = status.saved
         if (!black && diff > CHANGE_THRESHOLD && saved < MAX_SAVED) {
-          await writeFile(join(status.dir, `frame-${String(frames).padStart(4, '0')}.png`), img.toPNG())
+          await writeFile(
+            join(status.dir, `frame-${String(frames).padStart(4, '0')}.png`),
+            img.toPNG()
+          )
           saved++
           lastSig = sig
         }

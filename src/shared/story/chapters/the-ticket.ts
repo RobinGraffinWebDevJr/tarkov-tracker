@@ -105,10 +105,12 @@ const MINOR: StoryStep[] = [
     where: 'Avant-poste Carrousel : table du 2e étage.'
   }),
   opt('ticket.minor.scientist-tape', 'Cassette du scientifique du Boreas', {
+    place: 'icebreaker:c3-door',
     map: 'icebreaker',
     where: 'Laboratoire du niveau 1 (badge compartiment C-3), sur le bureau.'
   }),
   opt('ticket.minor.c1-log', "Registre d'accès du compartiment C-1", {
+    place: 'icebreaker:c1-door',
     map: 'icebreaker',
     where: 'Niveau 7, au mur à côté de la porte du compartiment C-1.'
   }),
@@ -118,6 +120,7 @@ const MINOR: StoryStep[] = [
     where: 'Entrepôt de la gare de fret au nord : sur la table à côté de la lampe.'
   }),
   opt('ticket.minor.sailor', 'Journal du marin', {
+    place: 'icebreaker:crew-quarters',
     map: 'icebreaker',
     where: "Cabine 18, niveau 4 (badge des quartiers de l'équipage), sur le bureau."
   }),
@@ -127,6 +130,7 @@ const MINOR: StoryStep[] = [
     where: 'Maison du président : sous le matelas du lit renversé (Tombé du ciel).'
   }),
   opt('ticket.minor.group12', "Notes de l'assistant sur le groupe n° 12", {
+    place: 'labyrinth:observation',
     map: 'the-labyrinth',
     where: "Derrière la porte de la salle d'observation, sous le scientifique mort."
   }),
@@ -147,6 +151,7 @@ const MINOR: StoryStep[] = [
     where: 'Sous la tête du scientifique mort n° 5.'
   }),
   opt('ticket.minor.leshy', 'Journal de Leshy', {
+    place: 'labyrinth:torture',
     map: 'the-labyrinth',
     where: 'À côté du PMC mort près de la salle de torture.'
   }),
@@ -934,13 +939,8 @@ export const theTicket: StoryChapter = {
         {
           map: 'shoreline',
           place: 'shoreline:terminal',
-          where: 'Interphone sur la tour de guet devant le Terminal.',
-          items: [
-            "Sauveur : badge reprogrammé (codes de M. Kerman) + conteneur Alpha-1 dans l'inventaire de quête",
-            'Débiteur : badge RFID au nom inconnu',
-            "Survivant : lettre de Prapor (bouton d'appel de l'interphone)",
-            'Sombré : badge reprogrammé (codes de Prapor)'
-          ],
+          where:
+            "Interphone sur la tour de guet devant le Terminal. Objet à présenter selon la fin : Sauveur, badge reprogrammé (codes de M. Kerman) + conteneur Alpha-1 dans l'inventaire de quête ; Débiteur, badge RFID au nom inconnu ; Survivant, lettre de Prapor (bouton d'appel de l'interphone) ; Sombré, badge reprogrammé (codes de Prapor).",
           tip: 'Hors de ces heures, ou sans le bon objet, la garde te renvoie.'
         }
       ),
@@ -976,10 +976,8 @@ export const theTicket: StoryChapter = {
       }),
       opt('ticket.pump-power', 'Rétablir le courant de la station de pompage', {
         map: 'terminal',
-        items: [
-          'Trousse à outils (réparation sûre, non consommée) ; 3 trousses se trouvent sur place'
-        ],
-        tip: 'Panneaux à réparer selon le nombre de joueurs : seul, le n° 9 ou 10. À mains nues, la réparation rate souvent et blesse les bras.'
+        items: ['Trousse à outils (réparation sûre, non consommée)'],
+        tip: '3 trousses à outils se trouvent sur place. Panneaux à réparer selon le nombre de joueurs : seul, le n° 9 ou 10. À mains nues, la réparation rate souvent et blesse les bras.'
       }),
       opt('ticket.drain', "Vider l'eau de la station de pompage", {
         map: 'terminal',

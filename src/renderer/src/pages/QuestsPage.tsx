@@ -17,6 +17,7 @@ import {
   type QuestsData
 } from '../../../shared/types'
 import type { MapTarget } from './MapsPage'
+import GameLogPanel from '../components/GameLogPanel'
 
 type StatusFilter = 'todo' | QuestStatus | 'all'
 
@@ -62,6 +63,15 @@ export default function QuestsPage({
       alive = false
     }
   }, [mode])
+
+  // Suivi automatique : la progression a changé dans le fichier, on la relit
+  useEffect(
+    () =>
+      window.api.onQuestProgressChanged((m) => {
+        if (m === mode) void window.api.loadQuestProgress(mode).then(setProgress)
+      }),
+    [mode]
+  )
 
   // Sauvegarde à chaque action. Juste après un changement de mode, progress contient encore
   // celle de l'ancien mode : on ignore l'action plutôt que de l'écrire dans le fichier du nouveau.
@@ -154,6 +164,8 @@ export default function QuestsPage({
           <span className="muted">{data.error.slice(0, 160)}</span>
         </div>
       )}
+
+      <GameLogPanel />
 
       <div className="cards">
         <Card label="Disponibles" value={String(count('available'))} />
