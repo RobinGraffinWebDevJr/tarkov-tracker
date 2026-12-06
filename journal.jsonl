@@ -239,3 +239,4 @@
 {"id":239,"ts":"2026-12-06 22:22:01","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":33.792831,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":33.792831}","tags":"cost","session":"pty-d4f776c1","branch":"feat/histoire"}
 {"id":240,"ts":"2026-12-06 22:23:26","action":"issue_created","ref":"pair-98ww","summary":"Alertes de prix du marché aux puces (seuil et baisse)","branch":"feat/histoire"}
 {"id":241,"ts":"2026-12-06 22:23:26","action":"crew_ticket","ref":"pair-98ww","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/histoire"}
+{"id":242,"ts":"2026-12-06 22:26:29","action":"comment_added","ref":"pair-98ww","summary":"Fait : onglet Prix > Alertes de prix (prix visé, baisse en %, notification, r...","branch":"feat/histoire"}
