@@ -234,3 +234,21 @@ test('quêtes disponibles en plus des quêtes en cours', () => {
   )
   assert.equal(keepReasonsFor(list, 'gpu')[0].label, 'Quête q1')
 })
+
+test('classe de l’objet : reprise dans la ligne, vide quand l’objet n’en a pas', () => {
+  const list = buildKeepList(
+    input({
+      item: (id) =>
+        NAMES[id]
+          ? {
+              name: NAMES[id],
+              iconLink: null,
+              tier: id === 'gpu' ? { kind: 'armor', level: 6, label: 'Cl. 6', title: '' } : null
+            }
+          : null
+    }),
+    { quests: 'active', hideout: 'next', story: 'off', map: null }
+  )
+  assert.equal(list.find((e) => e.itemId === 'gpu')?.tier?.label, 'Cl. 6')
+  assert.equal(list.find((e) => e.key === 'group:o3')?.tier, null)
+})

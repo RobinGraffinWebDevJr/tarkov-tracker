@@ -19,6 +19,12 @@ export interface PriceItem {
   bestTrader: { name: string; priceRUB: number } | null
   iconLink: string | null
   wikiLink: string | null
+  /** Classe de protection (gilets, casques, armures) ; absent des anciens caches */
+  armorClass?: number | string | null
+  /** Munitions : pénétration, dégâts et nombre de projectiles */
+  penetration?: number | null
+  damage?: number | null
+  projectileCount?: number | null
 }
 
 export interface PriceIndex {

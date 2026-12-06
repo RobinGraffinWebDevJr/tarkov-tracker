@@ -3,6 +3,7 @@
  * l'histoire, selon les sources qu'il choisit. Logique pure, testée sans Electron.
  */
 import { computeMissing } from './compute.ts'
+import type { ItemTier } from './itemtier.ts'
 import { questStatus } from './quests.ts'
 import { chapterProgress, pathSteps } from './story/model.ts'
 import type { StoryChapter, StoryProgress } from './story/model.ts'
@@ -39,6 +40,8 @@ export interface KeepReason {
 }
 
 export interface KeepEntry {
+  /** Classe de protection ou palier de pénétration, si l'objet en a un */
+  tier?: ItemTier | null
   /** Objet, groupe d'objets ou texte de l'histoire non reconnu */
   key: string
   itemId: string | null
@@ -54,6 +57,7 @@ export interface KeepEntry {
 export interface ItemInfo {
   name: string
   iconLink: string | null
+  tier?: ItemTier | null
 }
 
 export interface KeepInput {
@@ -91,12 +95,13 @@ export function buildKeepList(input: KeepInput, f: KeepFilters): KeepEntry[] {
   const acc = new Map<string, KeepEntry>()
   const add = (
     key: string,
-    base: Omit<KeepEntry, 'key' | 'count' | 'fir' | 'reasons'>,
+    base: Omit<KeepEntry, 'key' | 'count' | 'fir' | 'reasons' | 'tier'>,
     r: KeepReason
   ): void => {
     let e = acc.get(key)
     if (!e) {
-      e = { key, ...base, count: 0, fir: false, reasons: [] }
+      const tier = base.itemId ? (input.item(base.itemId)?.tier ?? null) : null
+      e = { key, ...base, tier, count: 0, fir: false, reasons: [] }
       acc.set(key, e)
     }
     e.count += r.count

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { TierBadge, TierLegend } from '../components/TierBadge'
 import { DEFAULT_KEEP_FILTERS, type KeepEntry, type KeepFilters } from '../../../shared/keep'
 import type { GameMode, MapsData } from '../../../shared/types'
 
@@ -138,12 +139,13 @@ export default function KeepPage(): React.JSX.Element {
         </p>
       ) : (
         <div className="keep-list">
+          <TierLegend />
           {shown.map((e) => (
             <div key={e.key} className="keep-row">
               <div className="keep-icon">{e.iconLink && <img src={e.iconLink} alt="" />}</div>
               <div className="keep-main">
                 <div className="keep-name">
-                  {e.name}
+                  {e.name} <TierBadge tier={e.tier} />
                   {e.anyOf > 1 && <span className="muted"> (un parmi {e.anyOf} objets)</span>}
                 </div>
                 {e.reasons.map((r, i) => (

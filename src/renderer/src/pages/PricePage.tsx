@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import PriceCard from '../components/PriceCard'
+import { TierLegend } from '../components/TierBadge'
 import type { PriceCheckResult, PriceCheckSettings } from '../../../shared/types'
 
 /** Touches simples proposées : les touches F sont rarement prises par le jeu */
@@ -90,6 +91,7 @@ export default function PricePage(): React.JSX.Element {
       {last ? (
         <div className="price-last">
           <PriceCard r={last} />
+          <TierLegend />
           <div className="muted">
             {last.ms > 0 && `Lu en ${(last.ms / 1000).toFixed(1)} s`}
             {last.pricesAt > 0 &&

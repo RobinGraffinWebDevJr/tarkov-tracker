@@ -1,5 +1,7 @@
 import { formatRub } from '../../../shared/pricecheck'
+import { itemTier } from '../../../shared/itemtier'
 import type { PriceCheckResult } from '../../../shared/types'
+import { TierBadge } from './TierBadge'
 
 /** Résultat d'une lecture de prix : dans la fenêtre par-dessus le jeu et dans l'onglet Prix */
 export default function PriceCard({ r }: { r: PriceCheckResult }): React.JSX.Element {
@@ -21,6 +23,7 @@ export default function PriceCard({ r }: { r: PriceCheckResult }): React.JSX.Ele
       <div className="price-name">
         {item.iconLink && <img src={item.iconLink} alt="" />}
         <span>{item.name}</span>
+        <TierBadge tier={itemTier(item)} />
       </div>
       <div className="price-rows">
         <span className={s.best === 'flea' ? 'best' : ''}>Marché</span>

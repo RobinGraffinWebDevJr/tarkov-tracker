@@ -18,6 +18,10 @@ interface RawItem {
   types: string[]
   iconLink: string | null
   wikiLink: string | null
+  armorClass?: number | string | null
+  penetrationPower?: number | null
+  damage?: number | null
+  projectileCount?: number | null
   sellToTrader?: { trader: string; priceRUB: number | null }[]
 }
 type Translations = Record<string, string>
@@ -27,7 +31,7 @@ interface Cached {
 }
 
 const cachePath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `prices-cache-${mode}.json`)
+  join(app.getPath('userData'), `prices-cache-v2-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -63,7 +67,11 @@ async function download(mode: GameMode): Promise<Cached> {
           }
         : null,
       iconLink: i.iconLink,
-      wikiLink: i.wikiLink
+      wikiLink: i.wikiLink,
+      armorClass: i.armorClass ?? null,
+      penetration: i.penetrationPower ?? null,
+      damage: i.damage ?? null,
+      projectileCount: i.projectileCount ?? null
     }
   })
   return { fetchedAt: Date.now(), items: list }

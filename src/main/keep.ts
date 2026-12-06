@@ -1,4 +1,5 @@
 import { buildKeepList, type KeepEntry, type KeepFilters } from '../shared/keep'
+import { itemTier } from '../shared/itemtier'
 import { normalizeName, similarity } from '../shared/pricecheck'
 import { CHAPTERS } from '../shared/story'
 import type { GameMode } from '../shared/types'
@@ -31,7 +32,7 @@ export async function getKeepList(mode: GameMode, filters: KeepFilters): Promise
       storyProgress,
       item: (id) => {
         const it = byId.get(id)
-        return it ? { name: it.name, iconLink: it.iconLink } : null
+        return it ? { name: it.name, iconLink: it.iconLink, tier: itemTier(it) } : null
       },
       resolve: (name) => {
         if (!prices) return null
