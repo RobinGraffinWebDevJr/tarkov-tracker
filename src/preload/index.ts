@@ -71,6 +71,11 @@ const api = {
     ipcRenderer.on('gamelog:raid', handler)
     return () => ipcRenderer.removeListener('gamelog:raid', handler)
   },
+  onRaidEnd: (cb: () => void): (() => void) => {
+    const handler = (): void => cb()
+    ipcRenderer.on('gamelog:raid-end', handler)
+    return () => ipcRenderer.removeListener('gamelog:raid-end', handler)
+  },
   onQuestProgressChanged: (cb: (mode: GameMode) => void): (() => void) => {
     const handler = (_e: unknown, mode: GameMode): void => cb(mode)
     ipcRenderer.on('quests:progress:changed', handler)

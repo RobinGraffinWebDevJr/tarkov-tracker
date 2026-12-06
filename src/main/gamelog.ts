@@ -123,7 +123,10 @@ async function handle(events: LogEvent[]): Promise<void> {
       emit({ map: e.map, inRaid: false })
       if (settings.openMap && e.online && !initial) broadcast('gamelog:raid', { map: e.map, mode })
     } else if (e.kind === 'raid-start') emit({ inRaid: true })
-    else if (e.kind === 'raid-end') emit({ inRaid: false })
+    else if (e.kind === 'raid-end') {
+      emit({ inRaid: false })
+      if (!initial) broadcast('gamelog:raid-end', null)
+    }
     emit({ lastEvent: describe(e) })
   }
   await flush()

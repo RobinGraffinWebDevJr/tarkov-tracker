@@ -80,7 +80,8 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
   const [layers, setLayers] = useState<Layers>({
     pmc: true,
-    scav: false,
+    // En raid, le camp n'est pas connu : les extracts Scav restent visibles mais atténués
+    scav: target?.raid === true,
     shared: true,
     transits: true,
     quests: true,
@@ -89,6 +90,8 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   })
   /** Raid en cours détecté par les logs : extracts mis en avant */
   const [raid, setRaid] = useState(target?.raid === true)
+  // La fin du raid (logs) quitte le mode raid
+  useEffect(() => window.api.onRaidEnd(() => setRaid(false)), [])
   const [focus, setFocus] = useState<string | null>(target?.story ? `story:${target.story}` : null)
   const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
   /** Niveau affiché (cartes à plusieurs étages) */
@@ -256,10 +259,7 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
       {raid && map && (
         <div className="raid-banner">
           <strong>Raid en cours : {map.name}</strong>
-          <span className="muted">
-            Extracts PMC et co-op en avant, quêtes en cours et prévues affichées. Extracts Scav
-            masqués (camp inconnu) : à activer au besoin.
-          </span>
+          <span className="muted">Extracts Scav atténués (camp inconnu).</span>
           <span className="spacer" />
           <button onClick={() => setRaid(false)}>Quitter le mode raid</button>
         </div>
@@ -495,7 +495,7 @@ function MapCanvas({
     ...visibleExtracts(map, layers).map((e) => ({
       id: e.id,
       name: e.name,
-      cls: raid ? `${e.faction} hot` : e.faction,
+      cls: raid ? `${e.faction} ${e.faction === 'scav' ? 'dim' : 'hot'}` : e.faction,
       x: e.x,
       z: e.z
     })),
