@@ -1,28 +1,77 @@
 # Tarkov Tracker
 
-Compagnon de bureau pour Escape from Tarkov : ce qu'il manque pour monter la planque, avec une
-estimation du coût au prix moyen du flea market (PvP et PvE séparés).
+Compagnon de bureau gratuit pour **Escape from Tarkov** : planque, quêtes, histoire, cartes
+interactives et prix, en français, avec séparation PvP / PvE.
 
-> Projet personnel, non affilié à Battlestate Games. L'outil ne touche jamais au jeu : il lit
-> seulement les données publiques de [tarkov.dev](https://tarkov.dev).
+> Projet communautaire, **non affilié à Battlestate Games**. L'appli ne lit ni la mémoire du jeu ni
+> ses fichiers d'installation et n'injecte rien dedans. Détail : [Confidentialité et sécurité](docs/confidentialite.md).
 
-## Installation (Windows)
+## Ce que fait l'appli
 
-Télécharge `tarkov-tracker-windows-x64.exe` dans les
-[Releases](../../releases/latest) et lance-le : aucune installation. Le programme n'étant pas
-signé, Windows peut afficher « Windows a protégé votre ordinateur » : *Informations
-complémentaires* → *Exécuter quand même*.
+| Onglet              | À quoi il sert                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Planque**         | Ce qu'il manque pour monter chaque module, avec le coût estimé au prix moyen du marché aux puces.                                                                   |
+| **Maps**            | Cartes avec extracts, transits, boss, quêtes en cours ou prévues et étapes de l'histoire. Plusieurs quêtes peuvent être affichées ensemble. Plein écran disponible. |
+| **Quêtes**          | Suivi par marchand, filtre Kappa, disponibilité selon le niveau et les prérequis. Recherche par nom, prérequis cachés (clés, arme imposée, tenue, heure du raid…).  |
+| **Histoire**        | Les 10 chapitres, l'arbre des choix du Ticket et les 4 fins (Sauveur, Débiteur, Survivant, Sombré), avec avancement éditable.                                       |
+| **À garder**        | Les objets à ne pas vendre : quêtes, planque et histoire, avec filtres.                                                                                             |
+| **Prix**            | Raccourci en jeu : survole un objet, appuie sur la touche, le prix s'affiche à côté de la souris.                                                                   |
+| **Scan inventaire** | En préparation : capture la fenêtre du jeu pour calibrer la reconnaissance.                                                                                         |
 
-## Développement
+Les objets affichent leur classe d'un coup d'œil : **Cl. 1 à 6** pour les gilets, casques et
+armures, **P1 à P6** pour la pénétration des munitions.
+
+En option (désactivé par défaut) : le **suivi automatique par les logs du jeu** met à jour tes
+quêtes et ouvre la carte de la map quand un raid se charge. Il est **expérimental**.
+
+## Installation
+
+### Windows
+
+1. Télécharge `tarkov-tracker-windows-x64.exe` dans les [Releases](../../releases/latest).
+2. Lance-le : c'est un exécutable portable, rien à installer.
+3. Le programme n'étant pas signé, Windows peut afficher « Windows a protégé votre ordinateur » :
+   _Informations complémentaires_ → _Exécuter quand même_.
+
+L'appli se met à jour depuis les Releases : elle prévient, et ne télécharge qu'après ton clic.
+La mise à jour est vérifiée par empreinte SHA-256.
+
+### macOS et Linux
+
+Pas de version publiée pour l'instant. Tu peux compiler depuis les sources (voir
+[Développement](docs/developpement.md)).
+
+## Premiers pas
+
+Le guide complet est dans [docs/utilisation.md](docs/utilisation.md). En bref :
+
+1. Choisis ton mode de jeu (PvP ou PvE) : la progression est séparée.
+2. Coche ta progression (planque, quêtes en cours) pour que les listes soient justes.
+3. En jeu, passe en **fenêtré sans bordure** pour voir le raccourci prix par-dessus le jeu.
+
+## Tes données
+
+Tout reste sur ton ordinateur. L'appli ne demande ni compte, ni identifiant du jeu. Elle contacte
+seulement `json.tarkov.dev` et `assets.tarkov.dev` (données publiques) et GitHub (mises à jour).
+Détail des dossiers et des caches : [docs/donnees.md](docs/donnees.md).
+
+## Contribuer
+
+Les contributions sont bienvenues : données d'histoire, positions sur les cartes, corrections,
+traductions. Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [docs/developpement.md](docs/developpement.md).
 
 ```
 npm install
 npm run dev        # lance l'app
+npm test           # tests de la logique partagée
 npm run typecheck
-npm run build:win  # exe Windows (depuis Windows ou la CI)
 ```
 
-## Données
+## Remerciements et sources
 
-Fichiers JSON statiques de `json.tarkov.dev` (items, planque, prix du flea, traductions), mis en
-cache 15 minutes sur le disque. Voir `src/main/tarkov.ts`.
+- [tarkov.dev](https://tarkov.dev) : données de jeu, cartes et positions (projet communautaire).
+- [Wiki Escape from Tarkov](https://escapefromtarkov.fandom.com) : récits et étapes des chapitres
+  d'histoire (liens vers chaque page dans l'appli). Ses images ne sont pas redistribuées.
+
+_Escape from Tarkov est une marque de Battlestate Games. Cet outil n'est ni approuvé ni soutenu
+par eux. Utilise-le à tes propres risques._

@@ -1,0 +1,37 @@
+# Données et dossiers
+
+## Sources
+
+| Donnée                                    | Origine                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| Items, prix, planque, quêtes, traductions | `https://json.tarkov.dev` (fichiers JSON statiques)                         |
+| Cartes, tuiles et positions               | `https://assets.tarkov.dev` et la carte interactive de tarkov.dev           |
+| Chapitres d'histoire                      | Rédigés à partir du wiki Escape from Tarkov (liens vers chaque page)        |
+| Positions des étapes d'histoire           | Portes verrouillées des cartes tarkov.dev (exactes) ou secteur approximatif |
+| Mises à jour                              | Releases GitHub du dépôt                                                    |
+
+Les histoires n'ont pas de coordonnées dans les données publiques : les étapes sans position
+restent dans la liste, avec leur description, et sont signalées comme « position pas encore
+connue ».
+
+## Caches
+
+Les données téléchargées sont gardées 15 minutes (prix) ou plus longtemps (quêtes, cartes) dans le
+dossier de données de l'appli, pour fonctionner hors ligne avec la dernière version connue.
+
+## Dossiers sur ton ordinateur
+
+| Dossier                                                      | Contenu                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Données de l'appli (`%APPDATA%\tarkov-tracker` sous Windows) | Progression (planque, quêtes, histoire) par mode, réglages, caches |
+| `Documents/Tarkov Tracker/prix`                              | Captures du raccourci prix                                         |
+| `Documents/Tarkov Tracker/scans`                             | Sessions du scan inventaire                                        |
+| `Documents/Tarkov Tracker/images-quetes`                     | Images de lieux de quêtes que tu y enregistres toi-même            |
+
+Tu peux supprimer ces dossiers à tout moment : ils sont recréés au besoin.
+
+## Images du wiki
+
+Les images du wiki sont protégées par leurs auteurs : elles ne sont pas incluses dans le dépôt ni
+dans l'appli. L'appli affiche seulement celles que tu enregistres toi-même dans
+`images-quetes`.
