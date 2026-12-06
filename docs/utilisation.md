@@ -48,6 +48,22 @@ s'ouvre toute seule : extracts PMC et co-op en avant, extracts Scav atténués (
 dans les logs), quêtes affichées. Le bandeau « Raid en cours » se ferme avec le bouton ou à la fin
 du raid.
 
+## Parcours
+
+Choisis les quêtes à faire (celles « en cours » dans l'onglet Quêtes, plus celles que tu ajoutes
+ici) : l'appli les regroupe en **raids**. Les objectifs restants sont rangés par map, puis les maps
+reliées par un **transit** sont enchaînées dans le même raid, pour en faire le moins possible.
+
+- Le résumé compare le nombre de raids obtenu à celui qu'il faudrait en faisant une map par raid.
+- Chaque étape donne les objectifs, les prérequis (clés, tenue, heure du raid) et l'arrivée par le
+  transit ; « Voir la carte » ouvre la map concernée.
+- Les objectifs sans map précise sont listés à part : ils se font dans n'importe quel raid.
+- Les quêtes terminées et les objectifs facultatifs ne comptent pas. Une quête verrouillée est
+  signalée.
+
+Le parcours est une suggestion : il suit les transits des données publiques et ne tient pas compte
+de ton équipement ni de l'ordre idéal dans chaque map.
+
 ## Histoire
 
 Les chapitres d'histoire, leurs étapes, leurs choix et leurs conséquences. L'arbre du chapitre final

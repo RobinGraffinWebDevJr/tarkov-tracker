@@ -1505,3 +1505,49 @@ body.is-overlay #root {
   cursor: pointer;
   color: var(--muted, #8a9099);
 }
+
+.planner-quests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.planner-quests .chip {
+  padding: 2px 8px;
+  border: 1px solid #2a2f36;
+  border-radius: 12px;
+  background: #1a1d22;
+  font-size: 12px;
+}
+.planner-summary {
+  margin: 8px 0;
+  font-size: 15px;
+}
+.raid-card {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid #2a2f36;
+  border-radius: 8px;
+  background: #15181c;
+}
+.raid-card h3 {
+  margin: 0 0 8px;
+}
+.raid-leg {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--transit, #b07cff);
+}
+.raid-leg-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.raid-quest-name {
+  font-weight: 600;
+}
+.raid-quest ul {
+  margin: 2px 0 6px;
+  padding-left: 18px;
+}
