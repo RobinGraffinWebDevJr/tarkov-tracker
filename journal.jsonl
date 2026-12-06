@@ -134,3 +134,6 @@
 {"id":134,"ts":"2026-12-06 00:27:51","action":"crew_ticket","ref":"pair-jkpb","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/histoire"}
 {"id":135,"ts":"2026-12-06 00:27:51","action":"issue_created","ref":"pair-j9hu","summary":"Suivi automatique par les logs du jeu (option désactivée par défaut)","branch":"feat/histoire"}
 {"id":136,"ts":"2026-12-06 00:27:51","action":"crew_ticket","ref":"pair-j9hu","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/histoire"}
+{"id":137,"ts":"2026-12-06 00:31:15","action":"comment_added","ref":"pair-jkpb","summary":"Implémenté (non commité) : onglet « À garder » avec filtres (quêtes en cours ...","branch":"feat/histoire"}
+{"id":138,"ts":"2026-12-06 00:31:25","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":20.123236,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":20.123236}","tags":"cost","session":"pty-d4f776c1","branch":"feat/histoire"}
+{"id":139,"ts":"2026-12-06 00:55:49","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":20.185032,\"epoch\":1796505072390,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":20.185032}","tags":"cost","session":"pty-d4f776c1","branch":"feat/histoire"}
