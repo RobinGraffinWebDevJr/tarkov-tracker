@@ -11,6 +11,7 @@ import {
   type NativeImage
 } from 'electron'
 import { join } from 'path'
+import { existsSync } from 'fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'fs/promises'
 import { is } from '@electron-toolkit/utils'
 import { createWorker, OEM, type Worker } from 'tesseract.js'
@@ -37,6 +38,14 @@ const OVERLAY = { width: 360, height: 260, hideAfterMs: 7000 }
 const KEEP_CAPTURES = 20
 
 let settings: PriceCheckSettings = { ...DEFAULTS }
+/** Dossier des données de langue livrées avec l'appli (resources/tessdata), s'il est là */
+function tessdataDir(): string | null {
+  const dir = is.dev
+    ? join(app.getAppPath(), 'resources', 'tessdata')
+    : join(process.resourcesPath, 'app.asar.unpacked', 'resources', 'tessdata')
+  return existsSync(join(dir, 'fra.traineddata')) ? dir : null
+}
+
 let worker: Promise<Worker> | null = null
 let overlay: BrowserWindow | null = null
 let hideTimer: NodeJS.Timeout | null = null
@@ -50,7 +59,16 @@ function ocr(): Promise<Worker> {
   if (!worker) {
     const cachePath = join(app.getPath('userData'), 'ocr')
     worker = mkdir(cachePath, { recursive: true })
-      .then(() => createWorker('fra', OEM.LSTM_ONLY, { cachePath }))
+      .then(() => {
+        // Données de langue embarquées : la lecture marche hors ligne dès le premier usage. Sans
+        // elles (build incomplet), Tesseract les télécharge une fois et les garde dans cachePath.
+        const local = tessdataDir()
+        return createWorker(
+          'fra',
+          OEM.LSTM_ONLY,
+          local ? { langPath: local, gzip: false, cachePath, cacheMethod: 'none' } : { cachePath }
+        )
+      })
       .catch((e) => {
         worker = null
         throw e
