@@ -548,6 +548,9 @@ function MapCanvas({
         : []
     )
   ]
+  const firstOfGroup = new Map<string, string>()
+  for (const m of markers)
+    if (m.group && !firstOfGroup.has(m.group)) firstOfGroup.set(m.group, m.id)
   const zones = objectives.flatMap((o) =>
     o.zones.map((z, i) => ({
       id: `${o.objective.id}:z${i}`,
@@ -616,6 +619,8 @@ function MapCanvas({
           {markers.map((m) => {
             const { u, v } = project(view, m.x, m.z)
             const g = groupOf(m)
+            // Un objectif à plusieurs emplacements : le nom n'est écrit qu'une fois
+            const first = !m.group || firstOfGroup.get(m.group) === m.id
             return (
               <div
                 key={m.id}
@@ -626,7 +631,7 @@ function MapCanvas({
                 onClick={() => onFocus(focus === g ? null : g)}
               >
                 <span className="pin" />
-                {(layers.labels || focus === g) && (
+                {((layers.labels && first) || focus === g) && (
                   <span className="label">{focus === g && m.detail ? m.detail : m.name}</span>
                 )}
               </div>
