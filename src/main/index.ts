@@ -17,6 +17,7 @@ import { initUpdater } from './updater'
 import { initScan } from './scan'
 import { closeOverlay, initPriceCheck } from './pricecheck'
 import { getKeepList } from './keep'
+import { initQuestMedia } from './questmedia'
 import { initGameLog } from './gamelog'
 import { DEFAULT_KEEP_FILTERS, type KeepFilters } from '../shared/keep'
 import type { GameMode } from '../shared/types'
@@ -92,6 +93,7 @@ app.whenReady().then(() => {
   ipcMain.handle('story:progress:save', (_e, mode: GameMode, p) =>
     saveStoryProgress(asMode(mode), p)
   )
+  initQuestMedia()
   ipcMain.handle('keep:get', (_e, mode: GameMode, f: Partial<KeepFilters>) =>
     getKeepList(asMode(mode), { ...DEFAULT_KEEP_FILTERS, ...f })
   )

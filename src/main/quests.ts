@@ -9,6 +9,7 @@ import type {
   QuestsData,
   Trader
 } from '../shared/types'
+import { keyNeeds, objectiveNeeds, type NeedsInput } from '../shared/questneeds'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -19,7 +20,7 @@ interface Pos {
   y: number
   z: number
 }
-interface RawObjective {
+interface RawObjective extends NeedsInput {
   id: string
   description: string
   type: string
@@ -45,6 +46,7 @@ interface RawTask {
   kappaRequired?: boolean
   lightkeeperRequired?: boolean
   map?: string | null
+  neededKeys?: { keys: string[] }[] | null
   taskRequirements: { task: string; status: string[] }[]
   objectives: RawObjective[]
 }
@@ -56,7 +58,7 @@ interface RawTrader {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `quests-cache-v2-${mode}.json`)
+  join(app.getPath('userData'), `quests-cache-v3-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -66,12 +68,18 @@ async function getJson<T>(path: string): Promise<T> {
 
 const toFaction = (f: string): QuestFaction => (f === 'BEAR' || f === 'USEC' ? f : 'Any')
 
-function toObjective(o: RawObjective, tr: Translations): QuestObjective {
+function toObjective(
+  o: RawObjective,
+  tr: Translations,
+  nameOf: (id: string) => string
+): QuestObjective {
+  const needs = objectiveNeeds(o, nameOf)
   return {
     id: o.id,
     text: tr[o.description] ?? o.description,
     type: o.type,
     optional: !!o.optional,
+    ...(needs.length ? { needs } : {}),
     zones: (o.zones ?? [])
       .filter((z) => z.outline && z.outline.length >= 3)
       .map((z) => ({
@@ -109,26 +117,32 @@ export async function getQuests(mode: GameMode, forceRefresh = false): Promise<Q
     return { ...cached, fromCache: true }
   }
   try {
-    const [tasks, tasksTr, traders, tradersTr] = await Promise.all([
+    const [tasks, tasksTr, traders, tradersTr, itemsTr] = await Promise.all([
       getJson<{ data: { tasks: Record<string, RawTask> } }>(`${mode}/tasks`),
       getJson<{ data: Translations }>(`${mode}/tasks_${LANG}`),
       getJson<{ data: Record<string, RawTrader> }>(`${mode}/traders`),
-      getJson<{ data: Translations }>(`${mode}/traders_${LANG}`)
+      getJson<{ data: Translations }>(`${mode}/traders_${LANG}`),
+      getJson<{ data: Translations }>(`${mode}/items_${LANG}`)
     ])
+    const nameOf = (id: string): string => itemsTr.data[`${id} Name`] ?? ''
     const tr = tasksTr.data
-    const quests: Quest[] = Object.values(tasks.data.tasks).map((t) => ({
-      id: t.id,
-      name: tr[t.name] ?? t.name,
-      traderId: t.trader,
-      minLevel: t.minPlayerLevel,
-      faction: toFaction(t.factionName),
-      kappa: !!t.kappaRequired,
-      lightkeeper: !!t.lightkeeperRequired,
-      wiki: t.wikiLink ?? null,
-      map: t.map ?? null,
-      requires: t.taskRequirements.map((r) => ({ id: r.task, status: r.status })),
-      objectives: t.objectives.map((o) => toObjective(o, tr))
-    }))
+    const quests: Quest[] = Object.values(tasks.data.tasks).map((t) => {
+      const needs = (t.neededKeys ?? []).flatMap((k) => keyNeeds([k.keys], nameOf))
+      return {
+        id: t.id,
+        name: tr[t.name] ?? t.name,
+        traderId: t.trader,
+        minLevel: t.minPlayerLevel,
+        faction: toFaction(t.factionName),
+        kappa: !!t.kappaRequired,
+        lightkeeper: !!t.lightkeeperRequired,
+        wiki: t.wikiLink ?? null,
+        map: t.map ?? null,
+        requires: t.taskRequirements.map((r) => ({ id: r.task, status: r.status })),
+        ...(needs.length ? { needs } : {}),
+        objectives: t.objectives.map((o) => toObjective(o, tr, nameOf))
+      }
+    })
     // Ordre du jeu (celui du fichier), seulement les marchands qui donnent des quêtes
     const withQuests = new Set(quests.map((q) => q.traderId))
     const traderList: Trader[] = Object.values(traders.data)

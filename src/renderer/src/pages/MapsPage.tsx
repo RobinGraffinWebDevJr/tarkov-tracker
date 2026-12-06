@@ -7,6 +7,7 @@ import {
   type GameMode,
   type MapInfo,
   type MapsData,
+  type Quest,
   type QuestProgress,
   type QuestsData
 } from '../../../shared/types'
@@ -67,6 +68,12 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   )
   const [quests, setQuests] = useState<QuestsData | null>(null)
   const [questProgress, setQuestProgress] = useState<QuestProgress>(emptyQuestProgress())
+  /** Quêtes que le joueur compte faire, en plus de celles en cours (gardées par mode) */
+  const [plannedAll, setPlannedAll] = useState<Record<GameMode, string[]>>(() => ({
+    regular: loadPlanned('regular', mode === 'regular' ? target?.quest : undefined),
+    pve: loadPlanned('pve', mode === 'pve' ? target?.quest : undefined)
+  }))
+  const planned = plannedAll[mode]
   /** 'all' = toutes les quêtes en cours, sinon l'id d'une quête */
   const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
   const [layers, setLayers] = useState<Layers>({
@@ -116,14 +123,28 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
 
   // Quêtes en cours (et celle demandée depuis l'onglet Quêtes) qui ont quelque chose sur cette map
   const allQuests = useMemo(() => quests?.quests ?? [], [quests])
-  const targetQuest = target?.quest
   const activeQuests = questProgress.active
-  const candidates = useMemo(() => {
-    const ids = new Set(activeQuests)
-    if (targetQuest) ids.add(targetQuest)
-    return [...ids]
-  }, [activeQuests, targetQuest])
+  const candidates = useMemo(
+    () => [...new Set([...activeQuests, ...planned])],
+    [activeQuests, planned]
+  )
   const mapId = map?.id
+  // Toutes les quêtes qui ont quelque chose sur cette map : de quoi en ajouter à l'affichage
+  const onThisMap = useMemo(() => {
+    if (!mapId) return []
+    const found = objectivesOnMap(
+      allQuests,
+      allQuests.map((q) => q.id),
+      mapId
+    )
+    return [...new Map(found.map((o) => [o.quest.id, o.quest])).values()]
+  }, [allQuests, mapId])
+  const addable = onThisMap.filter((q) => !candidates.includes(q.id))
+  const setPlannedSaved = (fn: (p: string[]) => string[]): void => {
+    const next = fn(planned)
+    localStorage.setItem(`plannedQuests-${mode}`, JSON.stringify(next))
+    setPlannedAll((all) => ({ ...all, [mode]: next }))
+  }
   const mapObjectives = useMemo(
     () => (mapId ? objectivesOnMap(allQuests, candidates, mapId) : []),
     [allQuests, candidates, mapId]
@@ -309,6 +330,13 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               layers={layers}
               objectives={shownObjectives}
               hasActive={questProgress.active.length > 0}
+              addable={addable}
+              planned={planned.filter((id) => !activeQuests.includes(id))}
+              onAdd={(id) => {
+                setPlannedSaved((p) => [...p, id])
+                setQuestFilter('all')
+              }}
+              onRemove={(id) => setPlannedSaved((p) => p.filter((x) => x !== id))}
               story={storyShown}
               focus={focus}
               onFocus={setFocus}
@@ -319,6 +347,23 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
       {!map && data && <p className="muted">Aucune map disponible.</p>}
     </>
   )
+}
+
+const fold = (t: string): string =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+function loadPlanned(mode: GameMode, extra?: string): string[] {
+  let ids: string[] = []
+  try {
+    const v = JSON.parse(localStorage.getItem(`plannedQuests-${mode}`) ?? '[]')
+    if (Array.isArray(v)) ids = v.filter((x): x is string => typeof x === 'string')
+  } catch {
+    /* liste illisible : on repart de zéro */
+  }
+  return extra && !ids.includes(extra) ? [...ids, extra] : ids
 }
 
 function Toggle({
@@ -626,6 +671,10 @@ function MapSidebar({
   layers,
   objectives,
   hasActive,
+  addable,
+  planned,
+  onAdd,
+  onRemove,
   story,
   focus,
   onFocus
@@ -634,11 +683,18 @@ function MapSidebar({
   layers: Layers
   objectives: MapObjective[]
   hasActive: boolean
+  addable: Quest[]
+  planned: string[]
+  onAdd: (id: string) => void
+  onRemove: (id: string) => void
   story: StoryHere[]
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
   const extracts = visibleExtracts(map, layers)
+  const [pick, setPick] = useState('')
+  const needle = fold(pick.trim())
+  const found = needle ? addable.filter((q) => fold(q.name).includes(needle)).slice(0, 8) : []
   const byQuest = new Map<string, MapObjective[]>()
   for (const o of objectives) byQuest.set(o.quest.id, [...(byQuest.get(o.quest.id) ?? []), o])
   return (
@@ -690,6 +746,28 @@ function MapSidebar({
       {layers.quests && (
         <section>
           <h3>Quêtes sur cette map</h3>
+          <input
+            className="quest-pick"
+            type="search"
+            placeholder="Ajouter une quête à afficher…"
+            value={pick}
+            onChange={(e) => setPick(e.target.value)}
+          />
+          {needle && found.length === 0 && (
+            <p className="muted">Aucune autre quête avec un lieu connu ici.</p>
+          )}
+          {found.map((q) => (
+            <button
+              key={q.id}
+              className="quest-pick-item"
+              onClick={() => {
+                onAdd(q.id)
+                setPick('')
+              }}
+            >
+              + {q.name}
+            </button>
+          ))}
           {byQuest.size === 0 && (
             <p className="muted">
               {hasActive
@@ -699,7 +777,23 @@ function MapSidebar({
           )}
           {[...byQuest.values()].map((objs) => (
             <div key={objs[0].quest.id} className="quest-block">
-              <div className="quest-title">{objs[0].quest.name}</div>
+              <div className="quest-title">
+                {objs[0].quest.name}
+                {planned.includes(objs[0].quest.id) && (
+                  <button
+                    className="quest-remove"
+                    title="Ne plus afficher cette quête"
+                    onClick={() => onRemove(objs[0].quest.id)}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              {objs[0].quest.needs?.map((n) => (
+                <div key={n} className="needs">
+                  {n}
+                </div>
+              ))}
               <ul>
                 {objs.map((o) => (
                   <li
@@ -711,6 +805,13 @@ function MapSidebar({
                     <span className="grow">
                       {o.objective.text}
                       {o.objective.optional && <span className="muted"> (facultatif)</span>}
+                      {o.objective.needs
+                        ?.filter((n) => !o.quest.needs?.includes(n))
+                        .map((n) => (
+                          <div key={n} className="needs">
+                            {n}
+                          </div>
+                        ))}
                     </span>
                     <span className="muted">
                       {o.points.length > 1 ? `${o.points.length} empl.` : ''}

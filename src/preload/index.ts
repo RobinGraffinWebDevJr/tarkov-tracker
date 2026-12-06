@@ -4,6 +4,7 @@ import type {
   HideoutData,
   GameLogSettings,
   GameLogStatus,
+  QuestMediaView,
   MapsData,
   PriceCheckResult,
   PriceCheckSettings,
@@ -47,6 +48,10 @@ const api = {
     ipcRenderer.on('scan:changed', handler)
     return () => ipcRenderer.removeListener('scan:changed', handler)
   },
+  getQuestMedia: (questId: string): Promise<QuestMediaView | null> =>
+    ipcRenderer.invoke('questmedia:get', questId),
+  openQuestMediaFolder: (questId: string): Promise<void> =>
+    ipcRenderer.invoke('questmedia:open', questId),
   getKeepList: (mode: GameMode, filters: KeepFilters): Promise<KeepEntry[]> =>
     ipcRenderer.invoke('keep:get', mode, filters),
   getGameLog: (): Promise<{ settings: GameLogSettings; status: GameLogStatus }> =>

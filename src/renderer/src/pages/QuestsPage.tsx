@@ -18,6 +18,7 @@ import {
 } from '../../../shared/types'
 import type { MapTarget } from './MapsPage'
 import GameLogPanel from '../components/GameLogPanel'
+import QuestMedia from '../components/QuestMedia'
 
 type StatusFilter = 'todo' | QuestStatus | 'all'
 
@@ -335,6 +336,11 @@ function QuestRow({
                 .join(' · ')}
             </p>
           )}
+          {q.needs && q.needs.length > 0 && (
+            <p className="needs">
+              <strong>À prévoir :</strong> {q.needs.join(' · ')}
+            </p>
+          )}
           <ul>
             {q.objectives.map((o) => (
               <li key={o.id}>
@@ -343,9 +349,17 @@ function QuestRow({
                 </span>{' '}
                 {o.text}
                 {o.optional && <span className="muted"> (facultatif)</span>}
+                {o.needs
+                  ?.filter((n) => !q.needs?.includes(n))
+                  .map((n) => (
+                    <div key={n} className="needs">
+                      {n}
+                    </div>
+                  ))}
               </li>
             ))}
           </ul>
+          <QuestMedia questId={q.id} />
           <div className="quest-links">
             {onMaps.map((id) =>
               mapName(id) ? (

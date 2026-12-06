@@ -154,6 +154,8 @@ export interface QuestObjective {
   text: string
   type: string
   optional: boolean
+  /** Prérequis cachés (clé, arme ou tenue imposées, distance…), en français */
+  needs?: string[]
   zones: QuestZone[]
   /** Emplacements possibles d'un objet de quête */
   points: (MapPoint & { map: string; y: number })[]
@@ -185,6 +187,8 @@ export interface Quest {
   /** Map principale de la quête (id de map), null si plusieurs ou aucune */
   map: string | null
   requires: QuestRequirement[]
+  /** Clés à avoir sur soi pour la quête, en français */
+  needs?: string[]
   objectives: QuestObjective[]
 }
 
@@ -192,6 +196,14 @@ export interface Trader {
   id: string
   name: string
   imageLink: string | null
+}
+
+export interface QuestMediaView {
+  /** Dossier où le joueur dépose les images */
+  folder: string
+  wikiUrl: string
+  /** src : image lue (data URL), null tant que le fichier n'est pas dans le dossier */
+  images: { file: string; caption: string; src: string | null }[]
 }
 
 export interface QuestsData {
