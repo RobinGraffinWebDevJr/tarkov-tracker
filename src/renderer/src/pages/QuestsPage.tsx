@@ -98,16 +98,25 @@ export default function QuestsPage({
     return new Map(quests.map((q) => [q.id, questStatus(q, progress, done, active)]))
   }, [quests, progress])
 
-  const needle = search.trim().toLowerCase()
+  const fold = (t: string): string =>
+    t
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+  const needle = fold(search.trim())
   const visible = quests.filter((q) => {
     const s = statusOf.get(q.id)!
-    if (status === 'todo' ? s !== 'available' && s !== 'active' : status !== 'all' && s !== status)
+    // Une recherche par nom cherche partout : sinon une quête terminée ou verrouillée reste cachée
+    if (
+      !needle &&
+      (status === 'todo' ? s !== 'available' && s !== 'active' : status !== 'all' && s !== status)
+    )
       return false
     if (trader !== 'all' && q.traderId !== trader) return false
     if (kappaOnly && !q.kappa) return false
     if (mapFilter !== 'all' && q.map !== mapFilter && !questMaps(q).includes(mapFilter))
       return false
-    if (needle && !q.name.toLowerCase().includes(needle)) return false
+    if (needle && !fold(q.name).includes(needle)) return false
     // Quêtes de l'autre faction : jamais faisables, inutile de les montrer
     if (q.faction !== 'Any' && q.faction !== progress.faction) return false
     return true
