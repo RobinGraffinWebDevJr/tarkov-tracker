@@ -119,11 +119,10 @@ export function matchItem(text: string, index: PriceIndex): PriceMatch | null {
     }
   }
   if (!best || best.score < MIN_SCORE) return null
-  const item = index.items[best.i]
   const key = index.keys[best.i].name
   // Même nom affiché, objets différents (préréglages d'armes, variantes) : on garde le plus échangé
   const same = index.items.filter((_, j) => index.keys[j].name === key)
-  const main = [...same].sort((a, b) => (b.avg24hPrice ?? 0) - (a.avg24hPrice ?? 0))[0] ?? item
+  const main = [...same].sort((a, b) => (b.avg24hPrice ?? 0) - (a.avg24hPrice ?? 0))[0]
   return {
     item: main,
     score: best.score,

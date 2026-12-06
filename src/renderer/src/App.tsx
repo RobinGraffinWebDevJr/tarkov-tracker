@@ -7,9 +7,11 @@ import StoryPage from './pages/StoryPage'
 import PricePage from './pages/PricePage'
 import KeepPage from './pages/KeepPage'
 import PlannerPage from './pages/PlannerPage'
+import SkillsPage from './pages/SkillsPage'
 import type { UpdateState } from '../../shared/types'
 
-type Tab = 'hideout' | 'maps' | 'scan' | 'quests' | 'planner' | 'story' | 'keep' | 'price'
+type Tab =
+  'hideout' | 'maps' | 'scan' | 'quests' | 'planner' | 'skills' | 'story' | 'keep' | 'price'
 
 function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
@@ -60,6 +62,9 @@ function App(): React.JSX.Element {
           onClick={() => go('planner')}
         >
           Parcours
+        </button>
+        <button className={`nav ${tab === 'skills' ? 'active' : ''}`} onClick={() => go('skills')}>
+          Compétences
         </button>
         <button className={`nav ${tab === 'story' ? 'active' : ''}`} onClick={() => go('story')}>
           Histoire
@@ -135,6 +140,7 @@ function App(): React.JSX.Element {
             }}
           />
         )}
+        {tab === 'skills' && <SkillsPage />}
         {tab === 'scan' && <ScanPage />}
         {tab === 'keep' && <KeepPage />}
         {tab === 'price' && <PricePage />}

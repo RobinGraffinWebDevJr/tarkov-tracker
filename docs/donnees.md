@@ -2,13 +2,14 @@
 
 ## Sources
 
-| Donnée                                    | Origine                                                                     |
-| ----------------------------------------- | --------------------------------------------------------------------------- |
-| Items, prix, planque, quêtes, traductions | `https://json.tarkov.dev` (fichiers JSON statiques)                         |
-| Cartes, tuiles et positions               | `https://assets.tarkov.dev` et la carte interactive de tarkov.dev           |
-| Chapitres d'histoire                      | Rédigés à partir du wiki Escape from Tarkov (liens vers chaque page)        |
-| Positions des étapes d'histoire           | Portes verrouillées des cartes tarkov.dev (exactes) ou secteur approximatif |
-| Mises à jour                              | Releases GitHub du dépôt                                                    |
+| Donnée                                    | Origine                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| Items, prix, planque, quêtes, traductions | `https://json.tarkov.dev` (fichiers JSON statiques)                                |
+| Cartes, tuiles et positions               | `https://assets.tarkov.dev` et la carte interactive de tarkov.dev                  |
+| Compétences, maîtrise d'armes             | Wiki Escape from Tarkov (page de chaque compétence et « Weapon mastery »), traduit |
+| Chapitres d'histoire                      | Rédigés à partir du wiki Escape from Tarkov (liens vers chaque page)               |
+| Positions des étapes d'histoire           | Portes verrouillées des cartes tarkov.dev (exactes) ou secteur approximatif        |
+| Mises à jour                              | Releases GitHub du dépôt                                                           |
 
 Les histoires n'ont pas de coordonnées dans les données publiques : les étapes sans position
 restent dans la liste, avec leur description, et sont signalées comme « position pas encore

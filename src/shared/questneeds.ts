@@ -60,7 +60,10 @@ export function objectiveNeeds(o: NeedsInput, nameOf: (id: string) => string): s
     out.push(`Distance : ${how} ${o.distance.value} m`)
   }
   if (o.bodyParts?.length) {
-    const parts = o.bodyParts.map((b) => BODY[b.split('/').pop() ?? ''] ?? b.split('/').pop() ?? b)
+    const parts = o.bodyParts.map((b) => {
+      const last = b.slice(b.lastIndexOf('/') + 1)
+      return BODY[last] ?? last
+    })
     out.push(`Zone touchée : ${[...new Set(parts)].join(', ')}`)
   }
   if (o.timeFromHour != null && o.timeUntilHour != null && o.timeFromHour !== o.timeUntilHour)

@@ -111,6 +111,21 @@ Une alerte ne se déclenche qu'une fois ; elle est réarmée quand le prix remon
 de tarkov.dev, mis à jour toutes les quelques minutes : l'alerte n'est donc pas instantanée. Les
 alertes sont gardées par mode (PvP ou PvE) et **rien n'est vérifié tant qu'il n'y a pas d'alerte**.
 
+## Compétences
+
+L'onglet **Compétences** explique le système de compétences du jeu, sans rien lire du jeu :
+
+- **Compétences** : les 35 compétences par catégorie (physiques dont le métabolisme, combat,
+  pratiques, mentales). Clique sur une carte pour voir ses effets par niveau, ce qu'elle débloque
+  au niveau Élite, comment gagner des points et les quêtes qui aident. La recherche trouve aussi
+  un effet (« recul », « fouille »…).
+- **Maîtrise d'armes** : l'EXP à atteindre pour les niveaux de maîtrise 2 et 3 de chaque arme, avec
+  recherche par nom.
+- **Progression** : règles (niveau Élite = 51, points par niveau), vitesse de progression dans un
+  raid, bonus de la planque et calculateur de points entre deux niveaux.
+
+Les données viennent du wiki Escape from Tarkov, traduites ; elles peuvent changer avec le jeu.
+
 ## Classes des objets
 
 | Repère    | Signification                                                                                                         |
