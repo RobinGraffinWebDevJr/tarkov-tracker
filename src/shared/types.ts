@@ -280,3 +280,29 @@ export interface GameLogStatus {
   questsUpdated: number
   message: string
 }
+
+/** Alerte de prix vue par l'interface : l'alerte et le prix courant de l'objet */
+export interface PriceAlertView {
+  id: string
+  itemId: string
+  name: string
+  iconLink: string | null
+  target: number | null
+  dropPercent: number | null
+  /** Prix courant (null si l'objet n'a pas de prix) */
+  price: number | null
+  fired: boolean
+  firedAt: number | null
+}
+
+export interface PriceAlertHit {
+  name: string
+  message: string
+}
+
+export interface PriceSearchItem {
+  id: string
+  name: string
+  iconLink: string | null
+  price: number | null
+}

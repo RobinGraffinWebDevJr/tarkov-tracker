@@ -21,6 +21,7 @@ import { closeOverlay, initPriceCheck } from './pricecheck'
 import { getKeepList } from './keep'
 import { initQuestMedia } from './questmedia'
 import { initGameLog } from './gamelog'
+import { initPriceAlerts } from './pricealerts'
 import { DEFAULT_KEEP_FILTERS, type KeepFilters } from '../shared/keep'
 import type { GameMode } from '../shared/types'
 
@@ -114,6 +115,7 @@ app.whenReady().then(() => {
   initScan()
   void initPriceCheck()
   void initGameLog()
+  void initPriceAlerts()
   createWindow()
 
   app.on('activate', function () {

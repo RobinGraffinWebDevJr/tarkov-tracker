@@ -6,6 +6,7 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
   const names = [
     'prices-cache-regular.json',
     'prices-cache-v2-regular.json',
+    'prices-cache-v3-regular.json',
     'quests-cache-pve.json',
     'quests-cache-v1-pve.json',
     'quests-cache-v2-regular.json',
@@ -15,6 +16,7 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
   ]
   assert.deepEqual(obsoleteCaches(names), [
     'prices-cache-regular.json',
+    'prices-cache-v2-regular.json',
     'quests-cache-pve.json',
     'quests-cache-v1-pve.json',
     'quests-cache-v2-regular.json'

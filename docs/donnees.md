@@ -21,12 +21,12 @@ dossier de données de l'appli, pour fonctionner hors ligne avec la dernière ve
 
 ## Dossiers sur ton ordinateur
 
-| Dossier                                                      | Contenu                                                            |
-| ------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Données de l'appli (`%APPDATA%\tarkov-tracker` sous Windows) | Progression (planque, quêtes, histoire) par mode, réglages, caches |
-| `Documents/Tarkov Tracker/prix`                              | Captures du raccourci prix                                         |
-| `Documents/Tarkov Tracker/scans`                             | Sessions du scan inventaire                                        |
-| `Documents/Tarkov Tracker/images-quetes`                     | Images de lieux de quêtes que tu y enregistres toi-même            |
+| Dossier                                                      | Contenu                                                                             |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Données de l'appli (`%APPDATA%\tarkov-tracker` sous Windows) | Progression (planque, quêtes, histoire) par mode, alertes de prix, réglages, caches |
+| `Documents/Tarkov Tracker/prix`                              | Captures du raccourci prix                                                          |
+| `Documents/Tarkov Tracker/scans`                             | Sessions du scan inventaire                                                         |
+| `Documents/Tarkov Tracker/images-quetes`                     | Images de lieux de quêtes que tu y enregistres toi-même                             |
 
 Tu peux supprimer ces dossiers à tout moment : ils sont recréés au besoin.
 

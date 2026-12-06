@@ -1551,3 +1551,66 @@ body.is-overlay #root {
   margin: 2px 0 6px;
   padding-left: 18px;
 }
+
+.price-alerts {
+  margin-top: 18px;
+}
+.alert-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin: 8px 0;
+}
+.alert-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.alert-form input[type='number'] {
+  width: 120px;
+}
+.alert-search {
+  position: relative;
+}
+.alert-results {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  min-width: 320px;
+  margin: 2px 0 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid #2a2f36;
+  border-radius: 6px;
+  background: #15181c;
+}
+.alert-results button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+.alert-results img,
+.alert-row img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.alert-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #22262c;
+}
+.alert-row.fired .alert-price {
+  color: var(--pmc);
+}
+.alert-price {
+  min-width: 110px;
+  text-align: right;
+}

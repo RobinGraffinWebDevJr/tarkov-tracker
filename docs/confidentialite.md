@@ -18,6 +18,7 @@ Cette page dit précisément ce que l'appli fait et ne fait pas avec ton jeu et 
 | Raccourci prix                                | Capture de **ton écran** autour de la souris, lue par OCR en local                                 | Quand tu appuies sur la touche                                |
 | Scan inventaire                               | Capture de la fenêtre du jeu, enregistrée sur ton disque                                           | Quand tu lances une session de scan                           |
 | Suivi par les logs                            | **Fichiers de logs que le jeu écrit**, en lecture seule (`application…log` et `notifications…log`) | Seulement si tu l'actives, après avoir choisi le dossier      |
+| Alertes de prix                               | Mêmes prix publics que le raccourci prix ; notification du système en local                        | Seulement s'il existe une alerte, toutes les 5 minutes        |
 | Mises à jour                                  | API GitHub Releases                                                                                | Vérification régulière, téléchargement seulement sur ton clic |
 
 Tout le traitement (OCR, progression, listes) se fait **sur ton ordinateur**. Rien de ce que tu

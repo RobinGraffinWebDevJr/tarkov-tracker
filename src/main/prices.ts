@@ -18,6 +18,7 @@ interface RawItem {
   types: string[]
   iconLink: string | null
   wikiLink: string | null
+  lastLowPrice?: number | null
   armorClass?: number | string | null
   penetrationPower?: number | null
   damage?: number | null
@@ -31,7 +32,7 @@ interface Cached {
 }
 
 const cachePath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `prices-cache-v2-${mode}.json`)
+  join(app.getPath('userData'), `prices-cache-v3-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -68,6 +69,7 @@ async function download(mode: GameMode): Promise<Cached> {
         : null,
       iconLink: i.iconLink,
       wikiLink: i.wikiLink,
+      lastLowPrice: i.lastLowPrice || null,
       armorClass: i.armorClass ?? null,
       penetration: i.penetrationPower ?? null,
       damage: i.damage ?? null,

@@ -6,7 +6,9 @@ import type {
   GameLogStatus,
   QuestMediaView,
   MapsData,
+  PriceAlertView,
   PriceCheckResult,
+  PriceSearchItem,
   PriceCheckSettings,
   Progress,
   QuestProgress,
@@ -87,6 +89,22 @@ const api = {
     patch: Partial<PriceCheckSettings>
   ): Promise<{ settings: PriceCheckSettings; error: string | null }> =>
     ipcRenderer.invoke('price:settings:save', patch),
+  listPriceAlerts: (mode: GameMode): Promise<PriceAlertView[]> =>
+    ipcRenderer.invoke('pricealerts:list', mode),
+  searchPriceItems: (mode: GameMode, text: string): Promise<PriceSearchItem[]> =>
+    ipcRenderer.invoke('pricealerts:search', mode, text),
+  addPriceAlert: (
+    mode: GameMode,
+    a: { itemId: string; name: string; target: number | null; dropPercent: number | null }
+  ): Promise<boolean> => ipcRenderer.invoke('pricealerts:add', mode, a),
+  removePriceAlert: (mode: GameMode, id: string): Promise<void> =>
+    ipcRenderer.invoke('pricealerts:remove', mode, id),
+  checkPriceAlerts: (): Promise<void> => ipcRenderer.invoke('pricealerts:check'),
+  onPriceAlertsChanged: (cb: () => void): (() => void) => {
+    const handler = (): void => cb()
+    ipcRenderer.on('pricealerts:changed', handler)
+    return () => ipcRenderer.removeListener('pricealerts:changed', handler)
+  },
   getLastPrice: (): Promise<PriceCheckResult | null> => ipcRenderer.invoke('price:last'),
   testPrice: (): Promise<void> => ipcRenderer.invoke('price:test'),
   openPriceDir: (): Promise<void> => ipcRenderer.invoke('price:open-dir'),

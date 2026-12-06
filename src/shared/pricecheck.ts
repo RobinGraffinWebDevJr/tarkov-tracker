@@ -19,6 +19,8 @@ export interface PriceItem {
   bestTrader: { name: string; priceRUB: number } | null
   iconLink: string | null
   wikiLink: string | null
+  /** Meilleure offre du moment sur le marché ; absent des anciens caches */
+  lastLowPrice?: number | null
   /** Classe de protection (gilets, casques, armures) ; absent des anciens caches */
   armorClass?: number | string | null
   /** Munitions : pénétration, dégâts et nombre de projectiles */

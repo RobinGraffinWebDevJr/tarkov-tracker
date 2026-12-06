@@ -98,6 +98,19 @@ L'appli ne fait que **lire l'écran** autour de la souris, puis reconnaît le te
 Rien n'est envoyé au jeu. Les captures sont gardées dans `Documents/Tarkov Tracker/prix` pour aider
 à améliorer la reconnaissance.
 
+## Prix : alertes
+
+Dans l'onglet **Prix**, la section « Alertes de prix » surveille un objet du marché aux puces :
+
+1. Cherche l'objet par son nom (seuls les objets vendus au marché sont proposés).
+2. Indique un **prix visé** (une valeur à 10 % sous le prix courant est proposée) et/ou une
+   **baisse en %** par rapport à son plus haut récent.
+3. Ajoute l'alerte : une **notification** du système arrive quand la condition est remplie.
+
+Une alerte ne se déclenche qu'une fois ; elle est réarmée quand le prix remonte. Les prix sont ceux
+de tarkov.dev, mis à jour toutes les quelques minutes : l'alerte n'est donc pas instantanée. Les
+alertes sont gardées par mode (PvP ou PvE) et **rien n'est vérifié tant qu'il n'y a pas d'alerte**.
+
 ## Classes des objets
 
 | Repère    | Signification                                                                                                         |

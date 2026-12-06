@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import PriceCard from '../components/PriceCard'
+import PriceAlerts from '../components/PriceAlerts'
 import { TierLegend } from '../components/TierBadge'
 import type { PriceCheckResult, PriceCheckSettings } from '../../../shared/types'
 
@@ -101,6 +102,8 @@ export default function PricePage(): React.JSX.Element {
       ) : (
         <p className="muted">Aucune pour l&apos;instant.</p>
       )}
+
+      <PriceAlerts mode={settings.mode} />
     </>
   )
 }

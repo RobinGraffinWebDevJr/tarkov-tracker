@@ -3,7 +3,7 @@
  * dans le nom du fichier et l'ancien reste sur le disque. On les repère pour les supprimer.
  */
 const OBSOLETE = [
-  /^prices-cache-(regular|pve)\.json$/,
+  /^prices-cache-(v[0-2]-)?(regular|pve)\.json$/,
   /^quests-cache-(v[0-2]-)?(regular|pve)\.json$/
 ]
 
