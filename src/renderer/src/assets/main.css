@@ -1443,3 +1443,35 @@ body.is-overlay #root {
   max-width: 94vw;
   max-height: 94vh;
 }
+
+.raid-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--pmc);
+  border-radius: 6px;
+  background: #1a2a1f;
+}
+.marker.hot {
+  z-index: 2;
+}
+.marker.hot .pin {
+  width: 20px;
+  height: 20px;
+  left: -10px;
+  top: -10px;
+  box-shadow:
+    0 0 0 3px var(--c),
+    0 0 14px var(--c);
+}
+.marker.hot .label {
+  font-size: 13px;
+  left: 14px;
+  top: -10px;
+  background: #0f1114e0;
+  padding: 1px 5px;
+  border-radius: 4px;
+}

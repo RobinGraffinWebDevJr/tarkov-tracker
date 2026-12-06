@@ -47,6 +47,8 @@ export interface MapTarget {
   quest?: string
   /** Id d'une étape de l'histoire */
   story?: string
+  /** Ouverture automatique au lancement d'un raid : extracts mis en avant, bandeau */
+  raid?: boolean
 }
 
 /** Étape de l'histoire sur la map affichée, avec sa position si on en connaît une */
@@ -85,6 +87,8 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     story: true,
     labels: true
   })
+  /** Raid en cours détecté par les logs : extracts mis en avant */
+  const [raid, setRaid] = useState(target?.raid === true)
   const [focus, setFocus] = useState<string | null>(target?.story ? `story:${target.story}` : null)
   const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
   /** Niveau affiché (cartes à plusieurs étages) */
@@ -249,6 +253,18 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
         </div>
       )}
 
+      {raid && map && (
+        <div className="raid-banner">
+          <strong>Raid en cours : {map.name}</strong>
+          <span className="muted">
+            Extracts PMC et co-op en avant, quêtes en cours et prévues affichées. Extracts Scav
+            masqués (camp inconnu) : à activer au besoin.
+          </span>
+          <span className="spacer" />
+          <button onClick={() => setRaid(false)}>Quitter le mode raid</button>
+        </div>
+      )}
+
       {map && (
         <div ref={stage} className={`map-stage ${fullscreen ? 'full' : ''}`}>
           <div className="topbar">
@@ -320,6 +336,7 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               level={level}
               map={map}
               layers={layers}
+              raid={raid}
               objectives={shownObjectives}
               story={storyShown}
               focus={focus}
@@ -392,6 +409,7 @@ const visibleExtracts = (map: MapInfo, layers: Layers): MapInfo['extracts'] =>
 function MapCanvas({
   map,
   layers,
+  raid,
   objectives,
   level,
   story,
@@ -401,6 +419,7 @@ function MapCanvas({
   map: MapInfo
   level: number
   layers: Layers
+  raid: boolean
   objectives: MapObjective[]
   story: StoryHere[]
   focus: string | null
@@ -476,7 +495,7 @@ function MapCanvas({
     ...visibleExtracts(map, layers).map((e) => ({
       id: e.id,
       name: e.name,
-      cls: e.faction,
+      cls: raid ? `${e.faction} hot` : e.faction,
       x: e.x,
       z: e.z
     })),

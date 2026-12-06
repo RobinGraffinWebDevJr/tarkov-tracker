@@ -1,5 +1,4 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
-import { execFile } from 'child_process'
 import { existsSync } from 'fs'
 import { open, readdir, readFile, stat, writeFile } from 'fs/promises'
 import { join } from 'path'
@@ -24,20 +23,6 @@ const POLL_MS = 2000
 const DEFAULTS: GameLogSettings = { enabled: false, logsPath: null, openMap: true }
 /** Fichiers suivis : les quêtes sont dans les notifications, la map dans application */
 const WATCHED = /(application|notifications)(_\d+)?\.log$/i
-
-/** Uninstall keys of the launcher and of the Steam version (InstallLocation) */
-const REGISTRY_KEYS = [
-  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EscapeFromTarkov',
-  'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EscapeFromTarkov',
-  'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EscapeFromTarkov',
-  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App 3932890',
-  'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App 3932890'
-]
-const DEFAULT_INSTALLS = [
-  'C:\\Battlestate Games\\Escape from Tarkov',
-  'C:\\Battlestate Games\\EFT',
-  'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Escape from Tarkov'
-]
 
 let settings: GameLogSettings = { ...DEFAULTS }
 let status: GameLogStatus = {
@@ -68,31 +53,20 @@ function broadcast(channel: string, payload: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
 }
 
-function regInstall(key: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    execFile('reg', ['query', key, '/v', 'InstallLocation'], { windowsHide: true }, (err, out) => {
-      const m = err ? null : /InstallLocation\s+REG_\w+\s+(.+)/.exec(out)
-      resolve(m ? m[1].trim() : null)
-    })
-  })
+/**
+ * Dossier Logs du jeu : uniquement celui que le joueur a choisi (le jeu n'est ni cherché dans le
+ * registre ni sur le disque). Le dossier d'installation est accepté : on y trouve Logs.
+ */
+function logsIn(dir: string): string | null {
+  for (const sub of [['Logs'], ['build', 'Logs']]) {
+    const p = join(dir, ...sub)
+    if (existsSync(p)) return p
+  }
+  return existsSync(dir) ? dir : null
 }
 
-/** Dossier Logs du jeu : réglage manuel, sinon registre, sinon emplacements habituels */
 async function findLogsPath(): Promise<string | null> {
-  if (settings.logsPath) return existsSync(settings.logsPath) ? settings.logsPath : null
-  const installs: string[] = []
-  if (process.platform === 'win32')
-    for (const k of REGISTRY_KEYS) {
-      const p = await regInstall(k)
-      if (p) installs.push(p)
-    }
-  installs.push(...DEFAULT_INSTALLS)
-  for (const i of installs)
-    for (const sub of [['Logs'], ['build', 'Logs']]) {
-      const p = join(i, ...sub)
-      if (existsSync(p)) return p
-    }
-  return null
+  return settings.logsPath ? logsIn(settings.logsPath) : null
 }
 
 /** Fichiers suivis d'un dossier de session (et de ses sous-dossiers) */
@@ -202,7 +176,8 @@ async function poll(): Promise<void> {
       emit({
         logsPath: null,
         folder: null,
-        message: 'Dossier des logs du jeu introuvable : choisis-le à la main.'
+        message:
+          "Choisis le dossier d'installation du jeu (ou son dossier Logs) pour démarrer le suivi."
       })
     } else {
       const latest = latestLogFolder(await readdir(logs))
@@ -254,7 +229,7 @@ function stop(): void {
  */
 async function importHistory(): Promise<{ events: number; sessions: number }> {
   const logs = await findLogsPath()
-  if (!logs) throw new Error('Dossier des logs du jeu introuvable.')
+  if (!logs) throw new Error("Choisis d'abord le dossier du jeu.")
   const sessions = (await readdir(logs)).filter((n) => /^log_/.test(n))
   const events: LogEvent[] = []
   for (const s of sessions)
@@ -298,7 +273,10 @@ export async function initGameLog(): Promise<void> {
   ipcMain.handle('gamelog:import', () => importHistory())
   ipcMain.handle('gamelog:pick', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
-    const opts = { title: 'Dossier Logs de Tarkov', properties: ['openDirectory' as const] }
+    const opts = {
+      title: "Dossier d'installation de Tarkov (ou son dossier Logs)",
+      properties: ['openDirectory' as const]
+    }
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     return r.canceled || !r.filePaths[0] ? settings : saveSettings({ logsPath: r.filePaths[0] })
   })

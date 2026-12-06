@@ -69,7 +69,7 @@ export default function GameLogPanel(): React.JSX.Element | null {
       {settings.enabled && status && (
         <div className="gamelog-body muted">
           <div>
-            Logs : {status.logsPath ?? 'introuvables'}
+            Logs : {status.logsPath ?? 'à choisir'}
             {status.folder ? ` · session ${status.folder.replace(/^log_/, '')}` : ''}
             {status.mode ? ` · ${status.mode === 'pve' ? 'PvE' : 'PvP'}` : ''}
             {status.inRaid ? ` · en raid${status.map ? ` (${status.map})` : ''}` : ''}
@@ -79,7 +79,7 @@ export default function GameLogPanel(): React.JSX.Element | null {
           {status.message && <div className="warn-text">{status.message}</div>}
           <div className="gamelog-actions">
             <button onClick={() => void window.api.pickGameLogDir().then(setSettings)}>
-              Choisir le dossier Logs…
+              Choisir le dossier du jeu…
             </button>
             {settings.logsPath && (
               <button onClick={() => save({ logsPath: null })}>Détection automatique</button>

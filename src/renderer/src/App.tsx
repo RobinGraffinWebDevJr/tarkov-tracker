@@ -25,7 +25,7 @@ function App(): React.JSX.Element {
     () =>
       window.api.onRaid(({ map, mode }) => {
         if (mode) localStorage.setItem('gameMode', mode)
-        setMapTarget({ map })
+        setMapTarget({ map, raid: true })
         setTab('maps')
       }),
     []
@@ -96,7 +96,11 @@ function App(): React.JSX.Element {
         {tab === 'hideout' && <HideoutPage />}
         {tab === 'maps' && (
           <MapsPage
-            key={mapTarget ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}` : 'maps'}
+            key={
+              mapTarget
+                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
+                : 'maps'
+            }
             target={mapTarget}
           />
         )}
