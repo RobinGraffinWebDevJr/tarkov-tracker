@@ -9,6 +9,7 @@ import PricePage from './pages/PricePage'
 import KeepPage from './pages/KeepPage'
 import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
+import JournalPage from './pages/JournalPage'
 import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
 
@@ -23,6 +24,7 @@ type Tab =
   | 'story'
   | 'keep'
   | 'price'
+  | 'journal'
 
 function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
@@ -97,6 +99,12 @@ function App(): React.JSX.Element {
         <button className={`nav ${tab === 'price' ? 'active' : ''}`} onClick={() => go('price')}>
           Prix
         </button>
+        <button
+          className={`nav ${tab === 'journal' ? 'active' : ''}`}
+          onClick={() => go('journal')}
+        >
+          Journal de jeu
+        </button>
         <div className="sidebar-foot">
           {update?.kind === 'available' && (
             <button className="update" onClick={() => void window.api.installUpdate()}>
@@ -128,6 +136,7 @@ function App(): React.JSX.Element {
       </aside>
       <main className="main">
         {tab === 'hideout' && <HideoutPage />}
+        {tab === 'journal' && <JournalPage />}
         {tab === 'maps' && (
           <MapsPage
             key={

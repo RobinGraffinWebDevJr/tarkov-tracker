@@ -34,7 +34,11 @@ Les objets affichent leur classe d'un coup d'œil : **Cl. 1 à 6** pour les gile
 armures, **P1 à P6** pour la pénétration des munitions.
 
 En option (désactivé par défaut) : le **suivi automatique par les logs du jeu** met à jour tes
-quêtes et ouvre la carte de la map quand un raid se charge. Il est **expérimental**.
+quêtes et ouvre la carte de la map quand un raid se charge. Il alimente aussi l'onglet
+**Journal de jeu** : niveau, faction et prochain scav lus automatiquement, ping et pertes en
+direct pendant un raid, historique des raids (map, durée, attente, transits, équipement de
+départ), problèmes réseau et de chargement expliqués, gains réels des quêtes et ventes au marché
+aux puces. Tout reste sur ta machine, sans pseudo, identifiant ni IP. Il est **expérimental**.
 
 État détaillé, architecture, mesures et prochaines étapes : [`docs/etat-du-projet.md`](docs/etat-du-projet.md).
 

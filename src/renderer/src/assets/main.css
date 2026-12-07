@@ -1390,6 +1390,48 @@ body.is-overlay #root {
   margin-top: 4px;
 }
 
+/* Journal de jeu */
+.journal-maps {
+  margin: -6px 0 12px;
+}
+.journal-tabs {
+  margin-bottom: 12px;
+}
+.journal-total {
+  margin-bottom: 10px;
+}
+.journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.journal-row {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.journal-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.journal-row.issue-warn {
+  border-left-color: var(--accent);
+}
+.journal-row.issue-error {
+  border-left-color: var(--fir);
+}
+.card.live {
+  border-color: var(--trader);
+}
+.spark {
+  vertical-align: middle;
+  color: var(--flea);
+}
+
 .quest-pick {
   width: 100%;
   margin-bottom: 6px;

@@ -483,6 +483,8 @@ export interface GameLogStatus {
   lastEvent: string | null
   questsUpdated: number
   message: string
+  /** Réseau en direct pendant un raid (non conservé) */
+  live: { ping: number | null; lose: number | null; connected: boolean; at: string | null }
 }
 
 /** Alerte de prix vue par l'interface : l'alerte et le prix courant de l'objet */

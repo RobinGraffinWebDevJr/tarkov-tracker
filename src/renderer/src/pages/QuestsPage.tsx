@@ -19,6 +19,7 @@ import {
 import type { MapTarget } from './MapsPage'
 import GameLogPanel from '../components/GameLogPanel'
 import QuestMedia from '../components/QuestMedia'
+import type { NamedItem } from '../../../shared/logdata'
 
 type StatusFilter = 'todo' | QuestStatus | 'all'
 
@@ -62,6 +63,23 @@ export default function QuestsPage({
     })
     return () => {
       alive = false
+    }
+  }, [mode])
+
+  // Gains réels lus dans les logs du jeu (récompenses de quêtes terminées)
+  const [received, setReceived] = useState<Map<string, NamedItem[]>>(new Map())
+  useEffect(() => {
+    let alive = true
+    const load = (): void => {
+      void window.api.getLogData(mode).then((v) => {
+        if (alive) setReceived(new Map(v.rewards.map((r) => [r.questId, r.items])))
+      })
+    }
+    load()
+    const off = window.api.onLogData((m) => m === mode && load())
+    return () => {
+      alive = false
+      off()
     }
   }, [mode])
 
@@ -244,6 +262,7 @@ export default function QuestsPage({
                   quest={q}
                   status={statusOf.get(q.id)!}
                   progress={progress}
+                  received={received.get(q.id)}
                   open={open === q.id}
                   onToggle={() => setOpen(open === q.id ? null : q.id)}
                   mapName={mapName}
@@ -277,6 +296,7 @@ function QuestRow({
   quest: q,
   status,
   progress,
+  received,
   open,
   onToggle,
   mapName,
@@ -288,6 +308,7 @@ function QuestRow({
   quest: Quest
   status: QuestStatus
   progress: QuestProgress
+  received?: NamedItem[]
   open: boolean
   onToggle: () => void
   mapName: (id: string | null) => string
@@ -333,6 +354,17 @@ function QuestRow({
                 lock.quests.length ? `Après : ${lock.quests.map(questName).join(', ')}` : null
               ]
                 .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+          {received && received.length > 0 && (
+            <p className="needs">
+              <strong>Reçu (d&apos;après les logs) :</strong>{' '}
+              {received
+                .map(
+                  (it) =>
+                    `${it.count > 1 ? `${it.count.toLocaleString('fr-FR')} × ` : ''}${it.name}`
+                )
                 .join(' · ')}
             </p>
           )}
