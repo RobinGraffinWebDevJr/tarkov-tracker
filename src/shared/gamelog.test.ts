@@ -49,18 +49,18 @@ test('splitEntries + parseEvent : mode, map, début de raid, quêtes', () => {
   const ev = events(LOG)
   assert.deepEqual(
     ev.map((e) => e.kind),
-    ['mode', 'raid-map', 'raid-start', 'quest', 'quest']
+    ['mode', 'scene', 'raid-map', 'raid-start', 'quest', 'quest']
   )
   assert.deepEqual(ev[0], { kind: 'mode', mode: 'pve', time: '2026-12-06 21:00:00.512' })
-  assert.equal((ev[1] as { map: string }).map, 'woods')
-  assert.equal((ev[1] as { online: boolean }).online, true)
-  assert.deepEqual(ev[3], {
+  assert.equal((ev[2] as { map: string }).map, 'woods')
+  assert.equal((ev[2] as { online: boolean }).online, true)
+  assert.deepEqual(ev[4], {
     kind: 'quest',
     questId: Q1,
     status: 'started',
     time: '2026-12-06 21:00:05.512'
   })
-  assert.equal((ev[4] as { status: string }).status, 'finished')
+  assert.equal((ev[5] as { status: string }).status, 'finished')
 })
 
 test('splitEntries garde pour plus tard une ligne pas finie ou un JSON pas fermé', () => {
@@ -84,7 +84,11 @@ test('splitEntries garde pour plus tard une ligne pas finie ou un JSON pas ferm�
 })
 
 test('parseEvent ignore les autres messages et les notifications qui ne sont pas des quêtes', () => {
-  assert.equal(events(notif('00:00', 4, '5bdabfb886f7743e152e867e')).length, 0, 'marché aux puces')
+  assert.deepEqual(
+    events(notif('00:00', 4, '5bdabfb886f7743e152e867e')).map((e) => e.kind),
+    ['flea-sale'],
+    'marché aux puces : une vente, pas une quête'
+  )
   const flea = events(
     [
       H('00:00', 'push-notifications|Got notification | ChatMessageReceived'),
@@ -92,7 +96,10 @@ test('parseEvent ignore les autres messages et les notifications qui ne sont pas
       ''
     ].join('\n')
   )
-  assert.equal(flea.length, 0)
+  assert.deepEqual(
+    flea.map((e) => e.kind),
+    ['flea-sale']
+  )
   assert.equal(events(H('00:00', 'application|Something else\n')).length, 0)
   const end = events(
     [
