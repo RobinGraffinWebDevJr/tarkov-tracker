@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tarkov Tracker : compagnon de bureau pour Escape from Tarkov</title>
+    <meta
+      name="description"
+      content="Planque, quêtes, histoire, cartes interactives et prix pour Escape from Tarkov, en français, avec séparation PvP / PvE."
+    />
+    <meta property="og:title" content="Tarkov Tracker" />
+    <meta
+      property="og:description"
+      content="Compagnon de bureau gratuit pour Escape from Tarkov : planque, quêtes, histoire, cartes et prix."
+    />
+    <meta property="og:image" content="screenshots/maps.png" />
+    <style>
+      :root {
+        --bg: #14161a;
+        --panel: #1d2026;
+        --border: #2e333c;
+        --text: #e8e6e1;
+        --muted: #9aa0ab;
+        --accent: #c8a64b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        line-height: 1.5;
+      }
+      a {
+        color: var(--accent);
+      }
+      header,
+      main,
+      footer {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      header {
+        padding-top: 56px;
+        padding-bottom: 8px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 2.2rem;
+        letter-spacing: 1px;
+        color: var(--accent);
+      }
+      .lead {
+        margin: 0 0 24px;
+        font-size: 1.15rem;
+        color: var(--muted);
+        max-width: 700px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 36px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 9px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #1a1608;
+      }
+      .btn:hover {
+        filter: brightness(1.12);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .shot {
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--panel);
+        overflow: hidden;
+        cursor: zoom-in;
+        text-align: left;
+        color: inherit;
+        font: inherit;
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease,
+          border-color 0.18s ease;
+      }
+      .shot:hover,
+      .shot:focus-visible {
+        transform: scale(1.03);
+        border-color: var(--accent);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+        outline: none;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .shot span {
+        display: block;
+        padding: 10px 14px;
+        font-weight: 600;
+      }
+      .shot small {
+        display: block;
+        padding: 0 14px 12px;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .hint {
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      h2 {
+        margin: 48px 0 12px;
+        font-size: 1.3rem;
+      }
+      ul.features {
+        margin: 0;
+        padding-left: 20px;
+        color: var(--muted);
+      }
+      ul.features strong {
+        color: var(--text);
+      }
+      footer {
+        padding-top: 40px;
+        padding-bottom: 48px;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      /* Plein écran */
+      .lb {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: rgba(8, 9, 11, 0.94);
+        padding: 20px 64px;
+      }
+      .lb.open {
+        display: flex;
+      }
+      .lb img {
+        max-width: 100%;
+        max-height: calc(100vh - 120px);
+        border-radius: 8px;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+        user-select: none;
+      }
+      .lb-cap {
+        margin-top: 14px;
+        text-align: center;
+        color: var(--text);
+      }
+      .lb-cap small {
+        display: block;
+        color: var(--muted);
+      }
+      .lb button {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .lb button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .lb .prev {
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .lb .next {
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .lb .close {
+        top: 14px;
+        right: 14px;
+      }
+      @media (max-width: 700px) {
+        .lb {
+          padding: 20px 8px;
+        }
+        .lb .prev {
+          left: 4px;
+        }
+        .lb .next {
+          right: 4px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .shot {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>TARKOV TRACKER</h1>
+      <p class="lead">
+        Compagnon de bureau gratuit pour <strong>Escape from Tarkov</strong> : planque, quêtes,
+        histoire, cartes interactives et prix, en français, avec séparation PvP / PvE.
+      </p>
+      <div class="actions">
+        <a
+          class="btn primary"
+          href="https://github.com/RobinGraffinWebDevJr/tarkov-tracker/releases/latest"
+          >Télécharger</a
+        >
+        <a class="btn" href="https://github.com/RobinGraffinWebDevJr/tarkov-tracker">Code source</a>
+        <a
+          class="btn"
+          href="https://github.com/RobinGraffinWebDevJr/tarkov-tracker/blob/main/docs/utilisation.md"
+          >Guide d'utilisation</a
+        >
+      </div>
+    </header>
+
+    <main>
+      <div class="grid" id="grid">
+        <button class="shot" type="button" data-i="0">
+          <img src="screenshots/planque.png" alt="Onglet Planque" loading="lazy" />
+          <span>Planque</span>
+          <small>Ce qu'il manque pour monter chaque module, avec le coût au prix du flea.</small>
+        </button>
+        <button class="shot" type="button" data-i="1">
+          <img src="screenshots/maps.png" alt="Onglet Maps" loading="lazy" />
+          <span>Maps</span>
+          <small>Extracts, transits, boss, quêtes et étapes de l'histoire sur la carte.</small>
+        </button>
+        <button class="shot" type="button" data-i="2">
+          <img src="screenshots/quetes.png" alt="Onglet Quêtes" loading="lazy" />
+          <span>Quêtes</span>
+          <small>Suivi par marchand, filtre Kappa, disponibilité selon le niveau.</small>
+        </button>
+        <button class="shot" type="button" data-i="3">
+          <img src="screenshots/histoire.png" alt="Onglet Histoire" loading="lazy" />
+          <span>Histoire</span>
+          <small
+            >Les 10 chapitres, l'arbre des choix et les 4 fins, avec avancement éditable.</small
+          >
+        </button>
+      </div>
+      <p class="hint">Clique sur une image pour l'afficher en grand, puis ← → pour changer.</p>
+
+      <h2>Ce que fait l'appli</h2>
+      <ul class="features">
+        <li><strong>Planque</strong> : manques, coût estimé et priorités d'amélioration.</li>
+        <li><strong>Marché</strong> : prix du flea, favoris, classement par prix par case.</li>
+        <li><strong>Parcours</strong> : tes quêtes regroupées en raids enchaînés par transits.</li>
+        <li><strong>Compétences</strong> : effets, maîtrise d'armes et calculateur de points.</li>
+        <li><strong>Prix</strong> : raccourci en jeu et alertes quand un prix baisse.</li>
+      </ul>
+    </main>
+
+    <footer>
+      Projet communautaire, non affilié à Battlestate Games. Code sous licence
+      <a href="https://github.com/RobinGraffinWebDevJr/tarkov-tracker/blob/main/LICENSE">MIT</a>.
+      <a
+        href="https://github.com/RobinGraffinWebDevJr/tarkov-tracker/blob/main/docs/confidentialite.md"
+        >Confidentialité et sécurité</a
+      >.
+    </footer>
+
+    <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Capture d'écran">
+      <button class="close" type="button" aria-label="Fermer">×</button>
+      <button class="prev" type="button" aria-label="Image précédente">‹</button>
+      <img id="lb-img" alt="" />
+      <button class="next" type="button" aria-label="Image suivante">›</button>
+      <div class="lb-cap" id="lb-cap"></div>
+    </div>
+
+    <script>
+      const shots = [...document.querySelectorAll('.shot')]
+      const lb = document.getElementById('lb')
+      const img = document.getElementById('lb-img')
+      const cap = document.getElementById('lb-cap')
+      let cur = 0
+      let opener = null
+
+      function show(i) {
+        cur = (i + shots.length) % shots.length
+        const s = shots[cur]
+        img.src = s.querySelector('img').src
+        img.alt = s.querySelector('img').alt
+        cap.innerHTML = ''
+        const t = document.createElement('strong')
+        t.textContent = s.querySelector('span').textContent
+        const d = document.createElement('small')
+        d.textContent = `${cur + 1} / ${shots.length} · ${s.querySelector('small').textContent}`
+        cap.append(t, d)
+      }
+      function open(i) {
+        opener = document.activeElement
+        show(i)
+        lb.classList.add('open')
+        document.body.style.overflow = 'hidden'
+        lb.querySelector('.close').focus()
+      }
+      function close() {
+        lb.classList.remove('open')
+        document.body.style.overflow = ''
+        if (opener) opener.focus()
+      }
+
+      shots.forEach((s) => s.addEventListener('click', () => open(Number(s.dataset.i))))
+      lb.querySelector('.close').addEventListener('click', close)
+      lb.querySelector('.prev').addEventListener('click', () => show(cur - 1))
+      lb.querySelector('.next').addEventListener('click', () => show(cur + 1))
+      lb.addEventListener('click', (e) => {
+        if (e.target === lb) close()
+      })
+      document.addEventListener('keydown', (e) => {
+        if (!lb.classList.contains('open')) return
+        if (e.key === 'Escape') close()
+        else if (e.key === 'ArrowLeft') show(cur - 1)
+        else if (e.key === 'ArrowRight') show(cur + 1)
+      })
+
+      // Balayage au doigt
+      let x0 = null
+      lb.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true })
+      lb.addEventListener('touchend', (e) => {
+        if (x0 === null) return
+        const dx = e.changedTouches[0].clientX - x0
+        if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1))
+        x0 = null
+      })
+    </script>
+  </body>
+</html>
