@@ -5,12 +5,15 @@ import { basename, dirname, join } from 'path'
 import { StringDecoder } from 'string_decoder'
 import {
   applyQuestEvent,
+  emptyRaidOpen,
   latestLogFolder,
   logFolderKey,
   parseEvents,
+  raidOpen,
   splitEntries,
   WATCHED_LOG,
-  type LogEvent
+  type LogEvent,
+  type RaidOpenState
 } from '../shared/gamelog'
 import {
   buildView,
@@ -55,6 +58,7 @@ let timer: NodeJS.Timeout | null = null
 /** Position lue et reste à relire, par fichier */
 const files = new Map<string, { pos: number; rest: string; decoder: StringDecoder }>()
 let folder: string | null = null
+let raidOpenState: RaidOpenState = emptyRaidOpen()
 /** Premier passage après l'activation : on rattrape l'état sans ouvrir de map */
 let initial = true
 
@@ -248,9 +252,13 @@ async function handle(events: LogEvent[]): Promise<void> {
       mode = e.mode
       emit({ mode })
     } else pending.push(e)
-    if (e.kind === 'raid-map') {
+    // Carte ouverte au premier signal du lancement (NetworkGameCreate ou, raid scav, scène chargée)
+    const opening = raidOpen(raidOpenState, e)
+    raidOpenState = opening.state
+    if (opening.open && settings.openMap && !initial)
+      broadcast('gamelog:raid', { map: opening.open, mode })
+    if (e.kind === 'raid-map' || e.kind === 'scene') {
       emit({ map: e.map, inRaid: false })
-      if (settings.openMap && e.online && !initial) broadcast('gamelog:raid', { map: e.map, mode })
     } else if (e.kind === 'raid-start') emit({ inRaid: true })
     else if (e.kind === 'raid-end') {
       emit({ inRaid: false })
@@ -270,6 +278,8 @@ function describe(e: LogEvent): string | null {
       return `${at} · mode ${e.mode === 'pve' ? 'PvE' : 'PvP'}`
     case 'raid-map':
       return `${at} · raid trouvé : ${e.map}`
+    case 'scene':
+      return `${at} · map chargée : ${e.map}`
     case 'raid-start':
       return `${at} · début du raid`
     case 'raid-end':
@@ -368,6 +378,7 @@ function start(): void {
   files.clear()
   folder = null
   initial = true
+  raidOpenState = emptyRaidOpen()
   emit({ watching: true, message: 'Recherche des logs du jeu…' })
   void poll()
 }

@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  emptyRaidOpen,
   hashId,
+  raidOpen,
   latestLogFolder,
   WATCHED_LOG,
   parseEvents,
@@ -499,5 +501,97 @@ test('buildView : objets, quêtes et maps résolus, du plus récent au plus anci
     ).rewards.length,
     1,
     'limite'
+  )
+})
+
+/** Cartes ouvertes automatiquement pour une suite d'événements */
+const openings = (ev: LogEvent[]): string[] => {
+  let st = emptyRaidOpen()
+  const out: string[] = []
+  for (const e of ev) {
+    const r = raidOpen(st, e)
+    st = r.state
+    if (r.open) out.push(r.open)
+  }
+  return out
+}
+
+test('issue #8 : raid scav sans matching, la carte s’ouvre et rien n’est inventé', () => {
+  // Séquence relevée dans un vrai raid scav sur Point zéro (identifiants remplacés)
+  const ev = parse(
+    line('application', 'MatchingCompleted:0 real:0 diff:0') +
+      line('application', 'scene preset path:maps/sandbox_preset.bundle') +
+      line('application', 'LocationLoaded:37.33') +
+      line('application', '[Transit] Flag:Common, RaidId:abc, Count:0, Locations:Sandbox ->') +
+      line('application', 'GameStarted')
+  )
+  assert.deepEqual(
+    ev.map((e) => e.kind),
+    ['matching', 'scene', 'location-loaded', 'raid-start'],
+    'la ligne [Transit] Count:0 n’est pas un transit'
+  )
+  assert.deepEqual(openings(ev), ['ground-zero'])
+  const raid = reduceLog(emptyLogData(), ev).raids[0]
+  assert.equal(raid.map, 'ground-zero')
+  assert.equal(raid.fromTransit, false)
+  assert.equal(raid.side, null, 'côté inconnu : pas de PMC présumé')
+  assert.equal(raid.loadSec, 37.33)
+})
+
+test('raidOpen : raid PMC avec matching, une seule ouverture quel que soit l’ordre', () => {
+  const trace = line(
+    'application',
+    "TRACE-NetworkGameCreate profileStatus: 'Profileid: x, Status: Busy, RaidMode: Online, Location: Woods, Sid: y'"
+  )
+  const scene = line('application', 'scene preset path:maps/woods_preset.bundle')
+  assert.deepEqual(openings(parse(trace + scene + line('application', 'GameStarted'))), ['woods'])
+  assert.deepEqual(openings(parse(scene + trace + line('application', 'GameStarted'))), ['woods'])
+})
+
+test('raidOpen : hors ligne, raids successifs, vrai transit', () => {
+  const offline = line(
+    'application',
+    "TRACE-NetworkGameCreate profileStatus: 'Profileid: x, RaidMode: Local, Location: Woods, Sid: y'"
+  )
+  assert.deepEqual(
+    openings(parse(offline + line('application', 'scene preset path:maps/woods_preset.bundle'))),
+    [],
+    'raid hors ligne : pas d’ouverture'
+  )
+  // Deux raids de suite sur la même map : la carte se rouvre au second lancement
+  const raid = (map: string): string =>
+    line('application', 'MatchingCompleted:0 real:0 diff:0') +
+    line('application', `scene preset path:maps/${map}_preset.bundle`) +
+    line('application', 'GameStarted')
+  assert.deepEqual(openings(parse(raid('sandbox') + raid('sandbox'))), [
+    'ground-zero',
+    'ground-zero'
+  ])
+  // Vrai transit (Count:1) : la map d'arrivée s'ouvre, le raid suivant est marqué
+  const ev = parse(
+    raid('sandbox_high') +
+      line('application', '[Transit] Flag:Common, RaidId:abc, Count:1, Locations:Sandbox_high ->') +
+      line('application', 'scene preset path:maps/tarkovstreets_preset.bundle') +
+      line('application', 'GameStarted')
+  )
+  assert.deepEqual(openings(ev), ['ground-zero-21', 'streets-of-tarkov'])
+  const s = reduceLog(emptyLogData(), ev)
+  assert.deepEqual(
+    s.raids.map((r) => [r.map, r.fromTransit, r.toTransit]),
+    [
+      ['ground-zero-21', false, true],
+      ['streets-of-tarkov', true, false]
+    ]
+  )
+})
+
+test('parseEvents : erreurs du jeu sans intérêt filtrées', () => {
+  const ev = parse(
+    line('errors', 'Wrong settings on backend: VisibleAngle 160 for bot type x', 'Error') +
+      line('errors', 'Real problem while loading', 'Error')
+  )
+  assert.deepEqual(
+    ev.map((e) => (e.kind === 'game-error' ? e.text : e.kind)),
+    ['Real problem while loading']
   )
 })
