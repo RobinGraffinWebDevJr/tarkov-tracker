@@ -345,3 +345,4 @@
 {"id":345,"ts":"2026-12-07 20:48:44","action":"auto_commit","summary":"commit: chore: version 0.1.4","tags":"auto-commit,sha:7e77801da415,ticket:pair-xu71","session":"pty-cebc68cf","branch":"feat/logs-donnees"}
 {"id":346,"ts":"2026-12-07 20:49:15","action":"note","summary":"v0.1.4 : epic pair-xu71 implémentée (3 commits feat + version), PR #3, tag v0.1.4, build Release en cours.","tags":"progress","session":"pty-cebc68cf","branch":"feat/logs-donnees"}
 {"id":347,"ts":"2026-12-07 20:52:58","action":"comment_added","ref":"pair-xu71.1","summary":"Implémenté dans v0.1.4 (commits 6ecd21b, 65cbabe, 794538b ; PR #3). Tests uni...","session":"pty-cebc68cf","branch":"feat/logs-donnees"}
+{"id":348,"ts":"2026-12-07 20:52:58","action":"comment_added","ref":"pair-xu71.2","summary":"Implémenté dans v0.1.4 (commits 6ecd21b, 65cbabe, 794538b ; PR #3). Tests uni...","session":"pty-cebc68cf","branch":"feat/logs-donnees"}
