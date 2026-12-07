@@ -83,7 +83,12 @@ npm install
 npm run dev        # lance l'app (couper et relancer après toute modification de src/main ou src/preload)
 npm test           # tests de la logique partagée
 npm run typecheck
+npx electron tools/icon/render.cjs   # régénère build/icon.{png,ico,icns} depuis tools/icon/icon.svg
 ```
+
+L'icône de l'appli est un dessin original (`tools/icon/icon.svg`). Dans l'appli, le joueur peut
+la remplacer par le portrait d'un boss (« Icône » en bas du menu) : les portraits sont téléchargés
+depuis tarkov.dev à l'exécution et ne font pas partie du dépôt.
 
 ## Licence
 

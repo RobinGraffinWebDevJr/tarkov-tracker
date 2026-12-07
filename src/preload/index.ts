@@ -23,6 +23,7 @@ import type {
 import type { StoryProgress } from '../shared/story/model.ts'
 import type { KeepEntry, KeepFilters } from '../shared/keep'
 import type { LogDataView } from '../shared/logdata'
+import type { BossIcon } from '../shared/bossicons'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
@@ -89,6 +90,11 @@ const api = {
     ipcRenderer.on('gamelog:status', handler)
     return () => ipcRenderer.removeListener('gamelog:status', handler)
   },
+  getBossIcons: (): Promise<BossIcon[]> => ipcRenderer.invoke('icon:bosses'),
+  getBossPortrait: (url: string): Promise<string> => ipcRenderer.invoke('icon:portrait', url),
+  getAppIcon: (): Promise<string | null> => ipcRenderer.invoke('icon:get'),
+  setAppIcon: (id: string | null, png: string | null): Promise<void> =>
+    ipcRenderer.invoke('icon:set', id, png),
   getLogData: (mode: GameMode): Promise<LogDataView> => ipcRenderer.invoke('gamelog:data', mode),
   onLogData: (cb: (mode: GameMode) => void): (() => void) => {
     const handler = (_e: unknown, mode: GameMode): void => cb(mode)

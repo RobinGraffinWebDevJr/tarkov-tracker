@@ -10,6 +10,7 @@ import KeepPage from './pages/KeepPage'
 import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
+import IconPicker from './components/IconPicker'
 import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
 
@@ -106,6 +107,7 @@ function App(): React.JSX.Element {
           Journal de jeu
         </button>
         <div className="sidebar-foot">
+          <IconPicker />
           {update?.kind === 'available' && (
             <button className="update" onClick={() => void window.api.installUpdate()}>
               Mettre à jour vers v{update.latest}
