@@ -1,17 +1,20 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { createHash } from 'crypto'
 import { createWriteStream } from 'fs'
-import { rename, rm } from 'fs/promises'
+import { readFile, rm, writeFile } from 'fs/promises'
+import { join } from 'path'
 import { spawn } from 'child_process'
 import { Readable } from 'stream'
 import { pipeline } from 'stream/promises'
 import { isNewer } from '../shared/version'
+import { UPDATE_SCRIPT, updateScriptArgs } from '../shared/updatescript'
 import type { UpdateState } from '../shared/types'
 
 /**
  * Mise à jour depuis les Releases GitHub (même principe que poe2-tracker) :
  * vérification au lancement puis toutes les 5 minutes, téléchargement SEULEMENT sur clic,
- * contrôle de l'empreinte SHA-256 publiée avec la release, remplacement de l'exe puis relance.
+ * contrôle de l'empreinte SHA-256 publiée avec la release, puis remplacement de l'exe par un
+ * script détaché une fois l'appli fermée (voir shared/updatescript.ts) et relance.
  * Actif uniquement pour l'exe portable Windows (variable PORTABLE_EXECUTABLE_FILE posée par
  * electron-builder) ; en développement, rien ne se passe.
  */
@@ -31,6 +34,8 @@ let state: UpdateState = { kind: 'disabled', version: app.getVersion() }
 let pending: { latest: string; exeUrl: string; shaUrl: string } | null = null
 
 const exePath = (): string | undefined => process.env['PORTABLE_EXECUTABLE_FILE']
+/** Message laissé par le script de remplacement quand il échoue */
+const errorLog = (): string => join(app.getPath('userData'), 'update-error.txt')
 
 function set(next: UpdateState): void {
   state = { ...next, checkedAt: next.checkedAt ?? state.checkedAt }
@@ -81,7 +86,6 @@ async function install(): Promise<void> {
   if (!pending || !target || state.kind !== 'available') return
   const { latest, exeUrl, shaUrl } = pending
   const staged = `${target}.new`
-  const old = `${target}.old`
   try {
     set({ kind: 'downloading', version: app.getVersion(), latest })
 
@@ -100,12 +104,17 @@ async function install(): Promise<void> {
     if (hash.digest('hex') !== expected)
       throw new Error('empreinte SHA-256 incorrecte, mise à jour refusée')
 
-    // Windows interdit de supprimer un exe en cours d'exécution mais pas de le renommer.
-    await rm(old, { force: true })
-    await rename(target, old)
-    await rename(staged, target)
-
-    spawn(target, [], { detached: true, stdio: 'ignore' }).unref()
+    // L'exe portable reste verrouillé tant que l'appli tourne (EBUSY au renommage, issue #5) :
+    // un script détaché fait le remplacement après la fermeture, puis relance l'appli.
+    const script = join(app.getPath('temp'), 'tarkov-tracker-update.ps1')
+    // BOM : Windows PowerShell 5.1 lit sinon le script en ANSI (accents des messages)
+    await writeFile(script, `\uFEFF${UPDATE_SCRIPT}`, 'utf8')
+    await rm(errorLog(), { force: true })
+    spawn('powershell.exe', updateScriptArgs(script, target, staged, errorLog()), {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true
+    }).unref()
     app.quit()
   } catch (e) {
     await rm(staged, { force: true }).catch(() => undefined)
@@ -141,9 +150,22 @@ export function initUpdater(): void {
     })
     return
   }
-  // Reste de la mise à jour précédente (l'ancien exe, renommé avant le remplacement)
+  // Restes de la mise à jour précédente : l'ancien exe mis de côté, un téléchargement interrompu
   void rm(`${target}.old`, { force: true }).catch(() => undefined)
+  void rm(`${target}.new`, { force: true }).catch(() => undefined)
   set({ kind: 'up-to-date', version: app.getVersion(), message: 'Vérification en cours…' })
-  void check()
+  void (async () => {
+    // Échec signalé par le script de remplacement lors de la dernière mise à jour
+    const failure = await readFile(errorLog(), 'utf8').catch(() => null)
+    if (failure !== null) await rm(errorLog(), { force: true }).catch(() => undefined)
+    await check()
+    // Si la mise à jour est toujours proposée, le bouton suffit pour réessayer
+    if (failure !== null && state.kind !== 'available')
+      set({
+        kind: 'failed',
+        version: app.getVersion(),
+        message: `la dernière mise à jour a échoué : ${failure.replace(/^\uFEFF/, '').trim()}`
+      })
+  })()
   setInterval(() => void check(), EVERY_MS)
 }
