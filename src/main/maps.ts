@@ -3,6 +3,10 @@ import { join } from 'path'
 import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
 import { gameToTile, tileToGame, type TileTransform } from '../shared/mapview.ts'
+import { toFrench, type FrContext } from '../shared/questfr.ts'
+
+/** Les textes de maps ne contiennent pas de noms d'objets à traduire */
+const NO_ITEMS: FrContext = { item: () => null }
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -243,7 +247,7 @@ interface RawMap {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `maps-cache-v3-${mode}.json`)
+  join(app.getPath('userData'), `maps-cache-v4-${mode}.json`)
 const svgDir = (): string => join(app.getPath('userData'), 'maps')
 
 async function getJson<T>(path: string): Promise<T> {
@@ -294,7 +298,10 @@ export async function getMaps(mode: GameMode, forceRefresh = false): Promise<Map
       getJson<{ data: { maps: Record<string, RawMap> } }>(`${mode}/maps`),
       getJson<{ data: Translations }>(`${mode}/maps_${LANG}`)
     ])
-    const t = tr.data
+    // Ce que maps_fr laisse en anglais (lieux récents, transits) est traduit en plus
+    const t: Translations = Object.fromEntries(
+      Object.entries(tr.data).map(([k, v]) => [k, toFrench(v, NO_ITEMS)])
+    )
     const names = new Map(
       Object.values(raw.data.maps).map((m) => [m.id, t[m.name] ?? m.normalizedName])
     )
