@@ -383,3 +383,6 @@
 {"id":383,"ts":"2026-12-07 22:07:29","action":"auto_push","summary":"push: test(updater): apostrophes compatibles PowerShell dans les scénarios","tags":"auto-push,ticket:pair-bj0s","session":"pty-cebc68cf","branch":"fix/updater-ebusy"}
 {"id":384,"ts":"2026-12-07 22:08:25","action":"auto_commit","summary":"commit: test(updater): libérer le verrou avant de vérifier l'exe (cas 2)","tags":"auto-commit,sha:22bac16aba7f,ticket:pair-bj0s","session":"pty-cebc68cf","branch":"fix/updater-ebusy"}
 {"id":385,"ts":"2026-12-07 22:08:25","action":"auto_push","summary":"push: test(updater): libérer le verrou avant de vérifier l'exe (cas 2)","tags":"auto-push,ticket:pair-bj0s","session":"pty-cebc68cf","branch":"fix/updater-ebusy"}
+{"id":386,"ts":"2026-12-07 22:08:38","action":"comment_added","ref":"pair-bj0s","summary":"Correctif : script PowerShell détaché (attente, remplacement avec réessais, r...","session":"pty-cebc68cf","branch":"fix/updater-ebusy"}
+{"id":387,"ts":"2026-12-07 22:08:39","action":"crew_ticket","ref":"pair-bj0s","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/updater-ebusy"}
+{"id":388,"ts":"2026-12-07 22:08:39","action":"note","summary":"pair-bj0s : updater corrigé (script détaché), scénarios Windows OK en CI, PR empilée sur #4.","tags":"progress","session":"pty-cebc68cf","branch":"fix/updater-ebusy"}
