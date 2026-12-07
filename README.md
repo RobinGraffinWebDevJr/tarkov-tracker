@@ -13,6 +13,8 @@ interactives et prix, en français, avec séparation PvP / PvE.
   <img src="docs/screenshots/histoire.png" alt="Histoire : chapitres, choix et fins" width="49%">
 </p>
 
+<p align="center"><a href="https://robingraffinwebdevjr.github.io/tarkov-tracker/">Voir la démo en grand (carousel et plein écran)</a></p>
+
 ## Ce que fait l'appli
 
 | Onglet              | À quoi il sert                                                                                                                                                                                                       |
