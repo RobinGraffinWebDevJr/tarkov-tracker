@@ -382,6 +382,8 @@ export interface QuestRequirement {
 export interface Quest {
   id: string
   name: string
+  /** Nom anglais quand le français vient de notre traduction (recherche, wiki) */
+  nameEn?: string
   traderId: string
   minLevel: number
   faction: QuestFaction
