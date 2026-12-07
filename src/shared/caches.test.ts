@@ -1,0 +1,24 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { obsoleteCaches } from './caches.ts'
+
+test('obsoleteCaches : anciens caches repérés, caches courants et autres fichiers gardés', () => {
+  const names = [
+    'prices-cache-regular.json',
+    'prices-cache-v2-regular.json',
+    'prices-cache-v3-regular.json',
+    'quests-cache-pve.json',
+    'quests-cache-v1-pve.json',
+    'quests-cache-v2-regular.json',
+    'quests-cache-v3-regular.json',
+    'hideout-cache-regular.json',
+    'gamelog-settings.json'
+  ]
+  assert.deepEqual(obsoleteCaches(names), [
+    'prices-cache-regular.json',
+    'prices-cache-v2-regular.json',
+    'quests-cache-pve.json',
+    'quests-cache-v1-pve.json',
+    'quests-cache-v2-regular.json'
+  ])
+})

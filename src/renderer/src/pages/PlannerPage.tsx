@@ -1,0 +1,219 @@
+import { useEffect, useMemo, useState } from 'react'
+import { planRaids, type PlannerMap, type PlanTask } from '../../../shared/planner'
+import { questStatus } from '../../../shared/quests'
+import {
+  emptyQuestProgress,
+  type GameMode,
+  type MapsData,
+  type QuestProgress,
+  type QuestsData
+} from '../../../shared/types'
+import { fold, loadPlanned } from '../plannedQuests'
+
+/** Quêtes à faire regroupées par quête, dans l'ordre où elles apparaissent */
+function byQuest(tasks: PlanTask[]): { id: string; name: string; texts: string[] }[] {
+  const out = new Map<string, { id: string; name: string; texts: string[] }>()
+  for (const t of tasks) {
+    const e = out.get(t.quest.id) ?? { id: t.quest.id, name: t.quest.name, texts: [] }
+    e.texts.push(t.objective.text)
+    out.set(t.quest.id, e)
+  }
+  return [...out.values()]
+}
+
+/** Parcours : les quêtes choisies regroupées en raids, enchaînés par les transits */
+export default function PlannerPage({
+  onOpenMap
+}: {
+  onOpenMap: (map: string) => void
+}): React.JSX.Element {
+  const [mode, setMode] = useState<GameMode>(
+    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
+  )
+  const [maps, setMaps] = useState<MapsData | null>(null)
+  const [quests, setQuests] = useState<QuestsData | null>(null)
+  const [progress, setProgress] = useState<QuestProgress>(emptyQuestProgress())
+  /** Quêtes prévues, gardées par mode de jeu */
+  const [plannedAll, setPlannedAll] = useState<Record<GameMode, string[]>>(() => ({
+    regular: loadPlanned('regular'),
+    pve: loadPlanned('pve')
+  }))
+  const planned = plannedAll[mode]
+  const [search, setSearch] = useState('')
+
+  useEffect(() => {
+    localStorage.setItem('gameMode', mode)
+    let alive = true
+    void window.api.getMaps(mode).then((d) => alive && setMaps(d))
+    void window.api.getQuests(mode).then((d) => alive && setQuests(d))
+    void window.api.loadQuestProgress(mode).then((p) => alive && setProgress(p))
+    return () => {
+      alive = false
+    }
+  }, [mode])
+
+  const all = useMemo(() => quests?.quests ?? [], [quests])
+  const done = useMemo(() => new Set(progress.done), [progress.done])
+  const chosen = useMemo(() => {
+    const ids = new Set([...progress.active, ...planned])
+    return all.filter((q) => ids.has(q.id) && !done.has(q.id))
+  }, [all, progress.active, planned, done])
+
+  const plannerMaps = useMemo<PlannerMap[]>(() => {
+    const list = maps?.maps ?? []
+    const byName = new Map(list.map((m) => [m.name, m.id]))
+    return list.map((m) => ({
+      id: m.id,
+      name: m.name,
+      transits: m.transits.flatMap((t) => {
+        const toId = t.target ? byName.get(t.target) : undefined
+        return toId && toId !== m.id ? [{ toId, name: t.name }] : []
+      })
+    }))
+  }, [maps])
+  const normalizedName = (id: string): string =>
+    maps?.maps.find((m) => m.id === id)?.normalizedName ?? ''
+
+  const plan = useMemo(() => planRaids(chosen, plannerMaps), [chosen, plannerMaps])
+
+  const savePlanned = (ids: string[]): void => {
+    localStorage.setItem(`plannedQuests-${mode}`, JSON.stringify(ids))
+    setPlannedAll((all) => ({ ...all, [mode]: ids }))
+  }
+  const addable = all.filter(
+    (q) => !done.has(q.id) && !chosen.some((c) => c.id === q.id) && q.objectives.length > 0
+  )
+  const pickByName = (value: string): void => {
+    setSearch(value)
+    const q = addable.find((x) => fold(x.name) === fold(value))
+    if (q) {
+      savePlanned([...planned, q.id])
+      setSearch('')
+    }
+  }
+  const status = (id: string): string | null => {
+    const q = all.find((x) => x.id === id)
+    return q ? questStatus(q, progress, done, new Set(progress.active)) : null
+  }
+
+  return (
+    <div className="planner">
+      <div className="toolbar">
+        <h2>Parcours</h2>
+        <div className="seg">
+          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
+            PvP
+          </button>
+          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
+            PvE
+          </button>
+        </div>
+      </div>
+      <p className="muted">
+        Les quêtes « en cours » et celles que tu as prévues sont regroupées en raids : les maps
+        reliées par un transit s&apos;enchaînent dans le même raid.
+      </p>
+
+      <div className="planner-quests">
+        {chosen.length === 0 && (
+          <span className="muted">
+            Aucune quête choisie : passe des quêtes « en cours » dans l&apos;onglet Quêtes ou
+            ajoute-en ici.
+          </span>
+        )}
+        {chosen.map((q) => (
+          <span key={q.id} className="chip">
+            {q.name}
+            {planned.includes(q.id) && !progress.active.includes(q.id) && (
+              <button
+                className="quest-remove"
+                title="Retirer du parcours"
+                onClick={() => savePlanned(planned.filter((id) => id !== q.id))}
+              >
+                ×
+              </button>
+            )}
+          </span>
+        ))}
+        <input
+          list="planner-addable"
+          value={search}
+          placeholder="Ajouter une quête…"
+          onChange={(e) => pickByName(e.target.value)}
+        />
+        <datalist id="planner-addable">
+          {addable.slice(0, 400).map((q) => (
+            <option key={q.id} value={q.name} />
+          ))}
+        </datalist>
+      </div>
+
+      {chosen.length > 0 && (
+        <p className="planner-summary">
+          <strong>
+            {plan.raids.length} raid{plan.raids.length > 1 ? 's' : ''}
+          </strong>
+          {plan.naiveRaids > plan.raids.length && (
+            <span className="muted"> au lieu de {plan.naiveRaids} sans enchaîner les maps</span>
+          )}{' '}
+          · {plan.questCount} quête{plan.questCount > 1 ? 's' : ''} · {plan.objectiveCount} objectif
+          {plan.objectiveCount > 1 ? 's' : ''}
+        </p>
+      )}
+
+      {plan.raids.map((raid, i) => (
+        <section key={i} className="raid-card">
+          <h3>
+            Raid {i + 1} · {raid.legs.map((l) => l.mapName).join(' → ')}
+          </h3>
+          {raid.legs.map((leg) => (
+            <div key={leg.mapId} className="raid-leg">
+              <div className="raid-leg-head">
+                <strong>{leg.mapName}</strong>
+                {leg.via && <span className="muted"> · arrivée par « {leg.via} »</span>}
+                <span className="spacer" />
+                <button onClick={() => onOpenMap(normalizedName(leg.mapId))}>Voir la carte</button>
+              </div>
+              {leg.needs.length > 0 && (
+                <div className="needs">
+                  {leg.needs.map((n) => (
+                    <div key={n}>À prévoir : {n}</div>
+                  ))}
+                </div>
+              )}
+              {byQuest(leg.tasks).map((q) => (
+                <div key={q.id} className="raid-quest">
+                  <span className="raid-quest-name">{q.name}</span>
+                  {status(q.id) === 'locked' && (
+                    <span className="muted"> (verrouillée : prérequis manquants)</span>
+                  )}
+                  <ul>
+                    {q.texts.map((t, k) => (
+                      <li key={k}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      ))}
+
+      {plan.anywhere.length > 0 && (
+        <section className="raid-card">
+          <h3>Dans n&apos;importe quel raid</h3>
+          {byQuest(plan.anywhere).map((q) => (
+            <div key={q.id} className="raid-quest">
+              <span className="raid-quest-name">{q.name}</span>
+              <ul>
+                {q.texts.map((t, k) => (
+                  <li key={k}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  )
+}

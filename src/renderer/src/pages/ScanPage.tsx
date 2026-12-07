@@ -32,9 +32,9 @@ export default function ScanPage(): React.JSX.Element {
       </div>
 
       <div className="warn">
-        Version de test : le scan capture la fenêtre du jeu et enregistre les images. Une fois
-        le scan terminé, la reconnaissance des objets se lance plus bas avec « Analyser le dernier
-        scan ». Elle se trompe encore dans une partie des cas : vérifie les objets proposés.
+        Version de test : le scan capture la fenêtre du jeu et enregistre les images. Une fois le
+        scan terminé, la reconnaissance des objets se lance plus bas avec « Analyser le dernier scan
+        ». Elle se trompe encore dans une partie des cas : vérifie les objets proposés.
       </div>
 
       <div className="cards">

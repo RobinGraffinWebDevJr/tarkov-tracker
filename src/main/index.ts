@@ -1,16 +1,36 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
+import { readdir, rm } from 'fs/promises'
+import { obsoleteCaches } from '../shared/caches'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
-import { loadProgress, saveProgress } from './progress'
+import { getMapImage, getMaps } from './maps'
+import { getQuests } from './quests'
+import {
+  loadProgress,
+  loadQuestProgress,
+  loadStoryProgress,
+  saveProgress,
+  saveQuestProgress,
+  saveStoryProgress
+} from './progress'
 import { initUpdater } from './updater'
 import { initScan } from './scan'
+import { closeOverlay, initPriceCheck } from './pricecheck'
+import { getKeepList } from './keep'
+import { initQuestMedia } from './questmedia'
+import { initGameLog } from './gamelog'
+import { initPriceAlerts } from './pricealerts'
+import { DEFAULT_KEEP_FILTERS, type KeepFilters } from '../shared/keep'
 import { getMarket } from './market'
-import { initQuestLogs } from './questLogs'
+import { getTasks } from './tasks'
 import { initRecognition } from './recognition'
 import { initOcr } from './ocr'
 import type { GameMode } from '../shared/types'
+
+/** Le mode sert dans des noms de fichiers et des URL : seules deux valeurs sont acceptées. */
+const asMode = (m: unknown): GameMode => (m === 'pve' ? 'pve' : 'regular')
 
 function createWindow(): void {
   // Create the browser window.
@@ -25,6 +45,8 @@ function createWindow(): void {
       sandbox: false
     }
   })
+
+  mainWindow.on('closed', closeOverlay)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -48,6 +70,14 @@ function createWindow(): void {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  // Anciens caches laissés par les changements de format : on les supprime en arrière-plan
+  const dir = app.getPath('userData')
+  void readdir(dir)
+    .then((names) =>
+      Promise.all(obsoleteCaches(names).map((n) => rm(join(dir, n), { force: true })))
+    )
+    .catch(() => {})
+
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
@@ -58,14 +88,44 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  ipcMain.handle('market:get', (_e, mode: GameMode, force?: boolean) => getMarket(mode, !!force))
-  ipcMain.handle('hideout:get', (_e, mode: GameMode, force?: boolean) => getHideout(mode, !!force))
-  ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(mode))
-  ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(mode, p))
+  ipcMain.handle('market:get', (_e, mode: GameMode, force?: boolean) =>
+    getMarket(asMode(mode), !!force)
+  )
+  ipcMain.handle('tasks:get', (_e, mode: GameMode, force?: boolean) =>
+    getTasks(asMode(mode), !!force)
+  )
+  ipcMain.handle('hideout:get', (_e, mode: GameMode, force?: boolean) =>
+    getHideout(asMode(mode), !!force)
+  )
+  ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) =>
+    getMaps(asMode(mode), !!force)
+  )
+  ipcMain.handle('maps:image', (_e, name: string, level?: number) =>
+    getMapImage(String(name), Number(level) || 0)
+  )
+  ipcMain.handle('quests:get', (_e, mode: GameMode, force?: boolean) =>
+    getQuests(asMode(mode), !!force)
+  )
+  ipcMain.handle('quests:progress:load', (_e, mode: GameMode) => loadQuestProgress(asMode(mode)))
+  ipcMain.handle('quests:progress:save', (_e, mode: GameMode, p) =>
+    saveQuestProgress(asMode(mode), p)
+  )
+  ipcMain.handle('story:progress:load', (_e, mode: GameMode) => loadStoryProgress(asMode(mode)))
+  ipcMain.handle('story:progress:save', (_e, mode: GameMode, p) =>
+    saveStoryProgress(asMode(mode), p)
+  )
+  initQuestMedia()
+  ipcMain.handle('keep:get', (_e, mode: GameMode, f: Partial<KeepFilters>) =>
+    getKeepList(asMode(mode), { ...DEFAULT_KEEP_FILTERS, ...f })
+  )
+  ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(asMode(mode)))
+  ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(asMode(mode), p))
 
   initUpdater()
   initScan()
-  initQuestLogs()
+  void initPriceCheck()
+  void initGameLog()
+  void initPriceAlerts()
   initRecognition()
   initOcr()
   createWindow()

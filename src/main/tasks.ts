@@ -3,8 +3,8 @@ import { join } from 'path'
 import { readFile, writeFile } from 'fs/promises'
 import type {
   GameMode,
-  QuestObjective,
-  QuestObjectiveItem,
+  TaskObjective,
+  TaskObjectiveItem,
   QuestTask,
   TasksData
 } from '../shared/types'
@@ -85,7 +85,7 @@ export async function getTasks(mode: GameMode, forceRefresh = false): Promise<Ta
     const itemById = new Map(toList(items.data.items).map((i) => [i.id, i]))
     const questItemById = new Map(toList(tasks.data.questItems ?? []).map((i) => [i.id, i]))
 
-    const itemOf = (id: string): QuestObjectiveItem | null => {
+    const itemOf = (id: string): TaskObjectiveItem | null => {
       const q = questItemById.get(id)
       if (q)
         return {
@@ -104,7 +104,7 @@ export async function getTasks(mode: GameMode, forceRefresh = false): Promise<Ta
       }
     }
 
-    const toObjective = (o: RawObjective): QuestObjective => {
+    const toObjective = (o: RawObjective): TaskObjective => {
       const ids = [...(o.items ?? []), o.item, o.questItem, o.markerItem].filter(
         (x): x is string => !!x
       )
@@ -116,7 +116,7 @@ export async function getTasks(mode: GameMode, forceRefresh = false): Promise<Ta
         count: o.count ?? null,
         optional: o.optional === true,
         foundInRaid: o.foundInRaid === true,
-        items: listed ? ids.map(itemOf).filter((x): x is QuestObjectiveItem => x !== null) : [],
+        items: listed ? ids.map(itemOf).filter((x): x is TaskObjectiveItem => x !== null) : [],
         itemChoices: listed ? 0 : ids.length,
         maps: (o.maps ?? []).map((m) => mapsTr.data[`${m} Name`]).filter((n): n is string => !!n),
         located: (o.zones?.length ?? 0) > 0 || (o.possibleLocations?.length ?? 0) > 0

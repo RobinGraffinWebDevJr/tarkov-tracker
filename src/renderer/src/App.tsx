@@ -1,18 +1,51 @@
 import { useEffect, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
 import MarketPage from './pages/MarketPage'
-import QuestsPage from './pages/QuestsPage'
 import ScanPage from './pages/ScanPage'
+import MapsPage, { type MapTarget } from './pages/MapsPage'
+import QuestsPage from './pages/QuestsPage'
+import StoryPage from './pages/StoryPage'
+import PricePage from './pages/PricePage'
+import KeepPage from './pages/KeepPage'
+import PlannerPage from './pages/PlannerPage'
+import SkillsPage from './pages/SkillsPage'
 import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
 
-type Tab = 'hideout' | 'market' | 'scan' | 'quests'
+type Tab =
+  | 'hideout'
+  | 'market'
+  | 'maps'
+  | 'scan'
+  | 'quests'
+  | 'planner'
+  | 'skills'
+  | 'story'
+  | 'keep'
+  | 'price'
 
 function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
+  /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
+  const [mapTarget, setMapTarget] = useState<MapTarget | undefined>()
+  const go = (t: Tab): void => {
+    setMapTarget(undefined)
+    setTab(t)
+  }
   const [update, setUpdate] = useState<UpdateState | null>(null)
   // L'analyse des objets tourne en arrière-plan : on le signale dans le menu quand on est ailleurs
   const analysis = useAnalysis()
+
+  // Suivi automatique : un raid se charge, on ouvre sa carte dans le bon mode
+  useEffect(
+    () =>
+      window.api.onRaid(({ map, mode }) => {
+        if (mode) localStorage.setItem('gameMode', mode)
+        setMapTarget({ map, raid: true })
+        setTab('maps')
+      }),
+    []
+  )
 
   useEffect(() => {
     void window.api.getUpdateState().then(setUpdate)
@@ -24,17 +57,17 @@ function App(): React.JSX.Element {
         <h1>TARKOV TRACKER</h1>
         <button
           className={`nav ${tab === 'hideout' ? 'active' : ''}`}
-          onClick={() => setTab('hideout')}
+          onClick={() => go('hideout')}
         >
           Planque
         </button>
-        <button
-          className={`nav ${tab === 'market' ? 'active' : ''}`}
-          onClick={() => setTab('market')}
-        >
+        <button className={`nav ${tab === 'market' ? 'active' : ''}`} onClick={() => go('market')}>
           Marché
         </button>
-        <button className={`nav ${tab === 'scan' ? 'active' : ''}`} onClick={() => setTab('scan')}>
+        <button className={`nav ${tab === 'maps' ? 'active' : ''}`} onClick={() => go('maps')}>
+          Maps
+        </button>
+        <button className={`nav ${tab === 'scan' ? 'active' : ''}`} onClick={() => go('scan')}>
           Scan inventaire
           {analysis.busy && (
             <span className="muted" style={{ display: 'block', fontSize: 11 }}>
@@ -43,11 +76,26 @@ function App(): React.JSX.Element {
             </span>
           )}
         </button>
-        <button
-          className={`nav ${tab === 'quests' ? 'active' : ''}`}
-          onClick={() => setTab('quests')}
-        >
+        <button className={`nav ${tab === 'quests' ? 'active' : ''}`} onClick={() => go('quests')}>
           Quêtes
+        </button>
+        <button
+          className={`nav ${tab === 'planner' ? 'active' : ''}`}
+          onClick={() => go('planner')}
+        >
+          Parcours
+        </button>
+        <button className={`nav ${tab === 'skills' ? 'active' : ''}`} onClick={() => go('skills')}>
+          Compétences
+        </button>
+        <button className={`nav ${tab === 'story' ? 'active' : ''}`} onClick={() => go('story')}>
+          Histoire
+        </button>
+        <button className={`nav ${tab === 'keep' ? 'active' : ''}`} onClick={() => go('keep')}>
+          À garder
+        </button>
+        <button className={`nav ${tab === 'price' ? 'active' : ''}`} onClick={() => go('price')}>
+          Prix
         </button>
         <div className="sidebar-foot">
           {update?.kind === 'available' && (
@@ -80,9 +128,45 @@ function App(): React.JSX.Element {
       </aside>
       <main className="main">
         {tab === 'hideout' && <HideoutPage />}
+        {tab === 'maps' && (
+          <MapsPage
+            key={
+              mapTarget
+                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
+                : 'maps'
+            }
+            target={mapTarget}
+          />
+        )}
+        {tab === 'quests' && (
+          <QuestsPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
+        {tab === 'story' && (
+          <StoryPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
+        {tab === 'planner' && (
+          <PlannerPage
+            onOpenMap={(map) => {
+              setMapTarget({ map })
+              setTab('maps')
+            }}
+          />
+        )}
+        {tab === 'skills' && <SkillsPage />}
         {tab === 'market' && <MarketPage />}
-        {tab === 'quests' && <QuestsPage />}
         {tab === 'scan' && <ScanPage />}
+        {tab === 'keep' && <KeepPage />}
+        {tab === 'price' && <PricePage />}
       </main>
     </div>
   )

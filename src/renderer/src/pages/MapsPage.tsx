@@ -1,0 +1,895 @@
+import { fold, loadPlanned } from '../plannedQuests'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { aspectRatio, project } from '../../../shared/mapview'
+import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
+import {
+  emptyQuestProgress,
+  type Faction,
+  type GameMode,
+  type MapInfo,
+  type MapsData,
+  type Quest,
+  type QuestProgress,
+  type QuestsData
+} from '../../../shared/types'
+import {
+  allSteps,
+  chapterProgress,
+  CHAPTERS,
+  emptyStoryProgress,
+  pathSteps,
+  PLACES,
+  type StoryChapter,
+  type StoryPlace,
+  type StoryProgress,
+  type StoryStep
+} from '../../../shared/story/index.ts'
+
+const FACTION_LABEL: Record<Faction, string> = {
+  pmc: 'PMC',
+  scav: 'Scav',
+  shared: 'Co-op',
+  unknown: 'Non précisé'
+}
+
+interface Layers {
+  pmc: boolean
+  scav: boolean
+  shared: boolean
+  transits: boolean
+  quests: boolean
+  story: boolean
+  labels: boolean
+}
+
+/** Ouvrir la carte sur une map et une quête ou une étape de l'histoire précises */
+export interface MapTarget {
+  map: string
+  quest?: string
+  /** Id d'une étape de l'histoire */
+  story?: string
+  /** Ouverture automatique au lancement d'un raid : extracts mis en avant, bandeau */
+  raid?: boolean
+}
+
+/** Étape de l'histoire sur la map affichée, avec sa position si on en connaît une */
+interface StoryHere {
+  step: StoryStep
+  chapter: StoryChapter
+  done: boolean
+  pos: { x: number; z: number; kind: 'exact' | 'secteur'; place?: StoryPlace } | null
+}
+
+export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.Element {
+  const [mode, setMode] = useState<GameMode>(
+    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
+  )
+  const [data, setData] = useState<MapsData | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [mapName, setMapName] = useState(
+    () => target?.map ?? localStorage.getItem('mapName') ?? 'customs'
+  )
+  const [quests, setQuests] = useState<QuestsData | null>(null)
+  const [questProgress, setQuestProgress] = useState<QuestProgress>(emptyQuestProgress())
+  /** Quêtes que le joueur compte faire, en plus de celles en cours (gardées par mode) */
+  const [plannedAll, setPlannedAll] = useState<Record<GameMode, string[]>>(() => ({
+    regular: loadPlanned('regular', mode === 'regular' ? target?.quest : undefined),
+    pve: loadPlanned('pve', mode === 'pve' ? target?.quest : undefined)
+  }))
+  const planned = plannedAll[mode]
+  /** 'all' = toutes les quêtes en cours, sinon l'id d'une quête */
+  const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
+  const [layers, setLayers] = useState<Layers>({
+    pmc: true,
+    // En raid, le camp n'est pas connu : les extracts Scav restent visibles mais atténués
+    scav: target?.raid === true,
+    shared: true,
+    transits: true,
+    quests: true,
+    story: true,
+    labels: true
+  })
+  /** Raid en cours détecté par les logs : extracts mis en avant */
+  const [raid, setRaid] = useState(target?.raid === true)
+  // La fin du raid (logs) quitte le mode raid
+  useEffect(() => window.api.onRaidEnd(() => setRaid(false)), [])
+  const [focus, setFocus] = useState<string | null>(target?.story ? `story:${target.story}` : null)
+  const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
+  /** Niveau affiché (cartes à plusieurs étages) */
+  const [level, setLevel] = useState(0)
+
+  useEffect(() => {
+    localStorage.setItem('gameMode', mode)
+    let alive = true
+    void window.api.getMaps(mode).then((d) => alive && setData(d))
+    void window.api.getQuests(mode).then((d) => alive && setQuests(d))
+    void window.api.loadQuestProgress(mode).then((p) => alive && setQuestProgress(p))
+    void window.api.loadStoryProgress(mode).then((p) => {
+      if (!alive) return
+      setStory(p)
+    })
+    return () => {
+      alive = false
+    }
+  }, [mode])
+
+  const forceRefresh = async (): Promise<void> => {
+    setLoading(true)
+    setData(await window.api.getMaps(mode, true))
+    setLoading(false)
+  }
+
+  const selectMap = (name: string): void => {
+    localStorage.setItem('mapName', name)
+    setMapName(name)
+    setFocus(null)
+    setLevel(0)
+  }
+
+  const maps = data?.maps ?? []
+  const map = maps.find((m) => m.normalizedName === mapName) ?? maps[0]
+
+  // Quêtes en cours (et celle demandée depuis l'onglet Quêtes) qui ont quelque chose sur cette map
+  const allQuests = useMemo(() => quests?.quests ?? [], [quests])
+  const activeQuests = questProgress.active
+  const candidates = useMemo(
+    () => [...new Set([...activeQuests, ...planned])],
+    [activeQuests, planned]
+  )
+  const mapId = map?.id
+  // Toutes les quêtes qui ont quelque chose sur cette map : de quoi en ajouter à l'affichage
+  const onThisMap = useMemo(() => {
+    if (!mapId) return []
+    const found = objectivesOnMap(
+      allQuests,
+      allQuests.map((q) => q.id),
+      mapId
+    )
+    return [...new Map(found.map((o) => [o.quest.id, o.quest])).values()]
+  }, [allQuests, mapId])
+  const addable = onThisMap.filter((q) => !candidates.includes(q.id))
+  const setPlannedSaved = (fn: (p: string[]) => string[]): void => {
+    const next = fn(planned)
+    localStorage.setItem(`plannedQuests-${mode}`, JSON.stringify(next))
+    setPlannedAll((all) => ({ ...all, [mode]: next }))
+  }
+  const mapObjectives = useMemo(
+    () => (mapId ? objectivesOnMap(allQuests, candidates, mapId) : []),
+    [allQuests, candidates, mapId]
+  )
+  const questsHere = [...new Map(mapObjectives.map((o) => [o.quest.id, o.quest])).values()]
+  const shownObjectives = layers.quests
+    ? mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
+    : []
+  const toggle = (k: keyof Layers): void => setLayers((l) => ({ ...l, [k]: !l[k] }))
+
+  // Plein écran : la zone carte (filtres au-dessus, carte, liste) prend tout l'écran
+  const stage = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    const onChange = (): void => setFullscreen(document.fullscreenElement === stage.current)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+  const toggleFullscreen = (): void => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void stage.current?.requestFullscreen()
+  }
+
+  // Histoire : étapes à faire du parcours du joueur sur cette map (plus celle demandée)
+  const targetStep = target?.story
+  const storyHere = useMemo((): StoryHere[] => {
+    const name = map?.normalizedName
+    if (!name) return []
+    const done = new Set(story.done)
+    const here = (chapter: StoryChapter, step: StoryStep): StoryHere => {
+      const place = step.place ? PLACES[step.place as keyof typeof PLACES] : undefined
+      const pos =
+        place && place.map === name
+          ? { x: place.x, z: place.z, kind: place.precision, place }
+          : null
+      return { step, chapter, done: done.has(step.id), pos }
+    }
+    const out: StoryHere[] = []
+    for (const chapter of CHAPTERS)
+      for (const step of pathSteps(chapter, story.choices))
+        if (step.map === name && (!done.has(step.id) || step.id === targetStep))
+          out.push(here(chapter, step))
+    // Étape demandée hors du parcours (branche pas choisie) : l'afficher quand même
+    if (targetStep && !out.some((s) => s.step.id === targetStep))
+      for (const chapter of CHAPTERS)
+        for (const step of allSteps(chapter))
+          if (step.id === targetStep && step.map === name) out.push(here(chapter, step))
+    return out
+  }, [map?.normalizedName, story, targetStep])
+  // Par défaut : chapitres en cours (et celui de l'étape demandée), comme les quêtes en cours
+  const [storyFilter, setStoryFilter] = useState('started')
+  const startedChapters = new Set(
+    CHAPTERS.filter((c) => chapterProgress(c, story).status === 'started').map((c) => c.id)
+  )
+  const storyShown = layers.story
+    ? storyHere.filter(
+        (s) =>
+          s.step.id === targetStep ||
+          storyFilter === 'all' ||
+          (storyFilter === 'started'
+            ? startedChapters.has(s.chapter.id)
+            : s.chapter.id === storyFilter)
+      )
+    : []
+  const chaptersHere = [...new Map(storyHere.map((s) => [s.chapter.id, s.chapter])).values()]
+
+  return (
+    <>
+      <div className="topbar">
+        <h2>Maps</h2>
+        <div className="seg">
+          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
+            PvP
+          </button>
+          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
+            PvE
+          </button>
+        </div>
+        <select value={map?.normalizedName ?? ''} onChange={(e) => selectMap(e.target.value)}>
+          {maps.map((m) => (
+            <option key={m.id} value={m.normalizedName}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        {map && (
+          <span className="muted">
+            {map.raidDuration} min · {map.players} joueurs
+          </span>
+        )}
+        <span className="spacer" />
+        <button onClick={() => void forceRefresh()} disabled={loading || !data}>
+          {loading || !data ? 'Chargement…' : 'Actualiser'}
+        </button>
+      </div>
+
+      {data?.error && (
+        <div className="warn">
+          API tarkov.dev injoignable
+          {data.fetchedAt ? ', affichage des dernières données en cache' : ''}.{' '}
+          <span className="muted">{data.error.slice(0, 160)}</span>
+        </div>
+      )}
+
+      {raid && map && (
+        <div className="raid-banner">
+          <strong>Raid en cours : {map.name}</strong>
+          <span className="muted">Extracts Scav atténués (camp inconnu).</span>
+          <span className="spacer" />
+          <button onClick={() => setRaid(false)}>Quitter le mode raid</button>
+        </div>
+      )}
+
+      {map && (
+        <div ref={stage} className={`map-stage ${fullscreen ? 'full' : ''}`}>
+          <div className="topbar">
+            <Toggle on={layers.pmc} cls="pmc" onClick={() => toggle('pmc')}>
+              Extracts PMC
+            </Toggle>
+            <Toggle on={layers.scav} cls="scav" onClick={() => toggle('scav')}>
+              Extracts Scav
+            </Toggle>
+            <Toggle on={layers.shared} cls="shared" onClick={() => toggle('shared')}>
+              Co-op
+            </Toggle>
+            <Toggle on={layers.transits} cls="transit" onClick={() => toggle('transits')}>
+              Transits
+            </Toggle>
+            <Toggle on={layers.story} cls="story" onClick={() => toggle('story')}>
+              Histoire{storyShown.length ? ` (${storyShown.length})` : ''}
+            </Toggle>
+            {layers.story && chaptersHere.length > 0 && (
+              <select value={storyFilter} onChange={(e) => setStoryFilter(e.target.value)}>
+                <option value="started">Chapitres en cours</option>
+                <option value="all">Tous les chapitres</option>
+                {chaptersHere.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
+              Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
+            </Toggle>
+            {layers.quests && questsHere.length > 0 && (
+              <select value={questFilter} onChange={(e) => setQuestFilter(e.target.value)}>
+                <option value="all">Toutes les quêtes ici</option>
+                {questsHere.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <label className="muted">
+              <input type="checkbox" checked={layers.labels} onChange={() => toggle('labels')} />{' '}
+              Noms sur la carte
+            </label>
+            {map.view?.levels && map.view.levels.length > 1 && (
+              <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>
+                {map.view.levels.map((l, i) => (
+                  <option key={l} value={i}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            )}
+            <span className="spacer" />
+            {map.view && !fullscreen && (
+              <span className="map-hint muted">
+                Molette : zoom · glisser : déplacer · double-clic : recentrer
+              </span>
+            )}
+            <button onClick={toggleFullscreen}>
+              {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+            </button>
+          </div>
+          <div className="map-layout">
+            <MapCanvas
+              key={`${mode}-${map.normalizedName}-${level}`}
+              level={level}
+              map={map}
+              layers={layers}
+              raid={raid}
+              objectives={shownObjectives}
+              story={storyShown}
+              focus={focus}
+              onFocus={setFocus}
+            />
+            <MapSidebar
+              map={map}
+              layers={layers}
+              objectives={shownObjectives}
+              hasActive={questProgress.active.length > 0}
+              addable={addable}
+              planned={planned.filter((id) => !activeQuests.includes(id))}
+              onAdd={(id) => {
+                setPlannedSaved((p) => [...p, id])
+                setQuestFilter('all')
+              }}
+              onRemove={(id) => setPlannedSaved((p) => p.filter((x) => x !== id))}
+              story={storyShown}
+              focus={focus}
+              onFocus={setFocus}
+            />
+          </div>
+        </div>
+      )}
+      {!map && data && <p className="muted">Aucune map disponible.</p>}
+    </>
+  )
+}
+
+function Toggle({
+  on,
+  cls,
+  onClick,
+  children
+}: {
+  on: boolean
+  cls: string
+  onClick: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <button className={`toggle ${cls} ${on ? 'on' : ''}`} onClick={onClick}>
+      <span className="dot" /> {children}
+    </button>
+  )
+}
+
+const visibleExtracts = (map: MapInfo, layers: Layers): MapInfo['extracts'] =>
+  map.extracts.filter((e) =>
+    e.faction === 'unknown' ? layers.pmc || layers.scav : layers[e.faction]
+  )
+
+function MapCanvas({
+  map,
+  layers,
+  raid,
+  objectives,
+  level,
+  story,
+  focus,
+  onFocus
+}: {
+  map: MapInfo
+  level: number
+  layers: Layers
+  raid: boolean
+  objectives: MapObjective[]
+  story: StoryHere[]
+  focus: string | null
+  onFocus: (id: string | null) => void
+}): React.JSX.Element {
+  const [image, setImage] = useState<string | null>(null)
+  const [imageError, setImageError] = useState(false)
+  const [zoom, setZoom] = useState<Zoom>(NO_ZOOM)
+  const [frameSize, setFrameSize] = useState({ w: 0, h: 0 })
+  const frame = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const canvas = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // Le composant est remonté à chaque changement de map (key) : état déjà vierge
+    let alive = true
+    if (map.view) {
+      window.api
+        .getMapImage(map.normalizedName, level)
+        .then((url) => alive && (url ? setImage(url) : setImageError(true)))
+        .catch(() => alive && setImageError(true))
+    }
+    return () => {
+      alive = false
+    }
+  }, [map.normalizedName, map.view, level])
+
+  // Taille du cadre : la carte y est posée en entier (comme object-fit: contain)
+  useEffect(() => {
+    const el = frame.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) =>
+      setFrameSize({ w: e.contentRect.width, h: e.contentRect.height })
+    )
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [image])
+
+  const view = map.view
+  const fit = view ? fitBox(aspectRatio(view), frameSize) : null
+
+  // Zoom à la molette autour du curseur (listener natif : le onWheel de React est passif)
+  useEffect(() => {
+    const el = frame.current
+    if (!el || !fit) return
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault()
+      const r = el.getBoundingClientRect()
+      const cx = e.clientX - r.left - fit.ox
+      const cy = e.clientY - r.top - fit.oy
+      setZoom((z) => {
+        const k = Math.min(10, Math.max(1, z.k * (e.deltaY < 0 ? 1.25 : 1 / 1.25)))
+        const f = k / z.k
+        return clampPan({ k, x: cx - (cx - z.x) * f, y: cy - (cy - z.y) * f }, fit)
+      })
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [fit?.w, fit?.h, fit?.ox, fit?.oy]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!view) {
+    return (
+      <div className="map-frame empty muted">
+        Pas de carte pour cette map : extracts dans la liste seulement.
+      </div>
+    )
+  }
+  if (imageError)
+    return <div className="map-frame empty muted">Carte injoignable (tarkov.dev).</div>
+  if (!image) return <div className="map-frame empty muted">Chargement de la carte…</div>
+
+  const markers: Marker[] = [
+    ...visibleExtracts(map, layers).map((e) => ({
+      id: e.id,
+      name: e.name,
+      cls: raid ? `${e.faction} ${e.faction === 'scav' ? 'dim' : 'hot'}` : e.faction,
+      x: e.x,
+      z: e.z
+    })),
+    ...(layers.transits
+      ? map.transits.map((t) => ({
+          id: t.id,
+          name: t.target ? `→ ${t.target}` : t.name,
+          cls: 'transit',
+          x: t.x,
+          z: t.z
+        }))
+      : []),
+    // Objectifs de quêtes : un repère au centre de chaque zone, un par emplacement d'objet.
+    // group = id de l'objectif : cliquer un repère met en évidence tout l'objectif.
+    ...objectives.flatMap((o) => [
+      ...o.zones.map((z, i) => ({
+        id: `${o.objective.id}:z${i}`,
+        group: o.objective.id,
+        name: o.quest.name,
+        detail: `${o.quest.name} : ${o.objective.text}`,
+        cls: 'quest',
+        x: z.x,
+        z: z.z
+      })),
+      ...o.points.map((pt, i) => ({
+        id: `${o.objective.id}:p${i}`,
+        group: o.objective.id,
+        name: o.quest.name,
+        detail: `${o.quest.name} : ${o.objective.text}`,
+        cls: 'quest item',
+        x: pt.x,
+        z: pt.z
+      }))
+    ]),
+    // Histoire : position exacte ou secteur (zone approximative)
+    ...story.flatMap((s) =>
+      s.pos
+        ? [
+            {
+              id: `story:${s.step.id}`,
+              name: s.pos.place?.label ?? s.chapter.name,
+              detail: `${s.chapter.name} : ${s.step.text}${
+                s.pos.kind === 'secteur' ? ` (secteur : ${s.pos.place?.label})` : ''
+              }`,
+              cls: `story ${s.pos.kind}`,
+              x: s.pos.x,
+              z: s.pos.z
+            }
+          ]
+        : []
+    )
+  ]
+  const firstOfGroup = new Map<string, string>()
+  for (const m of markers)
+    if (m.group && !firstOfGroup.has(m.group)) firstOfGroup.set(m.group, m.id)
+  const zones = objectives.flatMap((o) =>
+    o.zones.map((z, i) => ({
+      id: `${o.objective.id}:z${i}`,
+      group: o.objective.id,
+      points: z.outline
+        .map((p) => project(view, p.x, p.z))
+        .map(({ u, v }) => `${u},${v}`)
+        .join(' ')
+    }))
+  )
+  const groupOf = (m: Marker): string => m.group ?? m.id
+
+  return (
+    <div
+      ref={frame}
+      className="map-frame"
+      onPointerDown={(e) => {
+        drag.current = { x: e.clientX, y: e.clientY, moved: false }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current
+        if (!d || !fit) return
+        const dx = e.clientX - d.x
+        const dy = e.clientY - d.y
+        if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true
+        d.x = e.clientX
+        d.y = e.clientY
+        setZoom((z) => clampPan({ ...z, x: z.x + dx, y: z.y + dy }, fit))
+      }}
+      onPointerUp={() => {
+        const click = drag.current && !drag.current.moved
+        drag.current = null
+        if (click) onFocus(null)
+      }}
+      onDoubleClick={() => setZoom(NO_ZOOM)}
+    >
+      {fit && (
+        <div
+          ref={canvas}
+          className="map-canvas"
+          style={
+            {
+              left: fit.ox,
+              top: fit.oy,
+              width: fit.w,
+              height: fit.h,
+              transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.k})`,
+              '--k': zoom.k
+            } as React.CSSProperties
+          }
+        >
+          <img src={image} alt={map.name} draggable={false} />
+          {zones.length > 0 && (
+            <svg className="zones" viewBox="0 0 1 1" preserveAspectRatio="none">
+              {zones.map((z) => (
+                <polygon
+                  key={z.id}
+                  className={focus === z.group ? 'focus' : ''}
+                  points={z.points}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+          )}
+          {markers.map((m) => {
+            const { u, v } = project(view, m.x, m.z)
+            const g = groupOf(m)
+            // Un objectif à plusieurs emplacements : le nom n'est écrit qu'une fois
+            const first = !m.group || firstOfGroup.get(m.group) === m.id
+            return (
+              <div
+                key={m.id}
+                className={`marker ${m.cls} ${focus === g ? 'focus' : ''}`}
+                style={{ left: `${u * 100}%`, top: `${v * 100}%` }}
+                title={m.detail ?? m.name}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => onFocus(focus === g ? null : g)}
+              >
+                <span className="pin" />
+                {((layers.labels && first) || focus === g) && (
+                  <span className="label">{focus === g && m.detail ? m.detail : m.name}</span>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+interface Marker {
+  id: string
+  /** Repères d'un même objectif : mis en évidence ensemble */
+  group?: string
+  name: string
+  /** Texte affiché quand le repère est sélectionné */
+  detail?: string
+  cls: string
+  x: number
+  z: number
+}
+
+interface Zoom {
+  k: number
+  x: number
+  y: number
+}
+const NO_ZOOM: Zoom = { k: 1, x: 0, y: 0 }
+
+interface Fit {
+  w: number
+  h: number
+  /** Décalage pour centrer la carte dans le cadre */
+  ox: number
+  oy: number
+  frameW: number
+  frameH: number
+}
+
+function fitBox(ratio: number, frame: { w: number; h: number }): Fit | null {
+  if (!frame.w || !frame.h) return null
+  const w = Math.min(frame.w, frame.h * ratio)
+  const h = w / ratio
+  return { w, h, ox: (frame.w - w) / 2, oy: (frame.h - h) / 2, frameW: frame.w, frameH: frame.h }
+}
+
+/** Le centre du cadre doit toujours tomber sur la carte : impossible de la perdre de vue. */
+function clampPan(z: Zoom, f: Fit): Zoom {
+  const cx = f.frameW / 2 - f.ox
+  const cy = f.frameH / 2 - f.oy
+  return {
+    k: z.k,
+    x: Math.min(cx, Math.max(cx - f.w * z.k, z.x)),
+    y: Math.min(cy, Math.max(cy - f.h * z.k, z.y))
+  }
+}
+
+function MapSidebar({
+  map,
+  layers,
+  objectives,
+  hasActive,
+  addable,
+  planned,
+  onAdd,
+  onRemove,
+  story,
+  focus,
+  onFocus
+}: {
+  map: MapInfo
+  layers: Layers
+  objectives: MapObjective[]
+  hasActive: boolean
+  addable: Quest[]
+  planned: string[]
+  onAdd: (id: string) => void
+  onRemove: (id: string) => void
+  story: StoryHere[]
+  focus: string | null
+  onFocus: (id: string | null) => void
+}): React.JSX.Element {
+  const extracts = visibleExtracts(map, layers)
+  const [pick, setPick] = useState('')
+  const needle = fold(pick.trim())
+  const found = needle ? addable.filter((q) => fold(q.name).includes(needle)).slice(0, 8) : []
+  const byQuest = new Map<string, MapObjective[]>()
+  for (const o of objectives) byQuest.set(o.quest.id, [...(byQuest.get(o.quest.id) ?? []), o])
+  return (
+    <div className="map-side">
+      {layers.story && (
+        <section>
+          <h3>Histoire sur cette map</h3>
+          {story.some((s) => !s.pos) && (
+            <p className="muted">
+              Les étapes « position pas encore connue » n&apos;ont pas de repère sur la carte : on
+              n&apos;a pas encore de coordonnée fiable. Leur description reste affichée.
+            </p>
+          )}
+          {story.length === 0 && (
+            <p className="muted">
+              Aucune étape à faire ici pour ce filtre. Un chapitre est « en cours » dès qu&apos;une
+              étape y est cochée dans l&apos;onglet Histoire.
+            </p>
+          )}
+          <ul>
+            {story.map((s) => {
+              const id = `story:${s.step.id}`
+              return (
+                <li
+                  key={s.step.id}
+                  className={`${focus === id ? 'focus' : ''} ${s.done ? 'done' : ''}`}
+                  onClick={() => s.pos && onFocus(focus === id ? null : id)}
+                >
+                  <span className={`dot story ${s.pos?.kind ?? 'none'}`} />
+                  <span className="grow">
+                    {s.step.text}
+                    <span className="stations">
+                      {' '}
+                      · {s.chapter.name}
+                      {s.pos?.kind === 'exact' && ' · position exacte'}
+                      {s.pos?.kind === 'secteur' && ` · secteur : ${s.pos.place?.label}`}
+                      {!s.pos && ' · position pas encore connue'}
+                    </span>
+                    {s.step.where && (focus === id || !s.pos) && (
+                      <span className="stations story-where">📍 {s.step.where}</span>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+      {layers.quests && (
+        <section>
+          <h3>Quêtes sur cette map</h3>
+          <input
+            className="quest-pick"
+            type="search"
+            placeholder="Ajouter une quête à afficher…"
+            value={pick}
+            onChange={(e) => setPick(e.target.value)}
+          />
+          {needle && found.length === 0 && (
+            <p className="muted">Aucune autre quête avec un lieu connu ici.</p>
+          )}
+          {found.map((q) => (
+            <button
+              key={q.id}
+              className="quest-pick-item"
+              onClick={() => {
+                onAdd(q.id)
+                setPick('')
+              }}
+            >
+              + {q.name}
+            </button>
+          ))}
+          {byQuest.size === 0 && (
+            <p className="muted">
+              {hasActive
+                ? 'Aucun objectif positionné ici pour tes quêtes en cours.'
+                : 'Passe des quêtes « en cours » dans l’onglet Quêtes pour les voir ici.'}
+            </p>
+          )}
+          {[...byQuest.values()].map((objs) => (
+            <div key={objs[0].quest.id} className="quest-block">
+              <div className="quest-title">
+                {objs[0].quest.name}
+                {planned.includes(objs[0].quest.id) && (
+                  <button
+                    className="quest-remove"
+                    title="Ne plus afficher cette quête"
+                    onClick={() => onRemove(objs[0].quest.id)}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              {objs[0].quest.needs?.map((n) => (
+                <div key={n} className="needs">
+                  {n}
+                </div>
+              ))}
+              <ul>
+                {objs.map((o) => (
+                  <li
+                    key={o.objective.id}
+                    className={focus === o.objective.id ? 'focus' : ''}
+                    onClick={() => onFocus(focus === o.objective.id ? null : o.objective.id)}
+                  >
+                    <span className="dot quest" />
+                    <span className="grow">
+                      {o.objective.text}
+                      {o.objective.optional && <span className="muted"> (facultatif)</span>}
+                      {o.objective.needs
+                        ?.filter((n) => !o.quest.needs?.includes(n))
+                        .map((n) => (
+                          <div key={n} className="needs">
+                            {n}
+                          </div>
+                        ))}
+                    </span>
+                    <span className="muted">
+                      {o.points.length > 1 ? `${o.points.length} empl.` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section>
+        <h3>Extracts ({extracts.length})</h3>
+        {extracts.length === 0 && <p className="muted">Aucun extract pour les filtres choisis.</p>}
+        <ul>
+          {extracts.map((e) => (
+            <li
+              key={e.id}
+              className={focus === e.id ? 'focus' : ''}
+              onClick={() => onFocus(focus === e.id ? null : e.id)}
+            >
+              <span className={`dot ${e.faction}`} />
+              <span className="grow">{e.name}</span>
+              <span className="muted">{FACTION_LABEL[e.faction]}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {map.transits.length > 0 && (
+        <section>
+          <h3>Transits</h3>
+          <ul>
+            {map.transits.map((t) => (
+              <li
+                key={t.id}
+                className={focus === t.id ? 'focus' : ''}
+                onClick={() => onFocus(focus === t.id ? null : t.id)}
+              >
+                <span className="dot transit" />
+                <span className="grow">{t.target ? `Vers ${t.target}` : t.name}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {map.bosses.length > 0 && (
+        <section>
+          <h3>Boss et PNJ</h3>
+          <ul>
+            {map.bosses.map((b) => (
+              <li key={b.id} className="boss">
+                <div className="grow">
+                  <div>{b.name}</div>
+                  {b.zones.length > 0 && <div className="stations">{b.zones.join(', ')}</div>}
+                </div>
+                <strong>{Math.round(b.chance * 100)} %</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {map.wiki && (
+        <a className="muted" href={map.wiki} target="_blank" rel="noreferrer">
+          Page wiki de la map ↗
+        </a>
+      )}
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import type { HideoutReq, HideoutStation, Progress, ReqKind } from './types'
+import type { HideoutLevel, HideoutReq, HideoutStation, Progress, ReqKind } from './types'
 
 export interface MissingItem {
   itemId: string
@@ -16,7 +16,7 @@ export interface MissingItem {
 }
 
 /** Niveaux restant à construire pour une zone (strictement au-dessus du niveau actuel). */
-export function remainingLevels(station: HideoutStation, progress: Progress) {
+export function remainingLevels(station: HideoutStation, progress: Progress): HideoutLevel[] {
   const current = progress.stationLevels[station.id] ?? 0
   return station.levels.filter((l) => l.level > current)
 }

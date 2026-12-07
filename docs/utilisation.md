@@ -1,0 +1,160 @@
+# Guide d'utilisation
+
+Ce guide suit les onglets de l'appli. Toutes les données de jeu viennent de tarkov.dev et sont
+mises en cache sur ton disque.
+
+## Mode de jeu : PvP ou PvE
+
+Chaque onglet a son sélecteur **PvP / PvE**. La progression (planque, quêtes, histoire) est
+enregistrée séparément pour chaque mode.
+
+## Planque
+
+Liste, module par module, ce qu'il te manque pour monter la planque, avec le coût estimé au prix
+moyen du marché aux puces. Renseigne le niveau de tes modules et l'inventaire de ce que tu as déjà.
+
+## Quêtes
+
+- Filtre par marchand, par statut, et option Kappa.
+- La **recherche** trouve une quête par son nom, quel que soit son statut, sans tenir compte des
+  accents.
+- Chaque quête affiche ses objectifs et, sous **« À prévoir »**, les prérequis que le jeu n'indique
+  pas toujours : clé, arme imposée, module d'arme, tenue exigée, distance, zone à toucher, heure du
+  raid.
+- Passe une quête en **« en cours »** pour qu'elle apparaisse sur les cartes et dans « À garder ».
+- Quand une quête a des images de lieux, une galerie s'affiche (voir plus bas).
+
+### Images de lieux
+
+Les images du wiki sont protégées : elles ne sont pas livrées avec l'appli. Pour les quêtes
+concernées, enregistre toi-même les images dans
+`Documents/Tarkov Tracker/images-quetes/<quête>/` sous les noms indiqués dans la galerie ; elles
+s'affichent ensuite dans l'onglet Quêtes.
+
+## Maps
+
+- Choisis une carte : extracts PMC, Scav et co-op, transits, boss.
+- **Quêtes sur cette map** : les quêtes « en cours » y sont affichées. Tu peux ajouter d'autres
+  quêtes que tu comptes faire, elles sont mémorisées par mode de jeu.
+- **Histoire** : les étapes de l'histoire placées sur la carte. Les étapes dont la position n'est
+  pas connue restent dans la liste avec leur description.
+- Molette pour zoomer, glisser pour déplacer, double-clic pour recentrer, bouton **Plein écran**.
+- Cliquer un repère de quête met en évidence tout l'objectif.
+
+### Mode raid
+
+Quand le suivi par les logs est activé (voir plus bas) et qu'un raid se charge, la carte de la map
+s'ouvre toute seule : extracts PMC et co-op en avant, extracts Scav atténués (le camp n'apparaît pas
+dans les logs), quêtes affichées. Le bandeau « Raid en cours » se ferme avec le bouton ou à la fin
+du raid.
+
+## Parcours
+
+Choisis les quêtes à faire (celles « en cours » dans l'onglet Quêtes, plus celles que tu ajoutes
+ici) : l'appli les regroupe en **raids**. Les objectifs restants sont rangés par map, puis les maps
+reliées par un **transit** sont enchaînées dans le même raid, pour en faire le moins possible.
+
+- Le résumé compare le nombre de raids obtenu à celui qu'il faudrait en faisant une map par raid.
+- Chaque étape donne les objectifs, les prérequis (clés, tenue, heure du raid) et l'arrivée par le
+  transit ; « Voir la carte » ouvre la map concernée.
+- Les objectifs sans map précise sont listés à part : ils se font dans n'importe quel raid.
+- Les quêtes terminées et les objectifs facultatifs ne comptent pas. Une quête verrouillée est
+  signalée.
+
+Le parcours est une suggestion : il suit les transits des données publiques et ne tient pas compte
+de ton équipement ni de l'ordre idéal dans chaque map.
+
+## Histoire
+
+Les chapitres d'histoire, leurs étapes, leurs choix et leurs conséquences. L'arbre du chapitre final
+(« Le ticket ») montre quelles fins restent possibles selon tes choix. Coche les étapes faites :
+un chapitre est « en cours » dès qu'une de ses étapes est cochée, et ses étapes s'affichent alors
+sur les cartes.
+
+### Les quatre fins
+
+| Fin       | Ce qu'il faut                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| Sauveur   | Badge reprogrammé avec les codes de M. Kerman + conteneur Alpha-1 avec les preuves.                 |
+| Débiteur  | Badge au nom inconnu donné par Lightkeeper.                                                         |
+| Survivant | Lettre de Prapor pour le poste de contrôle du port (300 ou 500 millions de roubles remis à Prapor). |
+| Sombré    | Badge reprogrammé avec les codes de Prapor.                                                         |
+
+Le détail complet des étapes est dans l'onglet Histoire.
+
+## À garder
+
+Les objets à ne pas vendre, regroupés par objet avec le nombre nécessaire. Choisis les sources
+(quêtes, planque, histoire) et leur étendue. « FIR » signale un objet à trouver en raid.
+
+## Prix : raccourci en jeu
+
+1. Mets le jeu en **fenêtré sans bordure** (le plein écran exclusif ne se capture pas).
+2. Survole un objet jusqu'à voir son infobulle.
+3. Appuie sur la touche choisie (**F7** par défaut, modifiable dans l'onglet Prix).
+4. Les prix (marché, meilleur marchand, par case) s'affichent quelques secondes à côté de la souris.
+
+L'appli ne fait que **lire l'écran** autour de la souris, puis reconnaît le texte (OCR, français).
+Rien n'est envoyé au jeu. Les captures sont gardées dans `Documents/Tarkov Tracker/prix` pour aider
+à améliorer la reconnaissance.
+
+## Prix : alertes
+
+Dans l'onglet **Prix**, la section « Alertes de prix » surveille un objet du marché aux puces :
+
+1. Cherche l'objet par son nom (seuls les objets vendus au marché sont proposés).
+2. Indique un **prix visé** (une valeur à 10 % sous le prix courant est proposée) et/ou une
+   **baisse en %** par rapport à son plus haut récent.
+3. Ajoute l'alerte : une **notification** du système arrive quand la condition est remplie.
+
+Une alerte ne se déclenche qu'une fois ; elle est réarmée quand le prix remonte. Les prix sont ceux
+de tarkov.dev, mis à jour toutes les quelques minutes : l'alerte n'est donc pas instantanée. Les
+alertes sont gardées par mode (PvP ou PvE) et **rien n'est vérifié tant qu'il n'y a pas d'alerte**.
+
+## Compétences
+
+L'onglet **Compétences** explique le système de compétences du jeu, sans rien lire du jeu :
+
+- **Compétences** : les 35 compétences par catégorie (physiques dont le métabolisme, combat,
+  pratiques, mentales). Clique sur une carte pour voir ses effets par niveau, ce qu'elle débloque
+  au niveau Élite, comment gagner des points et les quêtes qui aident. La recherche trouve aussi
+  un effet (« recul », « fouille »…).
+- **Maîtrise d'armes** : l'EXP à atteindre pour les niveaux de maîtrise 2 et 3 de chaque arme, avec
+  recherche par nom.
+- **Progression** : règles (niveau Élite = 51, points par niveau), vitesse de progression dans un
+  raid, bonus de la planque et calculateur de points entre deux niveaux.
+
+Les données viennent du wiki Escape from Tarkov, traduites ; elles peuvent changer avec le jeu.
+
+## Classes des objets
+
+| Repère    | Signification                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| Cl. 1 à 6 | Classe de protection des gilets, casques et armures.                                                                  |
+| P1 à P6   | Palier de pénétration d'une munition : P4 traverse jusqu'à la classe 4. Le survol donne la pénétration et les dégâts. |
+
+Les classes 5 et 6 sont en orange et en rouge pour ressortir.
+
+## Suivi automatique par les logs (expérimental)
+
+Désactivé par défaut. Il lit les **fichiers de logs que le jeu écrit lui-même**, en lecture seule,
+pour mettre à jour tes quêtes (commencée, terminée, ratée) et ouvrir la carte au chargement d'un
+raid.
+
+1. Onglet **Quêtes** → panneau du suivi → active-le et lis l'avertissement.
+2. Clique **Choisir le dossier du jeu…** et désigne le dossier d'installation (ou son dossier
+   `Logs`). L'appli ne cherche pas le jeu toute seule.
+3. Lance un raid : le panneau affiche le mode, la map et le dernier événement lu.
+
+La position du joueur sur la carte n'est pas disponible : elle ne figure pas dans les logs.
+
+## Scan inventaire
+
+Fonction en préparation : elle capture la fenêtre du jeu et enregistre les images qui changent dans
+`Documents/Tarkov Tracker/scans`, pour calibrer la reconnaissance de l'inventaire. Elle ne modifie
+pas ta progression.
+
+## Mises à jour
+
+L'appli vérifie les nouvelles versions dans les Releases GitHub, te prévient, et ne télécharge
+qu'après ton clic. Le fichier est contrôlé par empreinte SHA-256 avant le remplacement.

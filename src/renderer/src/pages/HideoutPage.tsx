@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { computeMissing, formatRub, remainingLevels, type MissingItem } from '../../../shared/compute'
+import {
+  computeMissing,
+  formatRub,
+  remainingLevels,
+  type MissingItem
+} from '../../../shared/compute'
 import { computeUpgrades, type Upgrade } from '../../../shared/priorities'
 import { LevelsEditor, Priorities } from './HideoutPriorities'
-import { emptyProgress, type GameMode, type HideoutData, type Progress, type ReqKind } from '../../../shared/types'
+import {
+  emptyProgress,
+  type GameMode,
+  type HideoutData,
+  type Progress,
+  type ReqKind
+} from '../../../shared/types'
 
 type View = 'priorities' | 'items' | 'zones'
 type KindFilter = 'all' | ReqKind
@@ -61,7 +72,9 @@ export default function HideoutPage(): React.JSX.Element {
   const totals = useMemo(() => {
     const buyable = missing.filter((m) => m.kind === 'flea' || m.kind === 'trader')
     return {
-      currencyCost: missing.filter((m) => m.kind === 'currency').reduce((s, m) => s + (m.cost ?? 0), 0),
+      currencyCost: missing
+        .filter((m) => m.kind === 'currency')
+        .reduce((s, m) => s + (m.cost ?? 0), 0),
       fleaCost: missing.filter((m) => m.kind === 'flea').reduce((s, m) => s + (m.cost ?? 0), 0),
       traderCost: missing.filter((m) => m.kind === 'trader').reduce((s, m) => s + (m.cost ?? 0), 0),
       buyCount: buyable.reduce((s, m) => s + m.missing, 0),
@@ -80,7 +93,8 @@ export default function HideoutPage(): React.JSX.Element {
     setProgress((p) => {
       const inventory = { ...p.inventory }
       for (const it of u.items)
-        if (it.covered > 0) inventory[it.itemId] = Math.max(0, (inventory[it.itemId] ?? 0) - it.covered)
+        if (it.covered > 0)
+          inventory[it.itemId] = Math.max(0, (inventory[it.itemId] ?? 0) - it.covered)
       return { ...p, stationLevels: { ...p.stationLevels, [u.stationId]: u.level }, inventory }
     })
 
@@ -93,8 +107,12 @@ export default function HideoutPage(): React.JSX.Element {
       <div className="topbar">
         <h2>Planque</h2>
         <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>PvP</button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>PvE</button>
+          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
+            PvP
+          </button>
+          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
+            PvE
+          </button>
         </div>
         <span className="muted">
           {data?.fetchedAt
@@ -103,7 +121,11 @@ export default function HideoutPage(): React.JSX.Element {
         </span>
         <span className="spacer" />
         <label className="muted">
-          <input type="checkbox" checked={nextOnly} onChange={(e) => setNextOnly(e.target.checked)} />{' '}
+          <input
+            type="checkbox"
+            checked={nextOnly}
+            onChange={(e) => setNextOnly(e.target.checked)}
+          />{' '}
           Prochain niveau seulement
         </label>
         <button onClick={() => void refresh(true)} disabled={loading}>
@@ -113,7 +135,8 @@ export default function HideoutPage(): React.JSX.Element {
 
       {data?.error && (
         <div className="warn">
-          API tarkov.dev injoignable{data.fetchedAt ? ', affichage des dernières données en cache' : ''}.{' '}
+          API tarkov.dev injoignable
+          {data.fetchedAt ? ', affichage des dernières données en cache' : ''}.{' '}
           <span className="muted">{data.error.slice(0, 160)}</span>
         </div>
       )}
@@ -128,13 +151,25 @@ export default function HideoutPage(): React.JSX.Element {
 
       <div className="topbar">
         <div className="seg">
-          <button className={view === 'priorities' ? 'active' : ''} onClick={() => setView('priorities')}>Priorités</button>
-          <button className={view === 'items' ? 'active' : ''} onClick={() => setView('items')}>Par item</button>
-          <button className={view === 'zones' ? 'active' : ''} onClick={() => setView('zones')}>Par zone</button>
+          <button
+            className={view === 'priorities' ? 'active' : ''}
+            onClick={() => setView('priorities')}
+          >
+            Priorités
+          </button>
+          <button className={view === 'items' ? 'active' : ''} onClick={() => setView('items')}>
+            Par item
+          </button>
+          <button className={view === 'zones' ? 'active' : ''} onClick={() => setView('zones')}>
+            Par zone
+          </button>
         </div>
         {view === 'items' && (
           <>
-            <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value as KindFilter)}>
+            <select
+              value={kindFilter}
+              onChange={(e) => setKindFilter(e.target.value as KindFilter)}
+            >
               <option value="all">Tous les items</option>
               <option value="flea">Achetables flea</option>
               <option value="trader">Achetables marchand</option>
@@ -142,7 +177,11 @@ export default function HideoutPage(): React.JSX.Element {
               <option value="currency">Argent</option>
             </select>
             <label className="muted">
-              <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />{' '}
+              <input
+                type="checkbox"
+                checked={hideDone}
+                onChange={(e) => setHideDone(e.target.checked)}
+              />{' '}
               Masquer les items complets
             </label>
           </>
@@ -179,7 +218,9 @@ export default function HideoutPage(): React.JSX.Element {
                   <select value={current} onChange={(e) => setLevel(s.id, Number(e.target.value))}>
                     <option value={0}>Niveau 0</option>
                     {s.levels.map((l) => (
-                      <option key={l.level} value={l.level}>Niveau {l.level}</option>
+                      <option key={l.level} value={l.level}>
+                        Niveau {l.level}
+                      </option>
                     ))}
                   </select>
                 </header>
@@ -187,15 +228,19 @@ export default function HideoutPage(): React.JSX.Element {
                   <span className="muted">Niveau max atteint ✓</span>
                 ) : (
                   <ul>
-                    {stationMissing.filter((m) => m.missing > 0).map((m) => (
-                      <li key={m.itemId}>
-                        <span>
-                          {m.missing}× {m.shortName}{' '}
-                          <span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span>
-                        </span>
-                        <span className="muted">{m.kind === 'fir' ? 'FIR' : formatRub(m.cost)}</span>
-                      </li>
-                    ))}
+                    {stationMissing
+                      .filter((m) => m.missing > 0)
+                      .map((m) => (
+                        <li key={m.itemId}>
+                          <span>
+                            {m.missing}× {m.shortName}{' '}
+                            <span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span>
+                          </span>
+                          <span className="muted">
+                            {m.kind === 'fir' ? 'FIR' : formatRub(m.cost)}
+                          </span>
+                        </li>
+                      ))}
                   </ul>
                 )}
                 {rem.length > 0 && (
@@ -255,12 +300,21 @@ function ItemsTable({
                 </div>
               </div>
             </td>
-            <td><span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span></td>
+            <td>
+              <span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span>
+            </td>
             <td className="num">{m.needed}</td>
             <td className="num">
-              <input type="number" min={0} value={m.owned} onChange={(e) => onOwned(m.itemId, Number(e.target.value))} />
+              <input
+                type="number"
+                min={0}
+                value={m.owned}
+                onChange={(e) => onOwned(m.itemId, Number(e.target.value))}
+              />
             </td>
-            <td className="num"><strong>{m.missing}</strong></td>
+            <td className="num">
+              <strong>{m.missing}</strong>
+            </td>
             <td className="num">{m.kind === 'fir' ? '—' : formatRub(m.unitPrice)}</td>
             <td className="num">{m.kind === 'fir' ? '—' : formatRub(m.cost)}</td>
           </tr>

@@ -1,141 +1,129 @@
-import type { GameMode, QuestEvent, QuestEventKind, QuestStatus, QuestTask } from './types'
+import type { Quest, QuestObjective, QuestProgress, QuestZone } from './types'
 
-/** Types de message du jeu : 10 = quête commencée, 11 = quête échouée, 12 = quête terminée. */
-const KIND_BY_TYPE: Record<number, QuestEventKind> = { 10: 'start', 11: 'fail', 12: 'done' }
-const OBJECT_ID = /^[0-9a-f]{24}$/
-const LINE_START = /^(?=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)/m
-/** Dans un même instant, un début passe avant un échec, qui passe avant une fin. */
-const KIND_ORDER: Record<QuestEventKind, number> = { start: 0, fail: 1, done: 2 }
+export type QuestStatus = 'done' | 'active' | 'available' | 'locked'
 
-interface RawNotification {
-  message?: { _id?: unknown; type?: unknown; dt?: unknown; templateId?: unknown }
+/** Ce qui bloque une quête verrouillée : niveau, faction, ou quêtes à faire avant. */
+export interface Lock {
+  level: number | null
+  faction: boolean
+  quests: string[]
 }
 
-export type KeyedQuestEvent = QuestEvent & { key: string }
+const forFaction = (q: Quest, p: QuestProgress): boolean =>
+  q.faction === 'Any' || q.faction === p.faction
 
 /**
- * Extrait les messages de quête d'un fichier de notifications du jeu. Chaque notification est une
- * ligne « Got notification | ChatMessageReceived » suivie d'un bloc JSON. On ne garde que
- * l'identifiant de la quête, le type et l'heure : le texte des messages n'est jamais lu.
+ * Une condition « quête X à l'état S » est remplie si X est terminée (pour complete ou failed :
+ * l'app ne distingue pas une quête ratée d'une terminée), ou en cours quand S accepte active.
  */
-export function parseQuestEvents(text: string): KeyedQuestEvent[] {
-  const out: KeyedQuestEvent[] = []
-  for (const block of text.split(LINE_START)) {
-    if (!block.includes('Got notification | ChatMessageReceived')) continue
-    const start = block.indexOf('{')
-    if (start < 0) continue
-    let raw: RawNotification
-    try {
-      raw = JSON.parse(block.slice(start)) as RawNotification
-    } catch {
-      continue // bloc coupé (fichier en cours d'écriture)
+function requirementMet(
+  status: string[],
+  id: string,
+  done: Set<string>,
+  active: Set<string>
+): boolean {
+  if (done.has(id)) return true
+  return status.includes('active') && active.has(id)
+}
+
+export function lockOf(
+  q: Quest,
+  p: QuestProgress,
+  done = new Set(p.done),
+  active = new Set(p.active)
+): Lock {
+  return {
+    level: p.level < q.minLevel ? q.minLevel : null,
+    faction: !forFaction(q, p),
+    quests: q.requires.filter((r) => !requirementMet(r.status, r.id, done, active)).map((r) => r.id)
+  }
+}
+
+export function questStatus(
+  q: Quest,
+  p: QuestProgress,
+  done = new Set(p.done),
+  active = new Set(p.active)
+): QuestStatus {
+  if (done.has(q.id)) return 'done'
+  if (active.has(q.id)) return 'active'
+  const lock = lockOf(q, p, done, active)
+  return lock.level == null && !lock.faction && lock.quests.length === 0 ? 'available' : 'locked'
+}
+
+/**
+ * Quêtes qu'il a fallu terminer avant q (récursif), sans q. Une condition qui accepte une
+ * quête seulement en cours ou ratée ne prouve pas qu'elle est terminée : on ne la suit pas.
+ */
+const mustComplete = (q: Quest): string[] =>
+  q.requires.filter((r) => r.status.includes('complete')).map((r) => r.id)
+
+export function ancestors(q: Quest, byId: Map<string, Quest>): Set<string> {
+  const seen = new Set<string>()
+  const stack = mustComplete(q)
+  while (stack.length) {
+    const id = stack.pop()!
+    if (seen.has(id) || id === q.id) continue
+    seen.add(id)
+    const parent = byId.get(id)
+    if (parent) stack.push(...mustComplete(parent))
+  }
+  return seen
+}
+
+/**
+ * Terminer une quête termine aussi tout ce qu'il fallait faire avant : pratique pour saisir
+ * sa progression d'un coup. Les quêtes terminées ne sont plus « en cours ».
+ */
+export function markDone(q: Quest, p: QuestProgress, byId: Map<string, Quest>): QuestProgress {
+  const done = new Set(p.done)
+  done.add(q.id)
+  for (const id of ancestors(q, byId)) done.add(id)
+  return { ...p, done: [...done], active: p.active.filter((id) => !done.has(id)) }
+}
+
+export function unmarkDone(q: Quest, p: QuestProgress): QuestProgress {
+  return { ...p, done: p.done.filter((id) => id !== q.id) }
+}
+
+export function setActive(q: Quest, p: QuestProgress, on: boolean): QuestProgress {
+  const active = p.active.filter((id) => id !== q.id)
+  return { ...p, active: on ? [...active, q.id] : active }
+}
+
+/** Un objectif de quête avec ce qu'il a de positionné sur une map donnée. */
+export interface MapObjective {
+  quest: Quest
+  objective: QuestObjective
+  zones: QuestZone[]
+  points: QuestObjective['points']
+}
+
+/** Objectifs des quêtes `questIds` qui ont une zone ou un emplacement sur la map `mapId`. */
+export function objectivesOnMap(
+  quests: Quest[],
+  questIds: string[],
+  mapId: string
+): MapObjective[] {
+  const wanted = new Set(questIds)
+  const out: MapObjective[] = []
+  for (const quest of quests) {
+    if (!wanted.has(quest.id)) continue
+    for (const objective of quest.objectives) {
+      const zones = objective.zones.filter((z) => z.map === mapId)
+      const points = objective.points.filter((p) => p.map === mapId)
+      if (zones.length || points.length) out.push({ quest, objective, zones, points })
     }
-    const m = raw.message
-    if (!m || typeof m.type !== 'number' || typeof m.templateId !== 'string') continue
-    const kind = KIND_BY_TYPE[m.type]
-    const id = m.templateId.split(/\s+/)[0]
-    if (!kind || !OBJECT_ID.test(id) || typeof m.dt !== 'number') continue
-    out.push({ id, kind, at: m.dt * 1000, key: String(m._id ?? `${id}-${kind}-${m.dt}`) })
   }
   return out
 }
 
-export interface QuestReplay {
-  quests: Record<string, QuestStatus>
-  /** Wipes repérés avant le dernier */
-  wipes: number
-  since: number | null
-  until: number | null
-  /** Messages pris en compte (wipe en cours seulement) */
-  events: number
-}
-
-/**
- * Rejoue les messages dans l'ordre pour reconstruire l'état des quêtes. Une quête commencée alors
- * qu'elle était déjà terminée (et qu'elle n'est pas recommençable) signale un nouveau wipe : tout
- * ce qui précède est abandonné, seul le wipe en cours compte.
- */
-export function replayQuests(
-  events: readonly QuestEvent[],
-  restartable: ReadonlySet<string> = new Set()
-): QuestReplay {
-  const sorted = [...events].sort((a, b) => a.at - b.at || KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
-  let from = 0
-  let wipes = 0
-  for (;;) {
-    const quests: Record<string, QuestStatus> = {}
-    const doneAt: Record<string, number> = {}
-    let split = -1
-    for (let i = from; i < sorted.length; i++) {
-      const e = sorted[i]
-      if (e.kind === 'start' && quests[e.id] === 'done' && !restartable.has(e.id)) {
-        // Contradiction : la quête avait été terminée, la voilà recommencée. Un wipe a eu lieu entre
-        // les deux. On le place au plus long silence : c'est là que le joueur a arrêté de jouer, et
-        // les messages qui suivent (début du nouveau wipe) restent comptés au lieu d'être perdus.
-        let best = doneAt[e.id] + 1
-        let gap = -1
-        for (let k = doneAt[e.id] + 1; k <= i; k++) {
-          const g = sorted[k].at - sorted[k - 1].at
-          if (g > gap) {
-            gap = g
-            best = k
-          }
-        }
-        from = best
-        wipes++
-        split = i
-        break
-      }
-      quests[e.id] = e.kind === 'start' ? 'active' : e.kind === 'done' ? 'done' : 'failed'
-      if (e.kind === 'done') doneAt[e.id] = i
-    }
-    if (split < 0)
-      return {
-        quests,
-        wipes,
-        since: sorted[from]?.at ?? null,
-        until: sorted.at(-1)?.at ?? null,
-        events: sorted.length - from
-      }
+/** Maps (ids) où une quête a quelque chose à montrer. */
+export function questMaps(q: Quest): string[] {
+  const ids = new Set<string>()
+  for (const o of q.objectives) {
+    for (const z of o.zones) ids.add(z.map)
+    for (const p of o.points) ids.add(p.map)
   }
-}
-
-/**
- * Une quête commencée ou terminée suppose que ses prérequis sont terminés, même si le jeu n'a
- * pas écrit leur message de fin (logs effacés, wipe commencé avant la conservation des logs…).
- * On les passe en « terminées » et on les liste à part pour que l'interface puisse le dire.
- */
-export function inferPrerequisites(
-  quests: Record<string, QuestStatus>,
-  tasks: readonly QuestTask[]
-): { quests: Record<string, QuestStatus>; inferred: string[] } {
-  const byId = new Map(tasks.map((t) => [t.id, t]))
-  const out = { ...quests }
-  const inferred: string[] = []
-  const seen = new Set<string>()
-  const stack = Object.keys(quests).filter((id) => quests[id] !== 'failed')
-  while (stack.length) {
-    const id = stack.pop() as string
-    if (seen.has(id)) continue
-    seen.add(id)
-    for (const p of byId.get(id)?.requires ?? []) {
-      if (out[p] === 'failed') continue
-      if (out[p] !== 'done') {
-        out[p] = 'done'
-        inferred.push(p)
-      }
-      stack.push(p)
-    }
-  }
-  return { quests: out, inferred }
-}
-
-const PVE_MARK = /wsn-pve|pve\.escapefromtarkov\.com/i
-const PVP_MARK = /wsn-(?!pve)|prod\.escapefromtarkov\.com/i
-
-/** Mode d'une session : le jeu écrit l'adresse de son serveur (avec « pve » ou non) dans ses journaux. */
-export function sessionModeOf(text: string): GameMode | null {
-  if (PVE_MARK.test(text)) return 'pve'
-  if (PVP_MARK.test(text)) return 'regular'
-  return null
+  return [...ids]
 }
