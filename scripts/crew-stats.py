@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pair-template: 0.56.0 prod
+# pair-template: 0.56.0-latest prod
 """Compare crew-mode days with the preceding solo period of a PaiR project.
 
 For each project, reads the Claude Code transcripts (~/.claude/projects/<slug>)

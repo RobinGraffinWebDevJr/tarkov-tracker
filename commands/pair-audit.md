@@ -1,8 +1,13 @@
 ---
 pair-skill: true
-pair-version: 0.56.0
-pair-template: 0.56.0 prod
+pair-version: 0.56.0-latest
+pair-template: 0.56.0-latest prod
 ---
+---
+name: pair-audit
+description: Pre-commit quality audit of the changed code. Checks spec conformity, reviews the diff, verifies tests, and updates the project maps and docs. Also the crew auditor mode, with a PASS or FAIL verdict recorded through the pair CLI.
+---
+
 # Audit
 
 Pre-commit quality audit: review of changed code, tests, technical documentation update.
@@ -13,11 +18,13 @@ Pre-commit quality audit: review of changed code, tests, technical documentation
 
 $ARGUMENTS - Optional scope hint (e.g., "terminal only", "skip tests")
 
+> **Invocation**: `/pair-audit` (Claude Code, Vibe: at the start of the input) or `$pair-audit` (Codex). A `/pair-xxx` written below means the same skill in your agent's syntax. **Arguments**: the text after the skill name (`$ARGUMENTS`: Claude Code and Vibe substitute it, Codex: read it from the message).
+
 ## Autonomous mode: crew auditor
 
 **Trigger**: the audit request carries the hint `autonome` (the lead writes "run /pair-audit autonome") in a crew auditor session. The lead authorizes:
 
-- **Zero questions to the user** (no `AskUserQuestion`, no plain-text question). A real remaining question goes to the lead: `pair journal "<question>" --push attente --to "<lead>"`.
+- **Zero questions to the user** (no question tool, no plain-text question). A real remaining question goes to the lead: `pair journal "<question>" --push attente --to "<lead>"`.
 - **What you may change is decided by the LEAD in EACH request, not by this command.** Default: fix yourself the tests, docs and maps of the batch (full standard audit, steps included); report any production-code defect (file, line, proposed fix) to the lead with a FAIL verdict and do NOT touch the code. You edit the code of the batch only if the request says so in full ("tu peux corriger le code du lot").
 - **Guardrails**: modify only the files of the audited batch; never commit (the coder commits after the verdict); list every correction in a "Corrections" section of the report; a design flaw is NOT fixed: verdict FAIL and message to the lead.
 - **Pre-audit check (crew rule 26)**: the request must carry the full output of `crew-commit.py --check` for the same path list and the same `--patch` files, ending with `check: PASS` (or `check: FAIL (n)` with each kept finding justified). Missing or different path list: do not audit, send it back to the requester (`--push attente`), and record no verdict (it would inflate the `crew:audit` statistics with failures that are not).
@@ -45,8 +52,8 @@ For each map touched by a change, **mandatory check**: grep the name of each new
    - Verdict: any uncovered or contradicted criterion = FAIL naming the criterion, even if the code is clean. PASS states "criteres N/N couverts".
 
 2. **Code review**
-   - If `git diff --stat` shows **> 15 files**: use an Agent (`subagent_type=Explore`) for the review.
-   - Otherwise: direct review via bounded Grep + Read.
+   - If `git diff --stat` shows **> 15 files**: delegate the review to a read-only exploration subagent if your agent has one (Claude only: Agent tool, `subagent_type=Explore`).
+   - Otherwise: direct review via bounded searches (`grep -n`) and ranged file reads.
    - Check:
      - **Dead code**: unused imports, unreachable branches, leftover `console.log`/`dbg!`, `TODO` without a ticket.
      - **Regressions**: logic errors, missing null checks, patterns broken vs the surrounding code.

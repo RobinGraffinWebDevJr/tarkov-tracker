@@ -1,11 +1,18 @@
 ---
 pair-skill: true
-pair-version: 0.56.0
-pair-template: 0.56.0 prod
+pair-version: 0.56.0-latest
+pair-template: 0.56.0-latest prod
 ---
+---
+name: pair-review-to-commit
+description: Review the current changes, run the project tests, generate a conventional commit message, confirm it, commit, then chain the issue closing. Never stages the PaiR tracker in a code commit.
+---
+
 # Review Changes and Create Commit
 
 Review the current branch changes, run quality gates, and generate a commit message.
+
+> **Invocation**: `/pair-review-to-commit` (Claude Code, Vibe: at the start of the input) or `$pair-review-to-commit` (Codex). A `/pair-xxx` written below means the same skill in your agent's syntax.
 
 ## Tasks
 
@@ -37,7 +44,7 @@ Review the current branch changes, run quality gates, and generate a commit mess
    - Summary line: max 72 chars, imperative mood
    - Body (if needed): explain **why**, not what - the diff shows what
    - Ticket: when the commit comes from a PaiR ticket, cite its full id `pair-xxxx` in the subject or body (PaiR links a commit to its ticket only through that id)
-   - Keep the AI co-author trailer: end the message with the `Co-Authored-By:` line given in the session's attribution instruction (blank line before it), copied exactly, never invented, never removed (mandatory: charter WCS §3, European AI-transparency expectations). Do NOT add a `Generated with` line to commits
+   - Keep the AI co-author trailer: end the message with the `Co-Authored-By:` line given in the session's attribution instruction (Claude Code provides one; any other agent: the trailer the project or the lead names, otherwise ask) (blank line before it), copied exactly, never invented, never removed (mandatory: charter WCS §3, European AI-transparency expectations). Do NOT add a `Generated with` line to commits
    - Use HEREDOC format for the commit command:
      ```bash
      git commit -m "$(cat <<'EOF'

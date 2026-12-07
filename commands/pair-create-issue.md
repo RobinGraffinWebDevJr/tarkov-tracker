@@ -1,8 +1,13 @@
 ---
 pair-skill: true
-pair-version: 0.56.0
-pair-template: 0.56.0 prod
+pair-version: 0.56.0-latest
+pair-template: 0.56.0-latest prod
 ---
+---
+name: pair-create-issue
+description: Create a PaiR issue (spec, epic, bug, feature, campaign or task) with the pair CLI. Detects the type from the request, confirms the plan, creates epics before their children, and attaches files.
+---
+
 # Create Issue
 
 Create a new issue in the project issue tracker using the `pair` CLI.
@@ -14,6 +19,8 @@ Create a new issue in the project issue tracker using the `pair` CLI.
 ## Input
 
 $ARGUMENTS - The issue description/detail
+
+> **Invocation**: `/pair-create-issue` (Claude Code, Vibe: at the start of the input) or `$pair-create-issue` (Codex). A `/pair-xxx` written below means the same skill in your agent's syntax. **Arguments**: the text after the skill name (`$ARGUMENTS`: Claude Code and Vibe substitute it, Codex: read it from the message).
 
 ## Tasks
 

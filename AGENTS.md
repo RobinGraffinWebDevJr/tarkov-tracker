@@ -1,4 +1,4 @@
-<!-- pair-template: 0.56.0 prod -->
+<!-- pair-template: 0.56.0-latest prod -->
 # AGENTS.md — PaiR
 
 This project uses `pair` for issue tracking. Issues are stored locally in SQLite (`.pair/pair.db`).
@@ -20,12 +20,21 @@ Check if PaiR notification hooks are installed. They enable real-time observatio
 ```zsh
 codex() {
   if [ -n "$PAIR_TERMINAL" ]; then
-    command codex -c "shell_environment_policy.set.PAIR_TERMINAL=\"$PAIR_TERMINAL\"" "$@"
+    local args=(-c "shell_environment_policy.set.PAIR_TERMINAL=\"$PAIR_TERMINAL\"")
+    if [ -n "$PAIR_CHANNEL" ]; then
+      args+=(-c "shell_environment_policy.set.PAIR_CHANNEL=\"$PAIR_CHANNEL\"")
+    fi
+    if [ -n "$PAIR_CLI" ]; then
+      args+=(-c "shell_environment_policy.set.PAIR_CLI=\"$PAIR_CLI\"")
+    fi
+    command codex "${args[@]}" "$@"
   else
     command codex "$@"
   fi
 }
 ```
+
+If the user's function only passes `PAIR_TERMINAL`, offer to replace it with this one: a dev tab also needs `PAIR_CHANNEL` and `PAIR_CLI`, otherwise its `pair` talks to the production app.
 
 This is a one-time setup — once installed, every action you take is visible in the PaiR app.
 
@@ -74,7 +83,7 @@ The ticketing workflow invokes slash commands: `/pair-create-issue`, `/pair-run-
 
 #### After an update
 
-The app refreshes by itself, at every open and without asking: `.pair/` (this file, `commands/`, `scripts/`, `crew-contract.md`), `~/.pair/hooks/` and the plugin in `~/.pair/mods/`. It never writes under `~/.claude`. So at session start, look for the gap and offer it to the user, one item at a time:
+The app refreshes by itself, at every open and without asking: `.pair/` (this file, `commands/`, `scripts/`, `crew-contract.md`, `crew-contract-lead.md`, `crew-contract-satellite.md`), `~/.pair/hooks/` and the plugin in `~/.pair/mods/`. It never writes under `~/.claude`. So at session start, look for the gap and offer it to the user, one item at a time:
 
 - **Hooks**: `pair hook --install --claude --global --dry-run`. Every name after `Would add:` is new since the user's last install.
 - **Skills**: compare `pair-version` in `~/.claude/commands/pair-*.md` with the one in `.pair/commands/pair-*.md`. A different, older version: offer to re-copy.
@@ -178,7 +187,7 @@ If you received a crew contract, it overrides the default confirmations:
 - When waiting or idle, end your message with an « En attente : » block (what, from whom, what next).
 - Context: at the end of a ticket above the crew threshold, run `/pair-continue-task`, send « prête : <file> » to the lead and stop. The lead clears and resumes you.
 
-This list is a summary. The contract itself is a file: the app writes it to `.pair/crew-contract.md` at every open, and satellites of the same project re-read it at each turn. Nobody edits it (its source is the `/pair-crew` skill).
+This list is a summary. The contract itself is three files: the app writes `.pair/crew-contract.md` (rules for everyone), `.pair/crew-contract-lead.md` (the lead's mandate and duties) and `.pair/crew-contract-satellite.md` (the satellites' rules) at every open. Each member re-reads the common file and the one of its role at each turn. Nobody edits them (their source is the `/pair-crew` skill).
 
 Three tools a crew uses:
 - Commit with `python3 .pair/scripts/crew-commit.py -m "msg" path...`: it commits only the paths you list, even when other sessions have staged files. Run it with `--dry-run` first. The message must name the ticket (refused otherwise; `--no-ticket` only when the project's rules forbid naming the tracker in commits). It runs the project's `pre-commit` and `commit-msg` hooks: a hook that refuses is fixed, never bypassed.
@@ -808,7 +817,7 @@ the running app and cannot be cabled from the CLI.
 
 ### `crew` : record a crew (lead, members, tickets)
 
-The rules of a crew are in `.pair/crew-contract.md` and summarized in "Crew mode" above. This command only keeps the record.
+The rules of a crew are in `.pair/crew-contract.md` (common), `.pair/crew-contract-lead.md` and `.pair/crew-contract-satellite.md`, and summarized in "Crew mode" above. This command only keeps the record.
 
 ```bash
 pair crew new [--message "..."]   # Ask the app to open the session that will lead a crew (Claude on the lead model, then `/pair-crew start`); the way for a loaded session to hand over: `--message "Resume: read <file>"`

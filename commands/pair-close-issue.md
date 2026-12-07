@@ -1,19 +1,28 @@
 ---
 pair-skill: true
-pair-version: 0.56.0
-pair-template: 0.56.0 prod
+pair-version: 0.56.0-latest
+pair-template: 0.56.0-latest prod
 ---
+---
+name: pair-close-issue
+description: Close a PaiR issue with a commit summary. Guards parents with open children, runs the close script, drafts and posts the Redmine note or GitHub comment when the issue is linked, and ends with one recap block.
+---
+
 # Close PaiR Issue with Commit Summary
 
 Close a PaiR issue with a commit summary and optional Redmine/GitHub update.
 
-**Output language**: talk to the user in French. The `AskUserQuestion` texts below are user-facing and stay in French, verbatim.
+**Output language**: talk to the user in French. The question texts below are user-facing and stay in French, verbatim.
+
+**Questions**: each "ask" block below is `pair ask "<Question>" --option "<A>" --option "<B>" --context "<what each option does>"` (the Header line is only a label, the option descriptions go in `--context`). After sending, stop and wait for the answer (a custom answer is always possible). In a crew, a satellite skips the confirmation and puts the question to its lead.
 
 > `pair` CLI syntax: see `.pair/AGENTS.md` **at the root of the current project** (relative path, varies per project).
 
 ## Input
 
 $ARGUMENTS - Issue ID (e.g., pair-ab12)
+
+> **Invocation**: `/pair-close-issue` (Claude Code, Vibe: at the start of the input) or `$pair-close-issue` (Codex). A `/pair-xxx` written below means the same skill in your agent's syntax. **Arguments**: the text after the skill name (`$ARGUMENTS`: Claude Code and Vibe substitute it, Codex: read it from the message).
 
 ## Tasks
 
@@ -28,7 +37,7 @@ $ARGUMENTS - Issue ID (e.g., pair-ab12)
    Before running the close script, fetch the issue: `pair show <id> --json`. Inspect `children`:
    - Run `pair children <id>` to list them (if `pair show` doesn't already include them).
    - Filter children whose status is **not `closed`** (any of `open`, `in_progress`, `paused`, `blocked`, `deferred` qualifies).
-   - **If at least one unfinished child exists**, do NOT proceed to step 2. Display the inventory and ask via AskUserQuestion:
+   - **If at least one unfinished child exists**, do NOT proceed to step 2. Display the inventory and ask:
      - Header: "Parent"
      - Question: "Le ticket <id> a N enfant(s) non terminé(s). Que faire ?"
      - Options:
@@ -52,9 +61,9 @@ $ARGUMENTS - Issue ID (e.g., pair-ab12)
    - Collecting recent commits (uses issue checkpoint SHA if available, otherwise last 10 commits)
    - `pair comments add` to add commit summary
    - `pair close` to close the PaiR issue
-   - Detects Redmine link via `external_ref` and emits `REDMINE_JSON:` for Claude to draft a summary + resolve the version (it no longer closes Redmine itself, so the note can carry an explanatory summary)
+   - Detects Redmine link via `external_ref` and emits `REDMINE_JSON:` for the agent to draft a summary + resolve the version (it no longer closes Redmine itself, so the note can carry an explanatory summary)
    - Detects GitHub link via `external_ref` (`github-<N>`)
-   - Emits `GITHUB_JSON:` with `needs_comment: true` for Claude to handle comment drafting
+   - Emits `GITHUB_JSON:` with `needs_comment: true` for the agent to handle comment drafting
 
 3. **If the output contains `REDMINE_JSON:`** (always emitted when a Redmine link exists)
 
@@ -62,7 +71,7 @@ $ARGUMENTS - Issue ID (e.g., pair-ab12)
 
    **3a. Resolve the target version**
    - If `needs_interaction` is `false`: use `resolved_version` directly. **Do NOT ask the user** (this is the `skip_version_question=true` auto path).
-   - If `needs_interaction` is `true`: build **one** AskUserQuestion:
+   - If `needs_interaction` is `true`: ask **one** question:
      - Header: "Version"
      - Question: "Quelle version cible pour Redmine #<redmine_id> ?"
      - Options (up to 4, prioritized in this order, max 4 total):
@@ -102,7 +111,7 @@ $ARGUMENTS - Issue ID (e.g., pair-ab12)
    - Include what was implemented and any relevant usage instructions
    - The comment should be helpful to the issue author, not just a generic "resolved" message
 
-   **Show the draft to the user** for validation via AskUserQuestion:
+   **Show the draft to the user** for validation:
    - Header: "GitHub"
    - Question: "Envoyer ce commentaire sur GitHub #<number> ?"
    - Options:
@@ -167,7 +176,7 @@ $ARGUMENTS - Issue ID (e.g., pair-ab12)
 ```
 
 Possible flows (depending on config and detected links):
-- **Auto** (`skip_version_question=true`): no question to the user; Claude drafts the explanatory summary and makes the 2nd call with `resolved_version`.
-- **Interactive version**: Claude asks 1 question about the target version, drafts the summary, then 2nd script call.
-- **With GitHub**: Claude reads the GitHub issue, drafts a comment, asks for validation (Envoyer tel quel / Modifier / Ignorer), then proposes closing the issue.
+- **Auto** (`skip_version_question=true`): no question to the user; the agent drafts the explanatory summary and makes the 2nd call with `resolved_version`.
+- **Interactive version**: the agent asks 1 question about the target version, drafts the summary, then 2nd script call.
+- **With GitHub**: the agent reads the GitHub issue, drafts a comment, asks for validation (Envoyer tel quel / Modifier / Ignorer), then proposes closing the issue.
 - **Dual Redmine + GitHub**: both JSON can appear at the same time. Handle sequentially (Redmine first, GitHub after).

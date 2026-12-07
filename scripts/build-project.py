@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pair-template: 0.56.0 prod
+# pair-template: 0.56.0-latest prod
 """
 Build project - universal build script for Claude Code sessions.
 

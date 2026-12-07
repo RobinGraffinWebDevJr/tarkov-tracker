@@ -1,8 +1,13 @@
 ---
 pair-skill: true
-pair-version: 0.56.0
-pair-template: 0.56.0 prod
+pair-version: 0.56.0-latest
+pair-template: 0.56.0-latest prod
 ---
+---
+name: pair-run-issue
+description: Start working on a PaiR issue. Fetches it, sets it in progress, reads the codebase maps, triages bugs, plans, executes, then closes it through the commit and close skills.
+---
+
 # Run PaiR Issue
 
 Launch and work on an issue from the PaiR issue tracker.
@@ -14,6 +19,8 @@ Launch and work on an issue from the PaiR issue tracker.
 ## Input
 
 $ARGUMENTS - The issue ID to work on (e.g., `pair-1a2b`) - OPTIONAL
+
+> **Invocation**: `/pair-run-issue` (Claude Code, Vibe: at the start of the input) or `$pair-run-issue` (Codex). A `/pair-xxx` written below means the same skill in your agent's syntax. **Arguments**: the text after the skill name (`$ARGUMENTS`: Claude Code and Vibe substitute it, Codex: read it from the message).
 
 ## Tasks
 
@@ -51,11 +58,12 @@ $ARGUMENTS - The issue ID to work on (e.g., `pair-1a2b`) - OPTIONAL
      - **Already fixed / intended** → propose the closing comment (plus the Redmine note if `external-ref`), no code change.
      - **Real bug** → continue; the plan starts with a failing repro test.
 
-7. **Enter Plan Mode: exploration discipline**
-   - **Grep before Read**: locate symbols via `Grep -n`, never scan with a full Read.
-   - **Bounded Read**: `offset` + `limit` for files > 200 lines.
-   - **No Explore agent** for < 15 already-identified files (useless and costly).
-   - Attach the plan to the issue as a comment (not in `.claude/plans/`).
+7. **Plan before editing: exploration discipline**
+   - Plan mode where the agent has one (Claude Code); otherwise write the plan and make no edit until it is approved.
+   - **Search before reading**: locate symbols with `grep -n`, never scan with a full file read.
+   - **Bounded read**: a line range for files > 200 lines.
+   - **No exploration subagent** for < 15 already-identified files (useless and costly).
+   - Attach the plan to the issue as a comment (not in an agent plan folder such as `.claude/plans/`).
    - Wait for user approval before implementing.
 
 8. **Execute** (after plan approval)

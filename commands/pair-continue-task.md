@@ -1,13 +1,22 @@
 ---
 pair-skill: true
-pair-version: 0.56.0
-pair-template: 0.56.0 prod
+pair-version: 0.56.0-latest
+pair-template: 0.56.0-latest prod
 ---
+---
+name: pair-continue-task
+description: Write a resume file so work can continue in a fresh session. Captures the active PaiR issue, crew role, changed files, errors, todo and next step, saves it under .temp, and leaves a trace in the PaiR journal.
+---
+
 # Pair Continue Task
 
 Generate a continuation prompt to resume work in a fresh session and save it to a file.
 
-> **This skill can be triggered manually or automatically by a `PreCompact` hook when context is getting full.**
+> **Invocation**: `/pair-continue-task` (Claude Code, Vibe: at the start of the input) or `$pair-continue-task` (Codex). A `/pair-xxx` written below means the same skill in your agent's syntax.
+
+> **Shell only**: every step below is a plain command or a file write, so any family can follow it (or do it by hand when the skill is not installed: write the file under `.temp/`, then announce `ready: <file>`). Only the `PreCompact` trigger and `/clear` are Claude-specific.
+
+> **This skill can be triggered manually or, in Claude Code only, automatically by a `PreCompact` hook when context is getting full.**
 > When triggered by the hook, act immediately without asking: context preservation is urgent.
 
 ## Tasks
@@ -35,6 +44,10 @@ Generate a continuation prompt to resume work in a fresh session and save it to 
    Create the following markdown content:
 
 ```markdown
+[Only if a crew is running: this line is the FIRST of the file, before the title, and is written verbatim (a resumed session is amnesic, the file is the only thing it reads first):
+ **A LIRE AVANT TOUTE REPONSE : relis `.pair/crew-contract.md` (commun) puis `.pair/crew-contract-<lead|satellite>.md` (ton role, celui de la ligne ROLE ci-dessous). Une question va par `pair ask` (lead) ou `pair journal "..." --push attente --to "<lead>"` (satellite), jamais en texte libre.**
+ Replace `<lead|satellite>` by the actual role. No crew: remove this line.]
+
 ## Continue: [Task Name] {Issue ID if applicable}
 
 ### Crew role
@@ -44,7 +57,7 @@ Generate a continuation prompt to resume work in a fresh session and save it to 
  **Trois réflexes du lead**
  1. Toute question à l'utilisateur par `pair ask`, jamais en texte libre.
  2. Au démarrage, lire l'état de chaque satellite (`tmux capture-pane`) avant d'attendre un message.
- 3. Lire son % de contexte à chaque transition, relais à 23 %.
+ 3. Lire son % de contexte à chaque transition, relais à 60 %.
  Not for a SATELLITE.
  If LEAD, the Done and Todo sections below are replaced by three sections (a change of titles, nothing heavier): `### État constaté` (facts checked and seen: `pair crew show`, journal, each satellite's screen), `### Décisions de l'utilisateur` (his answers, with the `pair ask` number), `### Actions qui attendent une validation` (closing a ticket, ending the crew, any irreversible gesture: written as a question to put to the user, NEVER as a checkbox or a plain todo).
  No crew: remove this section.]
@@ -75,16 +88,16 @@ Generate a continuation prompt to resume work in a fresh session and save it to 
 ### Resume Instructions
 To resume, run in a new session:
 1. `cat .temp/continue-task-<id>.md` (or paste this prompt)
-2. If a Crew role is set:
-   - LEAD: load `/pair-crew`, read `.pair/crew-contract.md` (rule 1 and "the lead never codes"), re-read the real state (`pair crew show`, `pair cable list`, `pair journal --tag crew`, each satellite's screen) and make no irreversible gesture before cross-checking it. Anything under "Actions qui attendent une validation" goes to the user through `pair ask`, it is never run from the file.
-   - SATELLITE: re-read the contract received from the lead and the lead's name.
+2. If a Crew role is set, FIRST of all and BEFORE any reply (question, summary, tool call): re-read BOTH contracts, `.pair/crew-contract.md` (common) and `.pair/crew-contract-lead.md` or `.pair/crew-contract-satellite.md` (your role). A question to the user is always a `pair ask` (lead) or a `--push attente` to the lead (satellite), never free text. Then:
+   - LEAD: load `/pair-crew`, re-read `.pair/crew-contract.md` (common) and `.pair/crew-contract-lead.md` (rule 1 and "the lead never codes"), re-read the real state (`pair crew show`, `pair cable list`, `pair journal --tag crew`, each satellite's screen) and make no irreversible gesture before cross-checking it. Anything under "Actions qui attendent une validation" goes to the user through `pair ask`, it is never run from the file.
+   - SATELLITE: re-read `.pair/crew-contract.md` (common) and `.pair/crew-contract-satellite.md`, then the lead's name.
 3. `/pair-run-issue <id>` if working on an issue
 4. A satellite asks its lead, never the user (the lead's `pair ask` rule is in the "Trois réflexes" block).
 ```
 
 5. **Save to file (MANDATORY)**
    - First, create the `.temp` directory if needed: `mkdir -p .temp`
-   - Then use the **Write tool** to save the generated markdown content:
+   - Then write the generated markdown content to the file (your file-writing tool, or a shell heredoc):
      - **If issue selected**: Write to `.temp/continue-task-<issue-id>.md` (e.g., `.temp/continue-task-pair-1a2b.md`)
      - **If no issue**: Write to `.temp/continue-task.md`
    - **This step is required** - always save the file before displaying output
@@ -100,4 +113,4 @@ To resume, run in a new session:
 7. **Inform the user**
    - Display the generated prompt for immediate copy
    - Tell user the filename where it has been saved as backup
-   - Remind: "Run `/clear` then paste or `cat` the file to resume in a fresh context"
+   - Remind: "Open a fresh session (Claude Code: `/clear`) then paste or `cat` the file to resume in a fresh context"
