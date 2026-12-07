@@ -318,3 +318,5 @@
 {"id":318,"ts":"2026-12-07 20:35:28","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":40.185662,\"epoch\":1796669590730,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":0.720757}","tags":"cost","session":"pty-cebc68cf","branch":"feat/pages"}
 {"id":319,"ts":"2026-12-07 20:36:08","action":"issue_created","ref":"pair-xu71","summary":"EPIC : exploiter plus de données des logs du jeu","session":"pty-cebc68cf","branch":"feat/pages"}
 {"id":320,"ts":"2026-12-07 20:36:08","action":"crew_ticket","ref":"pair-xu71","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/pages"}
+{"id":321,"ts":"2026-12-07 20:36:20","action":"issue_created","ref":"pair-xu71.1","summary":"Profil automatique depuis les logs : niveau, faction, édition, cartes, scav","session":"pty-cebc68cf","branch":"feat/pages"}
+{"id":322,"ts":"2026-12-07 20:36:20","action":"crew_ticket","ref":"pair-xu71.1","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/pages"}
