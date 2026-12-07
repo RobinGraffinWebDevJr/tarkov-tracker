@@ -308,6 +308,12 @@ function fields(msg: string): { level: string; component: string; text: string }
     : { level: '', component: '', text: msg }
 }
 
+/**
+ * Erreurs que le jeu écrit à chaque raid sans conséquence pour le joueur (réglages des bots côté
+ * serveur, etc.) : elles noieraient les vrais problèmes dans l'onglet Problèmes.
+ */
+export const GAME_ERROR_NOISE: RegExp[] = [/Wrong settings on backend/i, /VisibleAngle/i]
+
 /** Retire d'un message d'erreur ce qui peut identifier le joueur (ids, IP, chemins) */
 export function scrubText(s: string): string {
   return s
@@ -359,7 +365,12 @@ export function parseEvents(e: LogEntry): LogEvent[] {
     if (matched) return [{ kind: 'matching', seconds: Number(matched[1]), time }]
     const loaded = /^LocationLoaded:\s*([\d.]+)/.exec(text)
     if (loaded) return [{ kind: 'location-loaded', seconds: Number(loaded[1]), time }]
-    if (text.startsWith('[Transit]') && text.includes('Locations:')) {
+    // « Count:0 » est écrit à chaque lancement de raid, sans transit réel (issue #8)
+    if (
+      text.startsWith('[Transit]') &&
+      text.includes('Locations:') &&
+      !/\bCount:\s*0\b/.test(text)
+    ) {
       const from = /Locations:\s*([^\s,]+)\s*->/.exec(text)
       return [{ kind: 'transit', from: from ? mapOf(from[1]) : null, time }]
     }
@@ -395,7 +406,12 @@ export function parseEvents(e: LogEntry): LogEvent[] {
     if (to) return [{ kind: 'net-timeout', ms: Number(to[1]), time }]
     return []
   }
-  if ((c === 'errors' || c === 'player') && level.toLowerCase() === 'error' && text)
+  if (
+    (c === 'errors' || c === 'player') &&
+    level.toLowerCase() === 'error' &&
+    text &&
+    !GAME_ERROR_NOISE.some((re) => re.test(text))
+  )
     return [{ kind: 'game-error', component: c, text: scrubText(text), time }]
   return []
 }
@@ -454,4 +470,47 @@ export function latestLogFolder(names: string[]): string | null {
       .sort((a, b) => logFolderKey(a)!.localeCompare(logFolderKey(b)!))
       .pop() ?? null
   )
+}
+
+/**
+ * Ouverture automatique de la carte au lancement d'un raid. Un raid avec matching écrit
+ * « NetworkGameCreate » (raid-map, avec le mode en ligne) ; un raid scav sans matching n'écrit
+ * que « scene preset path » (issue #8). La carte s'ouvre au premier des deux, une seule fois par
+ * lancement ; un raid hors ligne (entraînement) ne l'ouvre pas.
+ */
+export interface RaidOpenState {
+  /** Carte déjà ouverte pour ce lancement */
+  opened: string | null
+  /** Ce lancement est hors ligne d'après NetworkGameCreate */
+  offline: boolean
+  /** Le raid a commencé depuis l'ouverture : la prochaine recherche est un nouveau lancement */
+  started: boolean
+}
+
+export const emptyRaidOpen = (): RaidOpenState => ({ opened: null, offline: false, started: false })
+
+export function raidOpen(
+  s: RaidOpenState,
+  e: LogEvent
+): { state: RaidOpenState; open: string | null } {
+  switch (e.kind) {
+    case 'raid-map':
+      if (!e.online) return { state: { ...s, offline: true }, open: null }
+      return s.opened === e.map
+        ? { state: s, open: null }
+        : { state: { ...s, opened: e.map }, open: e.map }
+    case 'scene':
+      return s.offline || s.opened === e.map
+        ? { state: s, open: null }
+        : { state: { ...s, opened: e.map }, open: e.map }
+    case 'raid-start':
+      return { state: { ...s, started: true }, open: null }
+    case 'matching':
+      return { state: s.started ? emptyRaidOpen() : s, open: null }
+    case 'raid-end':
+    case 'transit':
+      return { state: emptyRaidOpen(), open: null }
+    default:
+      return { state: s, open: null }
+  }
 }

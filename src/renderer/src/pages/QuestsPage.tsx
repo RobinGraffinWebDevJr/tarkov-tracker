@@ -135,7 +135,9 @@ export default function QuestsPage({
     if (kappaOnly && !q.kappa) return false
     if (mapFilter !== 'all' && q.map !== mapFilter && !questMaps(q).includes(mapFilter))
       return false
-    if (needle && !fold(q.name).includes(needle)) return false
+    // Le nom anglais reste cherchable (wiki, vidéos) quand le nom affiché vient de notre traduction
+    if (needle && !fold(q.name).includes(needle) && !fold(q.nameEn ?? '').includes(needle))
+      return false
     // Quêtes de l'autre faction : jamais faisables, inutile de les montrer
     if (q.faction !== 'Any' && q.faction !== progress.faction) return false
     return true
@@ -323,7 +325,7 @@ function QuestRow({
     <div className={`quest ${status} ${open ? 'open' : ''}`}>
       <div className="quest-head" onClick={onToggle}>
         <span className="grow">
-          <strong>{q.name}</strong>
+          <strong title={q.nameEn ? `En anglais : ${q.nameEn}` : undefined}>{q.name}</strong>
           {q.kappa && <span className="badge currency">Kappa</span>}
           {q.faction !== 'Any' && <span className="badge trader">{q.faction}</span>}
         </span>

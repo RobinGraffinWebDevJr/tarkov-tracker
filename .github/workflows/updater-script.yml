@@ -1,0 +1,36 @@
+# Teste le script qui remplace l'exe lors d'une mise à jour (issue #5) sur un vrai Windows :
+# exe verrouillé puis libéré, appli qui ne se ferme pas, retour arrière.
+name: Script de mise à jour
+
+on:
+  push:
+    paths:
+      - src/shared/updatescript.ts
+      - tools/test-update-script.ps1
+      - tools/write-update-script.ts
+      - .github/workflows/updater-script.yml
+  pull_request:
+    paths:
+      - src/shared/updatescript.ts
+      - tools/test-update-script.ps1
+      - tools/write-update-script.ts
+      - .github/workflows/updater-script.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Écriture du script
+        shell: pwsh
+        run: node --experimental-strip-types tools/write-update-script.ts "$env:RUNNER_TEMP\update.ps1"
+      - name: Scénarios (Windows PowerShell 5.1)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/test-update-script.ps1 -Script "$env:RUNNER_TEMP\update.ps1"

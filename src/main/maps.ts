@@ -2,7 +2,8 @@ import { app } from 'electron'
 import { join } from 'path'
 import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
-import { gameToTile, tileToGame, type TileTransform } from '../shared/mapview.ts'
+import { gameToTile, isOnMap, tileToGame, type TileTransform } from '../shared/mapview.ts'
+import { NO_ITEMS, toFrench } from '../shared/questfr.ts'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -243,7 +244,7 @@ interface RawMap {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `maps-cache-v3-${mode}.json`)
+  join(app.getPath('userData'), `maps-cache-v5-${mode}.json`)
 const svgDir = (): string => join(app.getPath('userData'), 'maps')
 
 async function getJson<T>(path: string): Promise<T> {
@@ -294,38 +295,49 @@ export async function getMaps(mode: GameMode, forceRefresh = false): Promise<Map
       getJson<{ data: { maps: Record<string, RawMap> } }>(`${mode}/maps`),
       getJson<{ data: Translations }>(`${mode}/maps_${LANG}`)
     ])
-    const t = tr.data
+    // Ce que maps_fr laisse en anglais (lieux récents, transits) est traduit en plus
+    const t: Translations = Object.fromEntries(
+      Object.entries(tr.data).map(([k, v]) => [k, toFrench(v, NO_ITEMS)])
+    )
     const names = new Map(
       Object.values(raw.data.maps).map((m) => [m.id, t[m.name] ?? m.normalizedName])
     )
     const maps: MapInfo[] = Object.values(raw.data.maps)
       .filter((m) => !HIDDEN.has(m.normalizedName) && m.extracts.length + m.transits.length > 0)
-      .map((m) => ({
-        id: m.id,
-        normalizedName: m.normalizedName,
-        name: names.get(m.id) ?? m.normalizedName,
-        raidDuration: m.raidDuration,
-        players: m.players,
-        wiki: m.wiki ?? null,
-        extracts: m.extracts
-          // tarkov.dev donne le même id aux versions PMC et Scav d'un extract (Usine, Bois) :
-          // on rend l'id unique, sinon React confond les deux dans la liste
-          .map((e, i) => ({
-            id: `${e.id}:${i}`,
-            name: t[e.name] ?? e.name,
-            faction: toFaction(e.faction),
-            ...xz(e.position)
-          }))
-          .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
-        transits: m.transits.map((tt) => ({
-          id: tt.id,
-          name: t[tt.description] ?? tt.description,
-          target: tt.map ? (names.get(tt.map) ?? null) : null,
-          ...xz(tt.position)
-        })),
-        bosses: toBosses(m.bosses, t),
-        view: publicView(viewFor(m.normalizedName))
-      }))
+      .map((m) => {
+        const view = publicView(viewFor(m.normalizedName))
+        // Extracts et transits d'une autre map, placés loin hors de la carte : ignorés
+        const onMap = (p: Pos): boolean => isOnMap(view, p.x, p.z)
+        return {
+          id: m.id,
+          normalizedName: m.normalizedName,
+          name: names.get(m.id) ?? m.normalizedName,
+          raidDuration: m.raidDuration,
+          players: m.players,
+          wiki: m.wiki ?? null,
+          extracts: m.extracts
+            .filter((e) => onMap(e.position))
+            // tarkov.dev donne le même id aux versions PMC et Scav d'un extract (Usine, Bois) :
+            // on rend l'id unique, sinon React confond les deux dans la liste
+            .map((e, i) => ({
+              id: `${e.id}:${i}`,
+              name: t[e.name] ?? e.name,
+              faction: toFaction(e.faction),
+              ...xz(e.position)
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+          transits: m.transits
+            .filter((tt) => onMap(tt.position))
+            .map((tt) => ({
+              id: tt.id,
+              name: t[tt.description] ?? tt.description,
+              target: tt.map ? (names.get(tt.map) ?? null) : null,
+              ...xz(tt.position)
+            })),
+          bosses: toBosses(m.bosses, t),
+          view
+        }
+      })
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 
     const data: MapsData = { mode, maps, fetchedAt: Date.now(), fromCache: false }

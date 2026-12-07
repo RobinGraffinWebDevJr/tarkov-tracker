@@ -10,6 +10,7 @@ import type {
   Trader
 } from '../shared/types'
 import { keyNeeds, objectiveNeeds, type NeedsInput } from '../shared/questneeds'
+import { frItemContext, toFrench, type FrContext } from '../shared/questfr'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -58,7 +59,7 @@ interface RawTrader {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `quests-cache-v3-${mode}.json`)
+  join(app.getPath('userData'), `quests-cache-v4-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -71,12 +72,14 @@ const toFaction = (f: string): QuestFaction => (f === 'BEAR' || f === 'USEC' ? f
 function toObjective(
   o: RawObjective,
   tr: Translations,
-  nameOf: (id: string) => string
+  nameOf: (id: string) => string,
+  fr: FrContext
 ): QuestObjective {
   const needs = objectiveNeeds(o, nameOf)
   return {
     id: o.id,
-    text: tr[o.description] ?? o.description,
+    // tarkov.dev laisse encore une partie des objectifs en anglais : on traduit ce qui reste
+    text: toFrench(tr[o.description] ?? o.description, fr),
     type: o.type,
     optional: !!o.optional,
     ...(needs.length ? { needs } : {}),
@@ -117,20 +120,30 @@ export async function getQuests(mode: GameMode, forceRefresh = false): Promise<Q
     return { ...cached, fromCache: true }
   }
   try {
-    const [tasks, tasksTr, traders, tradersTr, itemsTr] = await Promise.all([
+    const [tasks, tasksTr, traders, tradersTr, itemsTr, itemsEn] = await Promise.all([
       getJson<{ data: { tasks: Record<string, RawTask> } }>(`${mode}/tasks`),
       getJson<{ data: Translations }>(`${mode}/tasks_${LANG}`),
       getJson<{ data: Record<string, RawTrader> }>(`${mode}/traders`),
       getJson<{ data: Translations }>(`${mode}/traders_${LANG}`),
-      getJson<{ data: Translations }>(`${mode}/items_${LANG}`)
+      getJson<{ data: Translations }>(`${mode}/items_${LANG}`),
+      getJson<{ data: Translations }>(`${mode}/items_en`)
     ])
+    // Nom anglais d'un objet → nom français, pour les objectifs restés en anglais
+    const fr = frItemContext(
+      Object.entries(itemsEn.data)
+        .filter(([k]) => k.endsWith(' Name'))
+        .map(([k, en]): [string, string | undefined] => [en, itemsTr.data[k]])
+    )
     const nameOf = (id: string): string => itemsTr.data[`${id} Name`] ?? ''
     const tr = tasksTr.data
     const quests: Quest[] = Object.values(tasks.data.tasks).map((t) => {
       const needs = (t.neededKeys ?? []).flatMap((k) => keyNeeds([k.keys], nameOf))
+      const raw = tr[t.name] ?? t.name
+      const name = toFrench(raw, fr)
       return {
         id: t.id,
-        name: tr[t.name] ?? t.name,
+        name,
+        ...(name !== raw ? { nameEn: raw } : {}),
         traderId: t.trader,
         minLevel: t.minPlayerLevel,
         faction: toFaction(t.factionName),
@@ -140,7 +153,7 @@ export async function getQuests(mode: GameMode, forceRefresh = false): Promise<Q
         map: t.map ?? null,
         requires: t.taskRequirements.map((r) => ({ id: r.task, status: r.status })),
         ...(needs.length ? { needs } : {}),
-        objectives: t.objectives.map((o) => toObjective(o, tr, nameOf))
+        objectives: t.objectives.map((o) => toObjective(o, tr, nameOf, fr))
       }
     })
     // Ordre du jeu (celui du fichier), seulement les marchands qui donnent des quêtes

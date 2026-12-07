@@ -85,7 +85,10 @@ export default function PlannerPage({
   )
   const pickByName = (value: string): void => {
     setSearch(value)
-    const q = addable.find((x) => fold(x.name) === fold(value))
+    // Le nom anglais d'une quête traduite par l'appli est accepté aussi (wiki, vidéos)
+    const q = addable.find(
+      (x) => fold(x.name) === fold(value) || fold(x.nameEn ?? '') === fold(value)
+    )
     if (q) {
       savePlanned([...planned, q.id])
       setSearch('')
