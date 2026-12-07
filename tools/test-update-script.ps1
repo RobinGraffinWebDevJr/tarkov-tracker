@@ -62,10 +62,10 @@ $c = New-Case 'timeout'
 $lock = Lock $c.Target 25
 $code = Run $c @('-WaitSeconds', '3')
 Check ($code -eq 1) "cas 2 : code de sortie 1 (reçu $code)"
+if (-not $lock.HasExited) { $lock.Kill(); $lock.WaitForExit() }
 Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $oldHash) 'cas 2 : exe inchangé'
 Check (-not (Test-Path -LiteralPath $c.Staged)) 'cas 2 : .new supprimé'
 Check ((Test-Path -LiteralPath $c.Log) -and ((Get-Content -LiteralPath $c.Log -Raw) -match 'pas fermée')) 'cas 2 : message d''échec écrit'
-if (-not $lock.HasExited) { $lock.Kill() }
 
 # 3. Le nouvel exe ne peut pas être mis en place : retour arrière
 $c = New-Case 'rollback'
