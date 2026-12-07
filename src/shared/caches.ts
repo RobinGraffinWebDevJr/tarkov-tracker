@@ -5,7 +5,7 @@
 const OBSOLETE = [
   /^prices-cache-(v[0-2]-)?(regular|pve)\.json$/,
   /^quests-cache-(v[0-3]-)?(regular|pve)\.json$/,
-  /^maps-cache-(v[0-3]-)?(regular|pve)\.json$/
+  /^maps-cache-(v[0-4]-)?(regular|pve)\.json$/
 ]
 
 export function obsoleteCaches(names: string[]): string[] {
