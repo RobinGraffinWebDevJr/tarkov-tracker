@@ -1,0 +1,73 @@
+# Teste le script de mise à jour (src/shared/updatescript.ts) sur Windows PowerShell 5.1 :
+# exe verrouillé puis libéré, appli qui ne se ferme pas, échec avec retour arrière.
+# Les chemins contiennent espaces, accents et crochets, comme chez un vrai joueur.
+param([Parameter(Mandatory = $true)][string]$Script)
+$ErrorActionPreference = 'Stop'
+$failures = 0
+
+function Check([bool]$Ok, [string]$What) {
+  if ($Ok) { Write-Host "OK   $What" } else { Write-Host "FAIL $What"; $script:failures++ }
+}
+
+function New-Case([string]$Name) {
+  $dir = Join-Path $env:RUNNER_TEMP "maj $Name é [x]"
+  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+  $target = Join-Path $dir 'tarkov-tracker-windows-x64.exe'
+  Copy-Item -LiteralPath "$env:WINDIR\System32\hostname.exe" -Destination $target
+  Copy-Item -LiteralPath "$env:WINDIR\System32\whoami.exe" -Destination "$target.new"
+  $copy = Join-Path $dir 'update.ps1'
+  Copy-Item -LiteralPath $Script -Destination $copy
+  return @{ Dir = $dir; Target = $target; Staged = "$target.new"; Log = (Join-Path $dir 'update-error.txt'); Script = $copy }
+}
+
+function Lock([string]$Path, [int]$Seconds) {
+  $env:LOCK_PATH = $Path
+  $env:LOCK_SECONDS = "$Seconds"
+  $p = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command',
+    '$f = [IO.File]::Open($env:LOCK_PATH, "Open", "ReadWrite", "None"); Start-Sleep -Seconds ([int]$env:LOCK_SECONDS); $f.Close()'
+  Start-Sleep -Seconds 2
+  return $p
+}
+
+function Run($c, [string[]]$Extra) {
+  & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $c.Script -Target $c.Target -Staged $c.Staged -Log $c.Log -NoRelaunch @Extra
+  return $LASTEXITCODE
+}
+
+$newHash = (Get-FileHash "$env:WINDIR\System32\whoami.exe").Hash
+$oldHash = (Get-FileHash "$env:WINDIR\System32\hostname.exe").Hash
+
+# 1. L'exe est verrouillé 5 s (l'appli se ferme), puis remplacé
+$c = New-Case 'ok'
+$lock = Lock $c.Target 5
+Check (-not (Test-Path -LiteralPath "$($c.Target).old")) 'cas 1 : rien de déplacé avant le lancement'
+$code = Run $c @('-WaitSeconds', '30')
+$lock.WaitForExit()
+Check ($code -eq 0) "cas 1 : code de sortie 0 (reçu $code)"
+Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $newHash) 'cas 1 : le nouvel exe est en place'
+Check (-not (Test-Path -LiteralPath $c.Staged)) 'cas 1 : plus de .new'
+Check ((Get-FileHash -LiteralPath "$($c.Target).old").Hash -eq $oldHash) 'cas 1 : ancien exe en .old (effacé par l’appli relancée)'
+Check (-not (Test-Path -LiteralPath $c.Log)) 'cas 1 : aucun message d’échec'
+Check (-not (Test-Path -LiteralPath $c.Script)) 'cas 1 : le script s’est supprimé'
+
+# 2. L'appli ne se ferme pas : abandon sans toucher à l'exe
+$c = New-Case 'timeout'
+$lock = Lock $c.Target 25
+$code = Run $c @('-WaitSeconds', '3')
+Check ($code -eq 1) "cas 2 : code de sortie 1 (reçu $code)"
+Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $oldHash) 'cas 2 : exe inchangé'
+Check (-not (Test-Path -LiteralPath $c.Staged)) 'cas 2 : .new supprimé'
+Check ((Test-Path -LiteralPath $c.Log) -and ((Get-Content -LiteralPath $c.Log -Raw) -match 'pas fermée')) 'cas 2 : message d’échec écrit'
+$lock.Kill()
+
+# 3. Le nouvel exe ne peut pas être mis en place : retour arrière
+$c = New-Case 'rollback'
+Remove-Item -LiteralPath $c.Staged
+$code = Run $c @('-Retries', '2')
+Check ($code -eq 1) "cas 3 : code de sortie 1 (reçu $code)"
+Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $oldHash) 'cas 3 : ancien exe remis en place'
+Check (-not (Test-Path -LiteralPath "$($c.Target).old")) 'cas 3 : plus de .old'
+Check ((Get-Content -LiteralPath $c.Log -Raw -Encoding UTF8) -match 'ancienne version remise') 'cas 3 : message d’échec en français lisible'
+
+if ($failures -gt 0) { Write-Host "$failures échec(s)"; exit 1 }
+Write-Host 'Tous les cas passent'
