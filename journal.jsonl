@@ -373,3 +373,5 @@
 {"id":373,"ts":"2026-12-07 22:02:47","action":"crew_ticket","ref":"pair-bj0s","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/traductions"}
 {"id":374,"ts":"2026-12-07 22:02:47","action":"issue_created","ref":"pair-zyqj","summary":"Maps : extracts de Point zéro incorrects ou absents de la carte","session":"pty-cebc68cf","branch":"feat/traductions"}
 {"id":375,"ts":"2026-12-07 22:02:48","action":"crew_ticket","ref":"pair-zyqj","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/traductions"}
+{"id":376,"ts":"2026-12-07 22:02:48","action":"issue_created","ref":"pair-u8v8","summary":"Créer une icône pour le tracker (exe, barre des tâches, fenêtre)","session":"pty-cebc68cf","branch":"feat/traductions"}
+{"id":377,"ts":"2026-12-07 22:02:48","action":"crew_ticket","ref":"pair-u8v8","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/traductions"}
