@@ -432,3 +432,4 @@
 {"id":432,"ts":"2026-12-07 22:57:11","action":"comment_added","ref":"pair-bj0s","summary":"Livré dans main (PR #12) et publié en v0.1.6.","session":"pty-cebc68cf","branch":"fix/raid-scav-carte"}
 {"id":433,"ts":"2026-12-07 22:57:11","action":"crew_ticket","ref":"pair-bj0s","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/raid-scav-carte"}
 {"id":434,"ts":"2026-12-07 22:57:12","action":"status_changed","ref":"pair-bj0s","summary":"in_progress → closed","session":"pty-cebc68cf","branch":"fix/raid-scav-carte"}
+{"id":435,"ts":"2026-12-07 22:57:12","action":"comment_added","ref":"pair-u31g","summary":"Livré dans main (PR #12) et publié en v0.1.6.","session":"pty-cebc68cf","branch":"fix/raid-scav-carte"}
