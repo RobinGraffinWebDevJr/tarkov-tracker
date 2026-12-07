@@ -23,6 +23,10 @@ import { initQuestMedia } from './questmedia'
 import { initGameLog } from './gamelog'
 import { initPriceAlerts } from './pricealerts'
 import { DEFAULT_KEEP_FILTERS, type KeepFilters } from '../shared/keep'
+import { getMarket } from './market'
+import { getTasks } from './tasks'
+import { initRecognition } from './recognition'
+import { initOcr } from './ocr'
 import type { GameMode } from '../shared/types'
 
 /** Le mode sert dans des noms de fichiers et des URL : seules deux valeurs sont acceptées. */
@@ -84,6 +88,12 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  ipcMain.handle('market:get', (_e, mode: GameMode, force?: boolean) =>
+    getMarket(asMode(mode), !!force)
+  )
+  ipcMain.handle('tasks:get', (_e, mode: GameMode, force?: boolean) =>
+    getTasks(asMode(mode), !!force)
+  )
   ipcMain.handle('hideout:get', (_e, mode: GameMode, force?: boolean) =>
     getHideout(asMode(mode), !!force)
   )
@@ -116,6 +126,8 @@ app.whenReady().then(() => {
   void initPriceCheck()
   void initGameLog()
   void initPriceAlerts()
+  initRecognition()
+  initOcr()
   createWindow()
 
   app.on('activate', function () {

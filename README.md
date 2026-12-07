@@ -18,6 +18,7 @@ interactives et prix, en français, avec séparation PvP / PvE.
 | Onglet              | À quoi il sert                                                                                                                                                                                                       |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Planque**         | Ce qu'il manque pour monter chaque module, avec le coût estimé au prix moyen du marché aux puces.                                                                                                                    |
+| **Marché**          | Prix du flea, favoris, classement par prix par case.                                                                                                                                                                 |
 | **Maps**            | Cartes avec extracts, transits, boss, quêtes en cours ou prévues et étapes de l'histoire. Plusieurs quêtes peuvent être affichées ensemble. Plein écran disponible.                                                  |
 | **Quêtes**          | Suivi par marchand, filtre Kappa, disponibilité selon le niveau et les prérequis. Recherche par nom, prérequis cachés (clés, arme imposée, tenue, heure du raid…).                                                   |
 | **Parcours**        | Tes quêtes regroupées en raids : les maps reliées par un transit s'enchaînent dans le même raid, avec objectifs, prérequis et bouton vers la carte.                                                                  |
@@ -32,6 +33,8 @@ armures, **P1 à P6** pour la pénétration des munitions.
 
 En option (désactivé par défaut) : le **suivi automatique par les logs du jeu** met à jour tes
 quêtes et ouvre la carte de la map quand un raid se charge. Il est **expérimental**.
+
+État détaillé, architecture, mesures et prochaines étapes : [`docs/etat-du-projet.md`](docs/etat-du-projet.md).
 
 ## Installation
 
@@ -71,7 +74,7 @@ traductions. Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [docs/developpement.md](
 
 ```
 npm install
-npm run dev        # lance l'app
+npm run dev        # lance l'app (couper et relancer après toute modification de src/main ou src/preload)
 npm test           # tests de la logique partagée
 npm run typecheck
 ```

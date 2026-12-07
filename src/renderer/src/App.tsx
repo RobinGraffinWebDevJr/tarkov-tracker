@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
+import MarketPage from './pages/MarketPage'
 import ScanPage from './pages/ScanPage'
 import MapsPage, { type MapTarget } from './pages/MapsPage'
 import QuestsPage from './pages/QuestsPage'
@@ -8,10 +9,20 @@ import PricePage from './pages/PricePage'
 import KeepPage from './pages/KeepPage'
 import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
+import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
 
 type Tab =
-  'hideout' | 'maps' | 'scan' | 'quests' | 'planner' | 'skills' | 'story' | 'keep' | 'price'
+  | 'hideout'
+  | 'market'
+  | 'maps'
+  | 'scan'
+  | 'quests'
+  | 'planner'
+  | 'skills'
+  | 'story'
+  | 'keep'
+  | 'price'
 
 function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
@@ -22,6 +33,8 @@ function App(): React.JSX.Element {
     setTab(t)
   }
   const [update, setUpdate] = useState<UpdateState | null>(null)
+  // L'analyse des objets tourne en arrière-plan : on le signale dans le menu quand on est ailleurs
+  const analysis = useAnalysis()
 
   // Suivi automatique : un raid se charge, on ouvre sa carte dans le bon mode
   useEffect(
@@ -48,11 +61,20 @@ function App(): React.JSX.Element {
         >
           Planque
         </button>
+        <button className={`nav ${tab === 'market' ? 'active' : ''}`} onClick={() => go('market')}>
+          Marché
+        </button>
         <button className={`nav ${tab === 'maps' ? 'active' : ''}`} onClick={() => go('maps')}>
           Maps
         </button>
         <button className={`nav ${tab === 'scan' ? 'active' : ''}`} onClick={() => go('scan')}>
           Scan inventaire
+          {analysis.busy && (
+            <span className="muted" style={{ display: 'block', fontSize: 11 }}>
+              analyse en cours…{' '}
+              {analysis.step ? `${analysis.step.done}/${analysis.step.total}` : ''}
+            </span>
+          )}
         </button>
         <button className={`nav ${tab === 'quests' ? 'active' : ''}`} onClick={() => go('quests')}>
           Quêtes
@@ -141,6 +163,7 @@ function App(): React.JSX.Element {
           />
         )}
         {tab === 'skills' && <SkillsPage />}
+        {tab === 'market' && <MarketPage />}
         {tab === 'scan' && <ScanPage />}
         {tab === 'keep' && <KeepPage />}
         {tab === 'price' && <PricePage />}
