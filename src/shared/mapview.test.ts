@@ -135,3 +135,24 @@ test('isOnMap : extracts d’une autre map écartés (Point zéro, données tark
   assert.ok(!isOnMap(groundZero, 220.43, -705.8), 'Bunker scav')
   assert.ok(isOnMap(null, 1e6, 1e6), 'sans carte connue, rien n’est écarté')
 })
+
+test('isOnMap : bord de la marge et carte tournée', () => {
+  const square: MapView = {
+    rotation: 0,
+    bounds: [
+      [0, 0],
+      [100, 100]
+    ]
+  }
+  assert.ok(isOnMap(square, -10, 50), 'pile sur la marge de 10 %')
+  assert.ok(!isOnMap(square, -10.5, 50), 'juste au-delà')
+  assert.ok(isOnMap(square, 110, 110))
+  assert.ok(!isOnMap(square, 50, 111))
+  assert.ok(isOnMap(square, -5, 50, 0.05))
+  assert.ok(!isOnMap(square, -5, 50, 0))
+  // Carte tournée d'un quart de tour : mêmes limites, autre orientation
+  const turned: MapView = { ...square, rotation: 90 }
+  assert.ok(isOnMap(turned, 50, 50))
+  assert.ok(isOnMap(turned, 100, 0))
+  assert.ok(!isOnMap(turned, 50, 150))
+})

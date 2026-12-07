@@ -42,3 +42,19 @@ test('isPortraitUrl : seulement des images de assets.tarkov.dev', () => {
   ])
     assert.ok(!isPortraitUrl(bad), bad)
 })
+
+test('bossIcons : nom anglais gardé quand la traduction manque', () => {
+  const list = bossIcons(
+    [
+      {
+        name: 'k',
+        normalizedName: 'kaban',
+        imagePortraitLink: 'https://assets.tarkov.dev/kaban-portrait.png'
+      }
+    ],
+    {}
+  )
+  assert.deepEqual(list, [
+    { id: 'kaban', name: 'k', portrait: 'https://assets.tarkov.dev/kaban-portrait.png' }
+  ])
+})

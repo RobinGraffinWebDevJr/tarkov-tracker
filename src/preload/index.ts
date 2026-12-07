@@ -92,9 +92,9 @@ const api = {
   },
   getBossIcons: (): Promise<BossIcon[]> => ipcRenderer.invoke('icon:bosses'),
   getBossPortrait: (url: string): Promise<string> => ipcRenderer.invoke('icon:portrait', url),
-  getAppIcon: (): Promise<string | null> => ipcRenderer.invoke('icon:get'),
-  setAppIcon: (id: string | null, png: string | null): Promise<void> =>
-    ipcRenderer.invoke('icon:set', id, png),
+  getAppIcon: (): Promise<{ id: string; name: string } | null> => ipcRenderer.invoke('icon:get'),
+  setAppIcon: (id: string | null, name: string | null, png: string | null): Promise<void> =>
+    ipcRenderer.invoke('icon:set', id, name, png),
   getLogData: (mode: GameMode): Promise<LogDataView> => ipcRenderer.invoke('gamelog:data', mode),
   onLogData: (cb: (mode: GameMode) => void): (() => void) => {
     const handler = (_e: unknown, mode: GameMode): void => cb(mode)

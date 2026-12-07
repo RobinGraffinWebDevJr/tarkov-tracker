@@ -35,7 +35,7 @@ async function compose(dataUrl: string): Promise<string> {
 export default function IconPicker(): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [bosses, setBosses] = useState<BossIcon[] | null>(null)
-  const [current, setCurrent] = useState<string | null>(null)
+  const [current, setCurrent] = useState<{ id: string; name: string } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,13 +55,14 @@ export default function IconPicker(): React.JSX.Element {
     setBusy(b?.id ?? 'default')
     setError(null)
     try {
-      if (!b) await window.api.setAppIcon(null, null)
+      if (!b) await window.api.setAppIcon(null, null, null)
       else
         await window.api.setAppIcon(
           b.id,
+          b.name,
           await compose(await window.api.getBossPortrait(b.portrait))
         )
-      setCurrent(b?.id ?? null)
+      setCurrent(b ? { id: b.id, name: b.name } : null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -72,7 +73,7 @@ export default function IconPicker(): React.JSX.Element {
   return (
     <div className="icon-picker">
       <button className="link" onClick={() => setOpen(!open)}>
-        Icône : {current ? (bosses?.find((b) => b.id === current)?.name ?? current) : 'par défaut'}
+        Icône : {current ? current.name : 'par défaut'}
       </button>
       {open && (
         <div className="icon-grid">
@@ -90,7 +91,7 @@ export default function IconPicker(): React.JSX.Element {
           {bosses?.map((b) => (
             <button
               key={b.id}
-              className={`icon-choice ${current === b.id ? 'active' : ''}`}
+              className={`icon-choice ${current?.id === b.id ? 'active' : ''}`}
               onClick={() => void pick(b)}
               disabled={busy !== null}
               title={b.name}

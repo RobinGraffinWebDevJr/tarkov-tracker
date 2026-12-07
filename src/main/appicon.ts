@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, nativeImage } from 'electron'
 import { join } from 'path'
 import { readFile, rm, writeFile } from 'fs/promises'
 import { bossIcons, isPortraitUrl, type BossIcon, type RawMob } from '../shared/bossicons'
+import { NO_ITEMS, toFrench } from '../shared/questfr'
 
 /**
  * Icône de l'appli au choix du joueur (fenêtre, barre des tâches) : le portrait d'un boss, mis en
@@ -34,7 +35,8 @@ async function listBosses(): Promise<BossIcon[]> {
       getJson<{ data: Record<string, string> }>('regular/maps_fr')
     ])
     const mobs = Object.values(maps.data.mobs ?? {})
-    const bosses = bossIcons(mobs, tr.data)
+    // Noms encore en anglais dans maps_fr (Infected Tagilla…) : même traduction que les maps
+    const bosses = bossIcons(mobs, tr.data).map((b) => ({ ...b, name: toFrench(b.name, NO_ITEMS) }))
     await writeFile(cachePath(), JSON.stringify({ at: Date.now(), bosses })).catch(() => {})
     return bosses
   } catch (e) {
@@ -60,8 +62,12 @@ function apply(win: BrowserWindow): void {
 }
 
 /** Nouvelle icône (PNG en data URL) ou retour à l'icône par défaut (null) */
-async function setIcon(id: string | null, png: string | null, fallback: string): Promise<void> {
-  if (!id || !png) {
+async function setIcon(
+  choice: { id: string; name: string } | null,
+  png: string | null,
+  fallback: string
+): Promise<void> {
+  if (!choice || !png) {
     custom = null
     await rm(iconPath(), { force: true })
     await rm(choicePath(), { force: true })
@@ -75,7 +81,7 @@ async function setIcon(id: string | null, png: string | null, fallback: string):
   if (img.isEmpty()) throw new Error('icône illisible')
   custom = img
   await writeFile(iconPath(), img.toPNG())
-  await writeFile(choicePath(), JSON.stringify({ id }))
+  await writeFile(choicePath(), JSON.stringify(choice))
   for (const w of BrowserWindow.getAllWindows()) apply(w)
 }
 
@@ -85,13 +91,23 @@ export function initAppIcon(fallback: string): void {
   custom = img.isEmpty() ? null : img
   ipcMain.handle('icon:bosses', () => listBosses())
   ipcMain.handle('icon:portrait', (_e, url: string) => portrait(String(url)))
+  // Choix courant (id et nom affiché), null pour l'icône par défaut
   ipcMain.handle('icon:get', async () =>
     readFile(choicePath(), 'utf8')
-      .then((t) => (JSON.parse(t) as { id?: string }).id ?? null)
+      .then((t) => {
+        const c = JSON.parse(t) as { id?: unknown; name?: unknown }
+        return typeof c.id === 'string'
+          ? { id: c.id, name: typeof c.name === 'string' ? c.name : c.id }
+          : null
+      })
       .catch(() => null)
   )
-  ipcMain.handle('icon:set', (_e, id: string | null, png: string | null) =>
-    setIcon(id ? String(id) : null, png ? String(png) : null, fallback)
+  ipcMain.handle('icon:set', (_e, id: string | null, name: string | null, png: string | null) =>
+    setIcon(
+      id ? { id: String(id), name: String(name ?? id) } : null,
+      png ? String(png) : null,
+      fallback
+    )
   )
 }
 

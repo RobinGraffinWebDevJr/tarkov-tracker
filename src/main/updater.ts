@@ -37,8 +37,15 @@ const exePath = (): string | undefined => process.env['PORTABLE_EXECUTABLE_FILE'
 /** Message laissé par le script de remplacement quand il échoue */
 const errorLog = (): string => join(app.getPath('userData'), 'update-error.txt')
 
+/** Échec de la dernière mise à jour, affiché tant qu'une nouvelle tentative n'a pas eu lieu */
+let lastFailure: string | null = null
+
 function set(next: UpdateState): void {
-  state = { ...next, checkedAt: next.checkedAt ?? state.checkedAt }
+  state = {
+    ...next,
+    checkedAt: next.checkedAt ?? state.checkedAt,
+    message: next.message ?? lastFailure ?? undefined
+  }
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('update:changed', state)
 }
 
@@ -110,11 +117,28 @@ async function install(): Promise<void> {
     // BOM : Windows PowerShell 5.1 lit sinon le script en ANSI (accents des messages)
     await writeFile(script, `\uFEFF${UPDATE_SCRIPT}`, 'utf8')
     await rm(errorLog(), { force: true })
-    spawn('powershell.exe', updateScriptArgs(script, target, staged, errorLog()), {
+    // Chemin absolu (pas de powershell.exe pris dans le dossier courant) et dossier temporaire
+    // comme dossier courant (le script ne bloque pas le dossier de l'appli)
+    const powershell = join(
+      process.env['SystemRoot'] ?? 'C:\\Windows',
+      'System32',
+      'WindowsPowerShell',
+      'v1.0',
+      'powershell.exe'
+    )
+    const child = spawn(powershell, updateScriptArgs(script, target, staged, errorLog()), {
       detached: true,
       stdio: 'ignore',
-      windowsHide: true
-    }).unref()
+      windowsHide: true,
+      cwd: app.getPath('temp')
+    })
+    // On ne ferme l'appli qu'une fois le script lancé : sinon l'erreur reste affichée
+    await new Promise<void>((resolve, reject) => {
+      child.once('spawn', resolve)
+      child.once('error', reject)
+    })
+    child.unref()
+    lastFailure = null
     app.quit()
   } catch (e) {
     await rm(staged, { force: true }).catch(() => undefined)
@@ -157,15 +181,14 @@ export function initUpdater(): void {
   void (async () => {
     // Échec signalé par le script de remplacement lors de la dernière mise à jour
     const failure = await readFile(errorLog(), 'utf8').catch(() => null)
-    if (failure !== null) await rm(errorLog(), { force: true }).catch(() => undefined)
+    if (failure !== null) {
+      await rm(errorLog(), { force: true }).catch(() => undefined)
+      lastFailure = `la dernière mise à jour a échoué : ${failure.replace(/^\uFEFF/, '').trim()}`
+    }
     await check()
-    // Si la mise à jour est toujours proposée, le bouton suffit pour réessayer
-    if (failure !== null && state.kind !== 'available')
-      set({
-        kind: 'failed',
-        version: app.getVersion(),
-        message: `la dernière mise à jour a échoué : ${failure.replace(/^\uFEFF/, '').trim()}`
-      })
+    // Mise à jour toujours proposée : le bouton reste, avec le message ; sinon état d'échec
+    if (lastFailure && state.kind !== 'available')
+      set({ kind: 'failed', version: app.getVersion(), message: lastFailure })
   })()
   setInterval(() => void check(), EVERY_MS)
 }

@@ -24,6 +24,8 @@ export const MAPS_FR: Record<string, string> = {
   'Streets or Tarkov': 'Rues de Tarkov',
   'Streets of tarkov': 'Rues de Tarkov',
   'Night Factory': 'Usine de nuit',
+  'Infected Factory': 'Usine infectée',
+  'Infected Lab': 'Labo infecté',
   'Ground Zero': 'Point zéro',
   'The Lab': 'Le labo',
   'The Labyrinth': 'Le labyrinthe',
@@ -57,6 +59,24 @@ export interface FrContext {
   item: (en: string) => string | null
 }
 
+/**
+ * Contexte de traduction à partir de couples (nom anglais, nom français) des objets. Un nom
+ * anglais porté par plusieurs objets aux noms français différents (« Girl poster ») est écarté :
+ * mieux vaut le garder en anglais que choisir au hasard.
+ */
+export function frItemContext(pairs: Iterable<[string, string | undefined]>): FrContext {
+  const map = new Map<string, string | null>()
+  for (const [en, fr] of pairs) {
+    if (!en || !fr || fr === en) continue
+    const prev = map.get(en)
+    map.set(en, prev === undefined || prev === fr ? fr : null)
+  }
+  return { item: (en) => map.get(en) ?? null }
+}
+
+/** Contexte sans objets (textes des maps) */
+export const NO_ITEMS: FrContext = { item: () => null }
+
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const MAP_RE = new RegExp(
   `\\b(${Object.keys(MAPS_FR)
@@ -85,11 +105,21 @@ const listFr = (s: string): string => mapsFr(s.replace(/, or /g, ' ou ').replace
 const category = (c: string): string => CATEGORIES_FR[c] ?? c
 const oneRaid = (s: string | undefined): string => (s ? ' (en un seul raid)' : '')
 
-type Rule = [RegExp, (m: RegExpExecArray, ctx: FrContext) => string]
+/** Liste de maps seulement (« A, B, or C ») : sinon la phrase garde de l'anglais, pas de motif */
+export const isMapList = (s: string): boolean =>
+  s.split(/, or |, | or /).every((p) => Object.hasOwn(MAPS_FR, p))
+
+/** Traduction, ou null quand le motif ne couvre pas toute la phrase (le motif suivant essaie) */
+type Rule = [RegExp, (m: RegExpExecArray, ctx: FrContext) => string | null]
+const onMaps = (s: string, fr: () => string): string | null => (isMapList(s) ? fr() : null)
 
 /** Phrases types d'objectifs, de la plus précise à la plus générale */
 const RULES: Rule[] = [
-  [/^Find the item(?: in)? raid:? (.+)$/, (m, c) => `Trouver en raid : ${itemsFr(m[1], c)}`],
+  // « any X » demande une tournure française : laissé au dictionnaire
+  [
+    /^Find the item(?: in)? raid:? (?!any )(.+)$/,
+    (m, c) => `Trouver en raid : ${itemsFr(m[1], c)}`
+  ],
   [/^Find the item: (.+)$/, (m, c) => `Trouver l'objet : ${itemsFr(m[1], c)}`],
   [
     /^Find the items from the (.+) category in raid$/,
@@ -114,33 +144,54 @@ const RULES: Rule[] = [
   [/^Obtain the item: (.+)$/, (m, c) => `Obtenir l'objet : ${itemsFr(m[1], c)}`],
   [
     /^Use the transit from (.+) to (.+)$/,
-    (m) => `Emprunter le transit de ${mapsFr(m[1])} vers ${mapsFr(m[2])}`
+    (m) =>
+      isMapList(m[1]) && isMapList(m[2])
+        ? `Emprunter le transit de ${mapsFr(m[1])} vers ${mapsFr(m[2])}`
+        : null
   ],
   [
     /^Survive and extract from (.+?) through (.+)$/,
-    (m) => `Survivre et s'extraire (${listFr(m[1])}) par ${m[2]}`
+    (m) => onMaps(m[1], () => `Survivre et s'extraire (${listFr(m[1])}) par ${m[2]}`)
   ],
   [
     /^Survive and extract from (.+?)( with the "Survived" exit status)?$/,
-    (m) => `Survivre et s'extraire (${listFr(m[1])})${m[2] ? ' avec le statut « Survécu »' : ''}`
+    (m) =>
+      onMaps(
+        m[1],
+        () => `Survivre et s'extraire (${listFr(m[1])})${m[2] ? ' avec le statut « Survécu »' : ''}`
+      )
   ],
-  [/^Visit the (.+) exit on (.+)$/, (m) => `Se rendre à l'extraction ${m[1]} sur ${mapsFr(m[2])}`],
+  [
+    /^Visit the (.+) exit on (.+)$/,
+    (m) => onMaps(m[2], () => `Se rendre à l'extraction ${m[1]} sur ${mapsFr(m[2])}`)
+  ],
   [/^Complete the task (.+)$/, (m) => `Terminer la quête ${FR_DICTIONARY[m[1]] ?? m[1]}`],
   [
-    /^Locate and neutralize (.+?)( \(in one raid\))?$/i,
+    // Seulement un nom propre (Knight, Big Pipe…) : « any Boss with… » reste au dictionnaire
+    /^Locate and neutralize ([A-Z][\w.'-]*(?: [A-Z][\w.'-]*)*)( \(in one raid\))?$/,
     (m) => `Trouver et neutraliser ${m[1]}${oneRaid(m[2])}`
   ],
-  [/^Eliminate any target on (.+)$/, (m) => `Éliminer n'importe quelle cible sur ${listFr(m[1])}`],
+  [
+    /^Eliminate any target on (.+)$/,
+    (m) => onMaps(m[1], () => `Éliminer n'importe quelle cible sur ${listFr(m[1])}`)
+  ],
   [
     /^Eliminate any target in (.+?)( \(in one raid\))?$/i,
     (m) =>
-      `Éliminer n'importe quelle cible ${m[1] === 'The Lab' ? 'dans le labo' : `dans ${mapsFr(m[1])}`}${oneRaid(m[2])}`
+      onMaps(
+        m[1],
+        () =>
+          `Éliminer n'importe quelle cible ${m[1] === 'The Lab' ? 'dans le labo' : `sur ${mapsFr(m[1])}`}${oneRaid(m[2])}`
+      )
   ],
-  [/^Transit to (.+)$/, (m) => `Transit vers ${mapsFr(m[1])}`],
-  [/^Eliminate PMC operatives on (.+)$/, (m) => `Éliminer des opérateurs PMC sur ${listFr(m[1])}`],
+  [/^Transit to (.+)$/, (m) => onMaps(m[1], () => `Transit vers ${mapsFr(m[1])}`)],
+  [
+    /^Eliminate PMC operatives on (.+)$/,
+    (m) => onMaps(m[1], () => `Éliminer des opérateurs PMC sur ${listFr(m[1])}`)
+  ],
   [
     /^Eliminate Scavs on (.+?)( \(In one raid\))?$/i,
-    (m) => `Éliminer des Scavs sur ${listFr(m[1])}${oneRaid(m[2])}`
+    (m) => onMaps(m[1], () => `Éliminer des Scavs sur ${listFr(m[1])}${oneRaid(m[2])}`)
   ]
 ]
 
@@ -154,7 +205,8 @@ export function toFrench(text: string, ctx: FrContext): string {
   if (dict) return dict
   for (const [re, fn] of RULES) {
     const m = re.exec(t)
-    if (m) return fn(m, ctx)
+    const out = m ? fn(m, ctx) : null
+    if (out !== null) return out
   }
   return text
 }

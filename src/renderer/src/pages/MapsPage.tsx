@@ -702,7 +702,11 @@ function MapSidebar({
   const extracts = visibleExtracts(map, layers)
   const [pick, setPick] = useState('')
   const needle = fold(pick.trim())
-  const found = needle ? addable.filter((q) => fold(q.name).includes(needle)).slice(0, 8) : []
+  const found = needle
+    ? addable
+        .filter((q) => fold(q.name).includes(needle) || fold(q.nameEn ?? '').includes(needle))
+        .slice(0, 8)
+    : []
   const byQuest = new Map<string, MapObjective[]>()
   for (const o of objectives) byQuest.set(o.quest.id, [...(byQuest.get(o.quest.id) ?? []), o])
   return (

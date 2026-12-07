@@ -3,10 +3,7 @@ import { join } from 'path'
 import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
 import { gameToTile, isOnMap, tileToGame, type TileTransform } from '../shared/mapview.ts'
-import { toFrench, type FrContext } from '../shared/questfr.ts'
-
-/** Les textes de maps ne contiennent pas de noms d'objets à traduire */
-const NO_ITEMS: FrContext = { item: () => null }
+import { NO_ITEMS, toFrench } from '../shared/questfr.ts'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'

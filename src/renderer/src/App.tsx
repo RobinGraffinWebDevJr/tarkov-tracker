@@ -113,6 +113,9 @@ function App(): React.JSX.Element {
               Mettre à jour vers v{update.latest}
             </button>
           )}
+          {update?.kind === 'available' && update.message && (
+            <div className="warn-text">{update.message}</div>
+          )}
           {update?.kind === 'downloading' && (
             <div className="muted">Téléchargement de v{update.latest}…</div>
           )}
