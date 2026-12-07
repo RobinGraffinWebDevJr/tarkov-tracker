@@ -100,7 +100,9 @@ export default function JournalPage(): React.JSX.Element {
   const p = view?.profile
   const scavIn = p?.savageLockTime ? p.savageLockTime * 1000 - now : null
   const live = status?.live
-  const showLive = !!live && (live.connected || status?.inRaid)
+  // Une mesure réelle seulement : un raid sans fichier réseau (raid scav) n'affiche pas « 0 »
+  const measured = !!live && live.ping !== null
+  const showLive = measured || !!status?.inRaid
 
   return (
     <>
@@ -121,7 +123,9 @@ export default function JournalPage(): React.JSX.Element {
           <div className="label">Niveau</div>
           <div className="value">{p ? p.level : '—'}</div>
           <div className="muted small">
-            {p ? `lu le ${when(p.at)}` : 'lu au prochain lancement de raid'}
+            {p
+              ? `lu le ${when(p.at)}`
+              : 'lu au prochain raid avec recherche de partie (un raid scav ne l’écrit pas)'}
           </div>
         </div>
         <div className="card">
@@ -139,15 +143,15 @@ export default function JournalPage(): React.JSX.Element {
           </div>
           <div className="muted small">d&apos;après le dernier raid lancé</div>
         </div>
-        <div className={`card ${showLive ? 'live' : ''}`}>
+        <div className={`card ${measured ? 'live' : ''}`}>
           <div className="label">Réseau en direct</div>
-          <div className="value">
-            {showLive && live?.ping !== null && live?.ping !== undefined ? `${live.ping} ms` : '—'}
-          </div>
+          <div className="value">{measured ? `${live?.ping} ms` : '—'}</div>
           <div className="muted small">
-            {showLive
+            {measured
               ? `pertes : ${live?.lose ?? 0}${live?.at ? ` · ${live.at.slice(11, 19)}` : ''}`
-              : 'pendant un raid'}
+              : showLive
+                ? 'non mesuré pour ce raid'
+                : 'pendant un raid'}
           </div>
         </div>
       </div>
@@ -190,7 +194,7 @@ export default function JournalPage(): React.JSX.Element {
               <div className="journal-row" key={r.start}>
                 <div className="journal-main">
                   <b>{mapLabel(r.map)}</b>
-                  <span className="tag">{r.side === 'scav' ? 'Scav' : 'PMC'}</span>
+                  {r.side && <span className="tag">{r.side === 'scav' ? 'Scav' : 'PMC'}</span>}
                   {r.timeVariant && (
                     <span className="tag">
                       {r.timeVariant === 'PAST' ? 'heure +12 h' : 'heure actuelle'}
