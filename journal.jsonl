@@ -415,3 +415,5 @@
 {"id":415,"ts":"2026-12-07 22:31:38","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":51.81628200000001,\"epoch\":1796675759271,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":11.63062}","tags":"cost","session":"pty-cebc68cf","branch":"fix/extracts-point-zero"}
 {"id":416,"ts":"2026-12-07 22:32:19","action":"issue_created","ref":"pair-u31g","summary":"Carte non ouverte au lancement d'un raid scav (pas de NetworkGameCreate)","session":"pty-cebc68cf","branch":"fix/extracts-point-zero"}
 {"id":417,"ts":"2026-12-07 22:32:19","action":"crew_ticket","ref":"pair-u31g","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/extracts-point-zero"}
+{"id":418,"ts":"2026-12-07 22:32:22","action":"status_changed","ref":"pair-u31g","summary":"open → in_progress","session":"pty-cebc68cf","branch":"fix/raid-scav-carte"}
+{"id":419,"ts":"2026-12-07 22:33:29","action":"auto_commit","summary":"commit: fix(logs): ouvrir la carte au lancement d'un raid scav (sans NetworkGameCreate)","tags":"auto-commit,sha:28a4cd407b01,ticket:pair-u31g","session":"pty-cebc68cf","branch":"fix/raid-scav-carte"}
