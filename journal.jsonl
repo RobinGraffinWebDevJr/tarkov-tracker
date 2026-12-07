@@ -369,3 +369,5 @@
 {"id":369,"ts":"2026-12-07 21:15:29","action":"auto_push","summary":"push: chore: version 0.1.5","tags":"auto-push,ticket:pair-xu71","session":"pty-cebc68cf","branch":"feat/traductions"}
 {"id":370,"ts":"2026-12-07 21:18:54","action":"note","summary":"v0.1.5 publiée (Journal de jeu + traductions FR), tag sur feat/traductions.","tags":"progress","session":"pty-cebc68cf","branch":"feat/traductions"}
 {"id":371,"ts":"2026-12-07 21:18:58","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":45.96957400000001,\"epoch\":1796675759271,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":5.783912}","tags":"cost","session":"pty-cebc68cf","branch":"feat/traductions"}
+{"id":372,"ts":"2026-12-07 22:02:47","action":"issue_created","ref":"pair-bj0s","summary":"Mise à jour impossible : EBUSY au renommage de l'exe en cours d'exécution","session":"pty-cebc68cf","branch":"feat/traductions"}
+{"id":373,"ts":"2026-12-07 22:02:47","action":"crew_ticket","ref":"pair-bj0s","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/traductions"}
