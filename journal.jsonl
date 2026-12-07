@@ -324,3 +324,5 @@
 {"id":324,"ts":"2026-12-07 20:36:21","action":"crew_ticket","ref":"pair-xu71.2","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/pages"}
 {"id":325,"ts":"2026-12-07 20:36:21","action":"issue_created","ref":"pair-xu71.3","summary":"Journal des ventes au marché aux puces et réputation","session":"pty-cebc68cf","branch":"feat/pages"}
 {"id":326,"ts":"2026-12-07 20:36:21","action":"crew_ticket","ref":"pair-xu71.3","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/pages"}
+{"id":327,"ts":"2026-12-07 20:36:22","action":"issue_created","ref":"pair-xu71.4","summary":"Historique des raids : carte fiable, durée, transits, matching","session":"pty-cebc68cf","branch":"feat/pages"}
+{"id":328,"ts":"2026-12-07 20:36:22","action":"crew_ticket","ref":"pair-xu71.4","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/pages"}
