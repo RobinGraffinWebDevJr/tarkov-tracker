@@ -53,9 +53,9 @@ $lock.WaitForExit()
 Check ($code -eq 0) "cas 1 : code de sortie 0 (reçu $code)"
 Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $newHash) 'cas 1 : le nouvel exe est en place'
 Check (-not (Test-Path -LiteralPath $c.Staged)) 'cas 1 : plus de .new'
-Check ((Get-FileHash -LiteralPath "$($c.Target).old").Hash -eq $oldHash) 'cas 1 : ancien exe en .old (effacé par l’appli relancée)'
-Check (-not (Test-Path -LiteralPath $c.Log)) 'cas 1 : aucun message d’échec'
-Check (-not (Test-Path -LiteralPath $c.Script)) 'cas 1 : le script s’est supprimé'
+Check ((Get-FileHash -LiteralPath "$($c.Target).old").Hash -eq $oldHash) 'cas 1 : ancien exe en .old (effacé par l''appli relancée)'
+Check (-not (Test-Path -LiteralPath $c.Log)) 'cas 1 : aucun message d''échec'
+Check (-not (Test-Path -LiteralPath $c.Script)) 'cas 1 : le script s''est supprimé'
 
 # 2. L'appli ne se ferme pas : abandon sans toucher à l'exe
 $c = New-Case 'timeout'
@@ -64,7 +64,7 @@ $code = Run $c @('-WaitSeconds', '3')
 Check ($code -eq 1) "cas 2 : code de sortie 1 (reçu $code)"
 Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $oldHash) 'cas 2 : exe inchangé'
 Check (-not (Test-Path -LiteralPath $c.Staged)) 'cas 2 : .new supprimé'
-Check ((Test-Path -LiteralPath $c.Log) -and ((Get-Content -LiteralPath $c.Log -Raw) -match 'pas fermée')) 'cas 2 : message d’échec écrit'
+Check ((Test-Path -LiteralPath $c.Log) -and ((Get-Content -LiteralPath $c.Log -Raw) -match 'pas fermée')) 'cas 2 : message d''échec écrit'
 if (-not $lock.HasExited) { $lock.Kill() }
 
 # 3. Le nouvel exe ne peut pas être mis en place : retour arrière
@@ -74,7 +74,7 @@ $code = Run $c @('-Retries', '2')
 Check ($code -eq 1) "cas 3 : code de sortie 1 (reçu $code)"
 Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $oldHash) 'cas 3 : ancien exe remis en place'
 Check (-not (Test-Path -LiteralPath "$($c.Target).old")) 'cas 3 : plus de .old'
-Check ((Get-Content -LiteralPath $c.Log -Raw -Encoding UTF8) -match 'ancienne version remise') 'cas 3 : message d’échec en français lisible'
+Check ((Get-Content -LiteralPath $c.Log -Raw -Encoding UTF8) -match 'ancienne version remise') 'cas 3 : message d''échec en français lisible'
 
 if ($failures -gt 0) { Write-Host "$failures échec(s)"; exit 1 }
 Write-Host 'Tous les cas passent'
