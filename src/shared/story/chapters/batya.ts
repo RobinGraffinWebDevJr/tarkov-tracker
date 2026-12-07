@@ -1,7 +1,8 @@
 import { opt, step, steps } from '../build.ts'
 import type { StoryChapter } from '../model.ts'
 
-const RADIO = 'Station radio du Centre de renseignement : fréquence 35.70, code 27.893.2000'
+const RADIO =
+  'Station radio du Centre de renseignement : fréquence 35.70, code en trois groupes : 27, 893 et 2000'
 
 export const batya: StoryChapter = {
   id: 'batya',
