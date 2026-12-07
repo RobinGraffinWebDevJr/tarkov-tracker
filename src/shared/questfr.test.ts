@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { itemsFr, mapsFr, toFrench, type FrContext } from './questfr.ts'
+import { frItemContext, isMapList, itemsFr, mapsFr, toFrench, type FrContext } from './questfr.ts'
 import { FR_DICTIONARY } from './fr/dictionary.ts'
 
 const ITEMS: Record<string, string> = {
@@ -94,4 +94,63 @@ test('dictionnaire : clés et valeurs propres', () => {
     assert.ok(frText.trim().length > 0, `traduction vide : ${en}`)
     assert.equal(toFrench(en, ctx), frText, 'le dictionnaire passe avant les motifs')
   }
+})
+
+test('toFrench : autres phrases types', () => {
+  assert.equal(fr('Find the item: Gas analyzer'), "Trouver l'objet : Analyseur de gaz")
+  assert.equal(
+    fr('Hand over any items from the Food category'),
+    'Remettre des objets de la catégorie nourriture'
+  )
+  assert.equal(fr('Hand over the found item'), "Remettre l'objet trouvé")
+  assert.equal(fr('Complete the task Hold the Lead'), 'Terminer la quête Garder la tête')
+  assert.equal(fr('Complete the task Inconnue'), 'Terminer la quête Inconnue')
+  assert.equal(fr('Eliminate any target on Woods'), "Éliminer n'importe quelle cible sur Bois")
+  assert.equal(fr('Eliminate any target in Factory'), "Éliminer n'importe quelle cible sur Usine")
+  assert.equal(
+    fr('Eliminate PMC operatives on Interchange'),
+    'Éliminer des opérateurs PMC sur Échangeur'
+  )
+  assert.equal(fr('Transit to Infected Factory'), 'Transit vers Usine infectée')
+})
+
+test('toFrench : un motif qui ne couvrirait qu’une partie de la phrase renonce', () => {
+  // Phrases inventées (absentes du dictionnaire) : rester en anglais plutôt que mélanger
+  for (const s of [
+    'Locate and neutralize any Rogue with a pistol',
+    'Locate and neutralize the masked men',
+    'Find the item in raid: any Mystery helmet',
+    'Eliminate any target in the old warehouse on Customs',
+    'Eliminate PMC operatives on the bridge',
+    'Survive and extract from the bunker',
+    'Use the transit from the dock to Woods',
+    'Visit the Gate exit on the roof'
+  ])
+    assert.equal(fr(s), s, s)
+  assert.equal(fr('Locate and neutralize Big Pipe'), 'Trouver et neutraliser Big Pipe')
+})
+
+test('isMapList : seulement des noms de maps', () => {
+  assert.ok(isMapList('Woods'))
+  assert.ok(isMapList('Woods, Ground Zero, or Customs'))
+  assert.ok(isMapList('The Lab or Lighthouse'))
+  assert.ok(!isMapList('basement tunnel network on Factory'))
+  assert.ok(!isMapList(''))
+})
+
+test('frItemContext : noms ambigus écartés, noms identiques ignorés', () => {
+  const c = frItemContext([
+    ['Simple wallet', 'Portefeuille simple'],
+    ['Girl poster', 'Poster d’une fille №1'],
+    ['Girl poster', 'Poster d’une fille №2'],
+    ['Same', 'Same'],
+    ['Twice', 'Deux fois'],
+    ['Twice', 'Deux fois'],
+    ['Missing', undefined]
+  ])
+  assert.equal(c.item('Simple wallet'), 'Portefeuille simple')
+  assert.equal(c.item('Girl poster'), null, 'ambigu : on ne choisit pas au hasard')
+  assert.equal(c.item('Same'), null)
+  assert.equal(c.item('Twice'), 'Deux fois', 'même traduction répétée : gardée')
+  assert.equal(c.item('Missing'), null)
 })

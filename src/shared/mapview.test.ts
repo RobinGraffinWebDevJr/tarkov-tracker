@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aspectRatio, gameToTile, project, tileToGame, unproject } from './mapview.ts'
+import { aspectRatio, gameToTile, isOnMap, project, tileToGame, unproject } from './mapview.ts'
 import type { MapView } from './types.ts'
 
 // Valeurs réelles de src/main/maps.ts (Douanes : rotation 180, Usine : rotation 90)
@@ -113,4 +113,46 @@ test('tileToGame inverse gameToTile (rotation 270)', () => {
   const { px, py } = gameToTile(lab, -150, -300)
   const back = tileToGame(lab, px, py)
   assert.ok(Math.abs(back.x + 150) < 1e-9 && Math.abs(back.z + 300) < 1e-9)
+})
+
+test('isOnMap : extracts d’une autre map écartés (Point zéro, données tarkov.dev)', () => {
+  const groundZero: MapView = {
+    rotation: 180,
+    bounds: [
+      [249, -124],
+      [-99, 364]
+    ]
+  }
+  // Vrais extracts de Point zéro
+  assert.ok(isOnMap(groundZero, 190.8, 133.39), 'Bureau de vente Tartowers')
+  assert.ok(isOnMap(groundZero, -16.12, 335.06), 'Escaliers du souterrain Nakatani')
+  assert.ok(
+    isOnMap(groundZero, -113.71, 65.63),
+    'Sous-sol Pinewood, juste au bord : gardé grâce à la marge'
+  )
+  // Rattachés à tort par tarkov.dev, loin hors de la carte
+  assert.ok(!isOnMap(groundZero, -527.87, 288.23), 'Barrage ONU')
+  assert.ok(!isOnMap(groundZero, 220.43, -705.8), 'Bunker scav')
+  assert.ok(isOnMap(null, 1e6, 1e6), 'sans carte connue, rien n’est écarté')
+})
+
+test('isOnMap : bord de la marge et carte tournée', () => {
+  const square: MapView = {
+    rotation: 0,
+    bounds: [
+      [0, 0],
+      [100, 100]
+    ]
+  }
+  assert.ok(isOnMap(square, -10, 50), 'pile sur la marge de 10 %')
+  assert.ok(!isOnMap(square, -10.5, 50), 'juste au-delà')
+  assert.ok(isOnMap(square, 110, 110))
+  assert.ok(!isOnMap(square, 50, 111))
+  assert.ok(isOnMap(square, -5, 50, 0.05))
+  assert.ok(!isOnMap(square, -5, 50, 0))
+  // Carte tournée d'un quart de tour : mêmes limites, autre orientation
+  const turned: MapView = { ...square, rotation: 90 }
+  assert.ok(isOnMap(turned, 50, 50))
+  assert.ok(isOnMap(turned, 100, 0))
+  assert.ok(!isOnMap(turned, 50, 150))
 })

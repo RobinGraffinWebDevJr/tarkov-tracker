@@ -10,7 +10,7 @@ import type {
   Trader
 } from '../shared/types'
 import { keyNeeds, objectiveNeeds, type NeedsInput } from '../shared/questneeds'
-import { toFrench, type FrContext } from '../shared/questfr'
+import { frItemContext, toFrench, type FrContext } from '../shared/questfr'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -129,11 +129,11 @@ export async function getQuests(mode: GameMode, forceRefresh = false): Promise<Q
       getJson<{ data: Translations }>(`${mode}/items_en`)
     ])
     // Nom anglais d'un objet → nom français, pour les objectifs restés en anglais
-    const itemFr = new Map<string, string>()
-    for (const [k, en] of Object.entries(itemsEn.data))
-      if (k.endsWith(' Name') && itemsTr.data[k] && itemsTr.data[k] !== en)
-        itemFr.set(en, itemsTr.data[k])
-    const fr: FrContext = { item: (en) => itemFr.get(en) ?? null }
+    const fr = frItemContext(
+      Object.entries(itemsEn.data)
+        .filter(([k]) => k.endsWith(' Name'))
+        .map(([k, en]): [string, string | undefined] => [en, itemsTr.data[k]])
+    )
     const nameOf = (id: string): string => itemsTr.data[`${id} Name`] ?? ''
     const tr = tasksTr.data
     const quests: Quest[] = Object.values(tasks.data.tasks).map((t) => {

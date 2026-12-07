@@ -14,7 +14,7 @@ export const FR_DICTIONARY: Record<string, string> = {
   Akimbo: 'Akimbo',
   'All This Filth...': 'Toute cette crasse...',
   'Antique Enthusiast': "Amateur d'antiquités",
-  'Arena Business [PVE ZONE]': "Affaires d'Arena [PVE ZONE]",
+  'Arena Business [PVE ZONE]': "Les affaires de l'Arena [PVE ZONE]",
   'Arena Business [PVP ZONE]': "Les affaires de l'Arena [PVP ZONE]",
   Audiophile: 'Audiophile',
   Audit: 'Audit',
@@ -57,6 +57,8 @@ export const FR_DICTIONARY: Record<string, string> = {
     "Éliminer n'importe quelle cible entre 21h00 et 06h00 sur Rues de Tarkov, Phare, Base militaire, Point zéro ou Littoral",
   'Eliminate any target from less than 60 meters away while wearing a gas mask or respirator in The Lab':
     "Éliminer n'importe quelle cible à moins de 60 mètres en portant un masque à gaz ou un respirateur dans le labo",
+  'Eliminate any target in basement tunnel network on Factory':
+    "Éliminer n'importe quelle cible dans le réseau de tunnels du sous-sol sur Usine",
   'Eliminate any target with a bolt-action rifle':
     "Éliminer n'importe quelle cible avec un fusil à verrou",
   'Eliminate any target with a bolt-action rifle without dying':
@@ -187,6 +189,10 @@ export const FR_DICTIONARY: Record<string, string> = {
   'Fall Ailment': "Mal d'automne",
   Farming: 'Farming',
   'Find a Bottle of Fierce Hatchling moonshine': 'Trouver une bouteille de gnôle Fierce Hatchling',
+  'Find the item in raid: any Kalashnikov AK-74 assault rifle':
+    "Trouver en raid : n'importe quel fusil d'assaut Kalashnikov AK-74",
+  'Find the item in raid: any Ushanka hat': "Trouver en raid : n'importe quelle chapka Ushanka",
+  'Find the item in raid: Colt M4A1 assault rifle': "Trouver en raid : Fusil d'assaut Colt M4A1",
   'First Aid': 'Premiers secours',
   'Fresh Stock': 'Stock frais',
   'Friend From the West': "Un ami de l'Ouest",
@@ -240,6 +246,10 @@ export const FR_DICTIONARY: Record<string, string> = {
   'Hand over the container': 'Remettre le conteneur',
   "Hand over the found in raid Glukhar's guards' helmets":
     'Remettre les casques des gardes de Glukhar trouvés en raid',
+  'Hand over the found in raid item: Bottle of YXMC water':
+    "Remettre l'objet trouvé en raid : Bouteille d'eau YXMC",
+  'Hand over the found in raid item: Can of GigaBeef meat':
+    "Remettre l'objet trouvé en raid : Conserve de viande GigaBeef",
   "Hand over the found in raid Reshala's Golden TT-33 pistol":
     'Remettre le pistolet TT-33 doré de Reshala trouvé en raid',
   "Hand over the found in raid Sanitar's bag": 'Remettre le sac de Sanitar trouvé en raid',
@@ -250,8 +260,9 @@ export const FR_DICTIONARY: Record<string, string> = {
   'Hand over the vial': 'Remettre la fiole',
   Hangover: 'Gueule de bois',
   Hiking: 'Randonnée',
+  'Hold the Lead': 'Garder la tête',
   'Hold the Lead [PVE ZONE]': 'Garder la tête [PVE ZONE]',
-  'Hold the Lead [PVP ZONE]': "Garder l'avance [PVP ZONE]",
+  'Hold the Lead [PVP ZONE]': 'Garder la tête [PVP ZONE]',
   'House Arrest': 'Assignation à résidence',
   'I Need More Power': 'Il me faut plus de puissance',
   'Ill-Wisher': 'Malveillant',
@@ -290,6 +301,13 @@ export const FR_DICTIONARY: Record<string, string> = {
     'Trouver et marquer la cache des Rogues dans la grotte avec un marqueur MS2000 sur Phare',
   'Locate and mark the second Rogue stash at the abandoned island village with an MS2000 Marker on Lighthouse':
     "Trouver et marquer la deuxième cache des Rogues dans le village abandonné de l'île avec un marqueur MS2000 sur Phare",
+  'Locate and neutralize any Boss': "Trouver et neutraliser n'importe quel boss",
+  'Locate and neutralize any Boss or their guards on Streets of Tarkov':
+    "Trouver et neutraliser n'importe quel boss ou ses gardes sur Rues de Tarkov",
+  'Locate and neutralize any Boss with a bolt-action rifle':
+    "Trouver et neutraliser n'importe quel boss avec un fusil à verrou",
+  'Locate and neutralize the hooded men': 'Trouver et neutraliser les hommes encapuchonnés',
+  "Locate and neutralize The Wedge's squad": "Trouver et neutraliser l'escouade de The Wedge",
   'Locate and obtain any Russian gear in the armory rooms':
     "Trouver et récupérer de l'équipement russe dans les salles de l'armurerie",
   "Locate and obtain Sanitar's surgery kit on Shoreline":

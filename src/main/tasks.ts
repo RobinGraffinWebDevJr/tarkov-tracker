@@ -9,6 +9,7 @@ import type {
   TasksData
 } from '../shared/types'
 import { getJson, LANG } from './tarkov'
+import { frItemContext, toFrench } from '../shared/questfr'
 
 /** La liste des quêtes ne change qu'avec les mises à jour du jeu : un jour de cache suffit. */
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000
@@ -51,7 +52,7 @@ type Translations = Record<string, string>
 
 // v2 : les objectifs ont été ajoutés, l'ancien cache n'en a pas
 const cachePath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `tasks-cache-v2-${mode}.json`)
+  join(app.getPath('userData'), `tasks-cache-v3-${mode}.json`)
 
 async function readCache(mode: GameMode): Promise<TasksData | null> {
   try {
@@ -84,6 +85,13 @@ export async function getTasks(mode: GameMode, forceRefresh = false): Promise<Ta
     ])
     const itemById = new Map(toList(items.data.items).map((i) => [i.id, i]))
     const questItemById = new Map(toList(tasks.data.questItems ?? []).map((i) => [i.id, i]))
+    // Textes que tarkov.dev laisse en anglais : traduits comme dans l'onglet Quêtes
+    const fr = frItemContext(
+      [...itemById.values()].map((i): [string, string | undefined] => [
+        i.name,
+        itemsTr.data[`${i.id} Name`]
+      ])
+    )
 
     const itemOf = (id: string): TaskObjectiveItem | null => {
       const q = questItemById.get(id)
@@ -112,7 +120,7 @@ export async function getTasks(mode: GameMode, forceRefresh = false): Promise<Ta
       return {
         id: o.id,
         type: o.type,
-        text: tasksTr.data[o.id] ?? '',
+        text: toFrench(tasksTr.data[o.id] ?? '', fr),
         count: o.count ?? null,
         optional: o.optional === true,
         foundInRaid: o.foundInRaid === true,
@@ -128,7 +136,7 @@ export async function getTasks(mode: GameMode, forceRefresh = false): Promise<Ta
         const objectives = (t.objectives ?? []).map(toObjective)
         return {
           id: t.id,
-          name: tasksTr.data[`${t.id} name`] ?? tasksTr.data[t.name] ?? t.id,
+          name: toFrench(tasksTr.data[`${t.id} name`] ?? tasksTr.data[t.name] ?? t.id, fr),
           traderId: t.trader,
           trader: tradersTr.data[`${t.trader} Nickname`] ?? '',
           minLevel: t.minPlayerLevel ?? 1,

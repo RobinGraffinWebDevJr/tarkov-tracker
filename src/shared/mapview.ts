@@ -20,6 +20,17 @@ export function project(view: MapView, x: number, z: number): { u: number; v: nu
   }
 }
 
+/**
+ * Le point tombe-t-il sur la carte (marge en fraction de sa taille) ? tarkov.dev rattache parfois
+ * à une map des extracts d'une autre (Point zéro : Barrage ONU, Bunker scav) : ils sont loin
+ * dehors. Sans carte connue, on garde tout.
+ */
+export function isOnMap(view: MapView | null, x: number, z: number, margin = 0.1): boolean {
+  if (!view) return true
+  const { u, v } = project(view, x, z)
+  return u >= -margin && u <= 1 + margin && v >= -margin && v <= 1 + margin
+}
+
 /** Largeur / hauteur de l'image une fois posée sur ses coordonnées. */
 export function aspectRatio(view: MapView): number {
   const [a, b] = view.bounds.map(([bx, bz]) => rotate(bx, bz, view.rotation))

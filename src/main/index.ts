@@ -27,6 +27,7 @@ import { getMarket } from './market'
 import { getTasks } from './tasks'
 import { initRecognition } from './recognition'
 import { initOcr } from './ocr'
+import { applyAppIcon, initAppIcon } from './appicon'
 import type { GameMode } from '../shared/types'
 
 /** Le mode sert dans des noms de fichiers et des URL : seules deux valeurs sont acceptées. */
@@ -39,7 +40,8 @@ function createWindow(): void {
     height: 820,
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    // Icône par défaut (dessin original) ; celle choisie par le joueur la remplace ensuite
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
@@ -47,6 +49,7 @@ function createWindow(): void {
   })
 
   mainWindow.on('closed', closeOverlay)
+  applyAppIcon(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -128,6 +131,7 @@ app.whenReady().then(() => {
   void initPriceAlerts()
   initRecognition()
   initOcr()
+  initAppIcon(icon)
   createWindow()
 
   app.on('activate', function () {
