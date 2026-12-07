@@ -1,4 +1,4 @@
-# Teste le script de mise à jour (src/shared/updatescript.ts) sur Windows PowerShell 5.1 :
+﻿# Teste le script de mise à jour (src/shared/updatescript.ts) sur Windows PowerShell 5.1 :
 # exe verrouillé puis libéré, appli qui ne se ferme pas, échec avec retour arrière.
 # Les chemins contiennent espaces, accents et crochets, comme chez un vrai joueur.
 param([Parameter(Mandatory = $true)][string]$Script)
@@ -20,12 +20,19 @@ function New-Case([string]$Name) {
   return @{ Dir = $dir; Target = $target; Staged = "$target.new"; Log = (Join-Path $dir 'update-error.txt'); Script = $copy }
 }
 
+function Test-Locked([string]$Path) {
+  try { $s = [IO.File]::Open($Path, 'Open', 'ReadWrite', 'None'); $s.Close(); return $false } catch { return $true }
+}
+
+# Un autre processus garde l'exe ouvert, comme le lanceur portable pendant que l'appli tourne.
+# Commande encodée : Start-Process ne protège pas les guillemets d'une commande en clair.
 function Lock([string]$Path, [int]$Seconds) {
   $env:LOCK_PATH = $Path
-  $env:LOCK_SECONDS = "$Seconds"
-  $p = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command',
-    '$f = [IO.File]::Open($env:LOCK_PATH, "Open", "ReadWrite", "None"); Start-Sleep -Seconds ([int]$env:LOCK_SECONDS); $f.Close()'
-  Start-Sleep -Seconds 2
+  $cmd = '$f = [IO.File]::Open($env:LOCK_PATH, ''Open'', ''ReadWrite'', ''None''); Start-Sleep -Seconds ' + $Seconds + '; $f.Close()'
+  $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
+  $p = Start-Process powershell -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-EncodedCommand', $enc
+  for ($i = 0; $i -lt 20 -and -not (Test-Locked $Path); $i++) { Start-Sleep -Milliseconds 250 }
+  Check (Test-Locked $Path) "verrou posé sur $(Split-Path -Leaf (Split-Path -Parent $Path))"
   return $p
 }
 
@@ -58,7 +65,7 @@ Check ($code -eq 1) "cas 2 : code de sortie 1 (reçu $code)"
 Check ((Get-FileHash -LiteralPath $c.Target).Hash -eq $oldHash) 'cas 2 : exe inchangé'
 Check (-not (Test-Path -LiteralPath $c.Staged)) 'cas 2 : .new supprimé'
 Check ((Test-Path -LiteralPath $c.Log) -and ((Get-Content -LiteralPath $c.Log -Raw) -match 'pas fermée')) 'cas 2 : message d’échec écrit'
-$lock.Kill()
+if (-not $lock.HasExited) { $lock.Kill() }
 
 # 3. Le nouvel exe ne peut pas être mis en place : retour arrière
 $c = New-Case 'rollback'
