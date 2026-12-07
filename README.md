@@ -6,6 +6,13 @@ interactives et prix, en français, avec séparation PvP / PvE.
 > Projet communautaire, **non affilié à Battlestate Games**. L'appli ne lit ni la mémoire du jeu ni
 > ses fichiers d'installation et n'injecte rien dedans. Détail : [Confidentialité et sécurité](docs/confidentialite.md).
 
+<p align="center">
+  <img src="docs/screenshots/planque.png" alt="Planque : ce qu'il manque pour chaque module" width="49%">
+  <img src="docs/screenshots/maps.png" alt="Maps : extracts, transits et quêtes sur la carte" width="49%">
+  <img src="docs/screenshots/quetes.png" alt="Quêtes : suivi par marchand, filtre Kappa" width="49%">
+  <img src="docs/screenshots/histoire.png" alt="Histoire : chapitres, choix et fins" width="49%">
+</p>
+
 ## Ce que fait l'appli
 
 | Onglet              | À quoi il sert                                                                                                                                                                                                       |
