@@ -1,28 +1,42 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { existsSync } from 'fs'
 import { open, readdir, readFile, stat, writeFile } from 'fs/promises'
-import { join } from 'path'
+import { basename, dirname, join } from 'path'
 import { StringDecoder } from 'string_decoder'
 import {
   applyQuestEvent,
   latestLogFolder,
-  parseEvent,
+  logFolderKey,
+  parseEvents,
   splitEntries,
+  WATCHED_LOG,
   type LogEvent
 } from '../shared/gamelog'
+import {
+  buildView,
+  closeOpenRaid,
+  emptyLogData,
+  reduceLog,
+  restoreLogData,
+  type LogData,
+  type LogDataView
+} from '../shared/logdata'
 import type { GameLogSettings, GameLogStatus, GameMode, Quest } from '../shared/types'
 import { getQuests } from './quests'
+import { getPriceIndex } from './prices'
 import { loadQuestProgress, saveQuestProgress } from './progress'
 
 /**
  * Suivi automatique (désactivé par défaut) : lecture seule des fichiers de logs que le jeu écrit
  * sur le disque. Aucun accès au processus du jeu, à sa mémoire ni à son trafic réseau.
+ * Les données tirées des logs (profil, raids, problèmes, gains, ventes) sont gardées par mode dans
+ * userData/logdata-<mode>.json, sans pseudo, identifiant en clair ni IP (voir shared/logdata.ts).
  */
 
 const POLL_MS = 2000
+const SAVE_MS = 5000
 const DEFAULTS: GameLogSettings = { enabled: false, logsPath: null, openMap: true }
-/** Fichiers suivis : les quêtes sont dans les notifications, la map dans application */
-const WATCHED = /(application|notifications)(_\d+)?\.log$/i
+const NO_LIVE: GameLogStatus['live'] = { ping: null, lose: null, connected: false, at: null }
 
 let settings: GameLogSettings = { ...DEFAULTS }
 let status: GameLogStatus = {
@@ -34,7 +48,8 @@ let status: GameLogStatus = {
   inRaid: false,
   lastEvent: null,
   questsUpdated: 0,
-  message: ''
+  message: '',
+  live: NO_LIVE
 }
 let timer: NodeJS.Timeout | null = null
 /** Position lue et reste à relire, par fichier */
@@ -44,6 +59,7 @@ let folder: string | null = null
 let initial = true
 
 const settingsPath = (): string => join(app.getPath('userData'), 'gamelog-settings.json')
+const dataPath = (mode: GameMode): string => join(app.getPath('userData'), `logdata-${mode}.json`)
 
 function emit(patch: Partial<GameLogStatus>): void {
   status = { ...status, ...patch }
@@ -53,20 +69,106 @@ function broadcast(channel: string, payload: unknown): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send(channel, payload)
 }
 
-/**
- * Dossier Logs du jeu : uniquement celui que le joueur a choisi (le jeu n'est ni cherché dans le
- * registre ni sur le disque). Le dossier d'installation est accepté : on y trouve Logs.
- */
-function logsIn(dir: string): string | null {
-  for (const sub of [['Logs'], ['build', 'Logs']]) {
-    const p = join(dir, ...sub)
-    if (existsSync(p)) return p
+// ---------------------------------------------------------------- données par mode
+
+const data = new Map<GameMode, LogData>()
+const dirty = new Set<GameMode>()
+let saveTimer: NodeJS.Timeout | null = null
+
+async function getData(mode: GameMode): Promise<LogData> {
+  let d = data.get(mode)
+  if (!d) {
+    d = await readFile(dataPath(mode), 'utf-8')
+      .then((t) => restoreLogData(JSON.parse(t)))
+      .catch(() => emptyLogData())
+    data.set(mode, d)
   }
-  return existsSync(dir) ? dir : null
+  return d
 }
 
-async function findLogsPath(): Promise<string | null> {
-  return settings.logsPath ? logsIn(settings.logsPath) : null
+async function flushData(): Promise<void> {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = null
+  for (const mode of [...dirty]) {
+    dirty.delete(mode)
+    const d = data.get(mode)
+    if (d) await writeFile(dataPath(mode), JSON.stringify(d)).catch(() => {})
+    broadcast('gamelog:data:changed', mode)
+  }
+}
+
+function setData(mode: GameMode, d: LogData): void {
+  data.set(mode, d)
+  dirty.add(mode)
+  // Écriture et rafraîchissement de l'interface groupés : en raid, les mesures réseau arrivent sans arrêt
+  if (!saveTimer) saveTimer = setTimeout(() => void flushData(), SAVE_MS)
+}
+
+/** Le profil lu dans les logs met à jour le niveau et la faction de l'onglet Quêtes */
+async function applyProfile(mode: GameMode, before: LogData, after: LogData): Promise<void> {
+  const pr = after.profile
+  if (!pr || pr.at === before.profile?.at) return
+  const p = await loadQuestProgress(mode)
+  const faction = pr.side ?? p.faction
+  if (p.level === pr.level && p.faction === faction) return
+  await saveQuestProgress(mode, { ...p, level: pr.level, faction })
+  broadcast('quests:progress:changed', mode)
+}
+
+async function questName(mode: GameMode): Promise<(id: string) => string | null> {
+  const byId = await questsById(mode).catch(() => new Map<string, Quest>())
+  return (id) => byId.get(id)?.name ?? null
+}
+
+async function getView(mode: GameMode): Promise<LogDataView> {
+  const d = await getData(mode)
+  const index = await getPriceIndex(mode).catch(() => null)
+  const items = new Map((index?.index.items ?? []).map((i) => [i.id, i]))
+  return buildView(
+    mode,
+    d,
+    (tpl) => {
+      const it = items.get(tpl)
+      return it ? { name: it.name, icon: it.iconLink } : null
+    },
+    await questName(mode)
+  )
+}
+
+// ---------------------------------------------------------------- dossiers
+
+/**
+ * Dossier Logs du jeu : uniquement celui que le joueur a choisi (le jeu n'est ni cherché dans le
+ * registre ni sur le disque). Accepte le dossier d'installation, le dossier Logs, un dossier de
+ * session log_… (on remonte) ou le dossier qui contient l'installation.
+ */
+async function resolveLogs(dir: string): Promise<{ path: string | null; detail: string }> {
+  const candidates = [join(dir, 'Logs'), join(dir, 'build', 'Logs'), dir]
+  if (/^log_/i.test(basename(dir))) candidates.unshift(dirname(dir))
+  const subs = await readdir(dir, { withFileTypes: true }).catch(() => [])
+  for (const s of subs) if (s.isDirectory()) candidates.push(join(dir, s.name, 'Logs'))
+  let first: { path: string; names: string[] } | null = null
+  for (const c of candidates) {
+    if (!existsSync(c)) continue
+    const names = await readdir(c).catch(() => null)
+    if (!names) continue
+    if (latestLogFolder(names)) return { path: c, detail: '' }
+    first ??= { path: c, names }
+  }
+  if (!first) return { path: null, detail: `dossier introuvable : ${dir}` }
+  const sample = first.names.slice(0, 3).join(', ')
+  return {
+    path: first.path,
+    detail: `${first.names.length} élément(s) dans ${first.path}, aucun dossier « log_AAAA.MM.JJ_… »${
+      sample ? ` (ex. ${sample})` : ''
+    }`
+  }
+}
+
+async function findLogsPath(): Promise<{ path: string | null; detail: string }> {
+  return settings.logsPath
+    ? resolveLogs(settings.logsPath)
+    : { path: null, detail: 'aucun dossier choisi' }
 }
 
 /** Fichiers suivis d'un dossier de session (et de ses sous-dossiers) */
@@ -75,7 +177,7 @@ async function logFiles(dir: string): Promise<string[]> {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const p = join(dir, e.name)
     if (e.isDirectory()) out.push(...(await logFiles(p)))
-    else if (WATCHED.test(e.name)) out.push(p)
+    else if (WATCHED_LOG.test(e.name)) out.push(p)
   }
   return out
 }
@@ -83,8 +185,8 @@ async function logFiles(dir: string): Promise<string[]> {
 let questsCache: { mode: GameMode; byId: Map<string, Quest> } | null = null
 async function questsById(mode: GameMode): Promise<Map<string, Quest>> {
   if (questsCache?.mode !== mode) {
-    const data = await getQuests(mode)
-    questsCache = { mode, byId: new Map(data.quests.map((q) => [q.id, q])) }
+    const d = await getQuests(mode)
+    questsCache = { mode, byId: new Map(d.quests.map((q) => [q.id, q])) }
   }
   return questsCache.byId
 }
@@ -103,13 +205,40 @@ async function applyQuests(mode: GameMode, events: LogEvent[]): Promise<number> 
   return quests.length
 }
 
+/** Événements d'un mode → quêtes, données du journal, profil */
+async function applyMode(mode: GameMode, events: LogEvent[], quests: boolean): Promise<number> {
+  if (!events.length) return 0
+  const n = quests ? await applyQuests(mode, events) : 0
+  const before = await getData(mode)
+  const after = reduceLog(before, events)
+  if (after.lastTime !== before.lastTime) {
+    setData(mode, after)
+    await applyProfile(mode, before, after)
+  }
+  return n
+}
+
+function live(e: LogEvent): void {
+  if (e.kind === 'net-stats')
+    emit({ live: { ping: e.rtt, lose: e.lose, connected: true, at: e.time } })
+  else if (e.kind === 'net-state')
+    emit({
+      live:
+        e.state === 'disconnected'
+          ? NO_LIVE
+          : { ...status.live, connected: e.state === 'connected', at: e.time }
+    })
+  else if (e.kind === 'raid-end') emit({ live: NO_LIVE })
+}
+
 async function handle(events: LogEvent[]): Promise<void> {
   let mode = status.mode
   const pending: LogEvent[] = []
   const flush = async (): Promise<void> => {
     // Sans « Session mode » lu, on ne sait pas quel fichier mettre à jour : on attend
     if (pending.length && mode) {
-      const n = await applyQuests(mode, pending.splice(0))
+      // Au premier passage, les quêtes déjà passées de la session ne sont pas rejouées
+      const n = await applyMode(mode, pending.splice(0), !initial)
       if (n) emit({ questsUpdated: status.questsUpdated + n })
     }
   }
@@ -118,8 +247,8 @@ async function handle(events: LogEvent[]): Promise<void> {
       await flush()
       mode = e.mode
       emit({ mode })
-    } else if (e.kind === 'quest') pending.push(e)
-    else if (e.kind === 'raid-map') {
+    } else pending.push(e)
+    if (e.kind === 'raid-map') {
       emit({ map: e.map, inRaid: false })
       if (settings.openMap && e.online && !initial) broadcast('gamelog:raid', { map: e.map, mode })
     } else if (e.kind === 'raid-start') emit({ inRaid: true })
@@ -127,12 +256,14 @@ async function handle(events: LogEvent[]): Promise<void> {
       emit({ inRaid: false })
       if (!initial) broadcast('gamelog:raid-end', null)
     }
-    emit({ lastEvent: describe(e) })
+    live(e)
+    const d = describe(e)
+    if (d) emit({ lastEvent: d })
   }
   await flush()
 }
 
-function describe(e: LogEvent): string {
+function describe(e: LogEvent): string | null {
   const at = e.time.slice(11, 19)
   switch (e.kind) {
     case 'mode':
@@ -145,8 +276,20 @@ function describe(e: LogEvent): string {
       return `${at} · fin du raid`
     case 'quest':
       return `${at} · quête ${e.status === 'started' ? 'commencée' : e.status === 'finished' ? 'terminée' : 'ratée'}`
+    case 'profile':
+      return `${at} · profil lu (niveau ${e.profile.level})`
+    case 'flea-sale':
+      return `${at} · vente au marché aux puces`
+    case 'matching-failed':
+      return `${at} · recherche de partie ${e.reason === 'cancelled' ? 'annulée' : 'interrompue'}`
+    case 'net-timeout':
+      return `${at} · coupure réseau`
+    default:
+      return null
   }
 }
+
+const parseText = (text: string): LogEvent[] => splitEntries(text).entries.flatMap(parseEvents)
 
 /** Lit ce qui a été ajouté à un fichier depuis le dernier passage */
 async function readNew(path: string, fromStart: boolean): Promise<LogEvent[]> {
@@ -165,7 +308,7 @@ async function readNew(path: string, fromStart: boolean): Promise<LogEvent[]> {
     f.pos += bytesRead
     const { entries, rest } = splitEntries(f.rest + f.decoder.write(buf.subarray(0, bytesRead)))
     f.rest = rest
-    return entries.map(parseEvent).filter((e): e is LogEvent => e !== null)
+    return entries.flatMap(parseEvents)
   } finally {
     await fh.close()
   }
@@ -174,29 +317,38 @@ async function readNew(path: string, fromStart: boolean): Promise<LogEvent[]> {
 async function poll(): Promise<void> {
   if (!settings.enabled) return
   try {
-    const logs = await findLogsPath()
+    const { path: logs, detail } = await findLogsPath()
     if (!logs) {
       emit({
         logsPath: null,
         folder: null,
-        message:
-          "Choisis le dossier d'installation du jeu (ou son dossier Logs) pour démarrer le suivi."
+        message: `Choisis le dossier d'installation du jeu (ou son dossier Logs) pour démarrer le suivi (${detail}).`
       })
     } else {
       const latest = latestLogFolder(await readdir(logs))
       if (!latest)
-        emit({ logsPath: logs, folder: null, message: 'Aucune session de jeu dans ce dossier.' })
+        emit({
+          logsPath: logs,
+          folder: null,
+          message: `Aucune session de jeu dans ce dossier : ${detail}`
+        })
       else {
         // Nouvelle session du jeu : ses fichiers sont lus depuis le début (le mode est en tête)
         const fresh = folder !== null && latest !== folder
         if (latest !== folder) {
           files.clear()
           folder = latest
+          if (fresh)
+            for (const m of ['regular', 'pve'] as const) {
+              const d = await getData(m)
+              const c = closeOpenRaid(d)
+              if (c !== d) setData(m, c)
+            }
         }
         const events: LogEvent[] = []
         for (const p of await logFiles(join(logs, latest))) {
-          const isNew = !files.has(p)
-          events.push(...(await readNew(p, fresh || (isNew && /application/i.test(p)))))
+          // Session en cours à l'activation : tout est relu (le journal ignore ce qu'il a déjà vu)
+          events.push(...(await readNew(p, fresh || !files.has(p))))
         }
         // Les fichiers sont lus l'un après l'autre : on remet les événements dans l'ordre
         events.sort((a, b) => a.time.localeCompare(b.time))
@@ -223,32 +375,51 @@ function start(): void {
 function stop(): void {
   if (timer) clearTimeout(timer)
   timer = null
-  emit({ watching: false, inRaid: false })
+  emit({ watching: false, inRaid: false, live: NO_LIVE })
+  void flushData()
 }
 
 /**
- * Rattrapage : relit les notifications de toutes les sessions enregistrées, dans l'ordre, pour
- * remettre à jour les quêtes commencées et terminées avant l'activation du suivi.
+ * Rattrapage : relit toutes les sessions enregistrées, dans l'ordre, pour remettre à jour les
+ * quêtes et reconstruire le journal (profil, raids, problèmes, gains, ventes) de zéro.
  */
 async function importHistory(): Promise<{ events: number; sessions: number }> {
-  const logs = await findLogsPath()
-  if (!logs) throw new Error("Choisis d'abord le dossier du jeu.")
-  const sessions = (await readdir(logs)).filter((n) => /^log_/.test(n))
-  const events: LogEvent[] = []
-  for (const s of sessions)
-    for (const p of await logFiles(join(logs, s))) {
-      const { entries } = splitEntries((await readFile(p, 'utf8')) + '\n')
-      events.push(...entries.map(parseEvent).filter((e): e is LogEvent => e !== null))
-    }
-  events.sort((a, b) => a.time.localeCompare(b.time))
-  // Chaque session commence par son mode : on regroupe les quêtes par mode
+  const { path: logs, detail } = await findLogsPath()
+  if (!logs) throw new Error(`Choisis d'abord le dossier du jeu (${detail}).`)
+  const sessions = (await readdir(logs))
+    .filter((n) => logFolderKey(n) !== null)
+    .sort((a, b) => logFolderKey(a)!.localeCompare(logFolderKey(b)!))
   const byMode: Record<GameMode, LogEvent[]> = { regular: [], pve: [] }
-  let mode: GameMode | null = null
-  for (const e of events) {
-    if (e.kind === 'mode') mode = e.mode
-    else if (e.kind === 'quest' && mode) byMode[mode].push(e)
+  const rebuilt: Record<GameMode, LogData> = { regular: emptyLogData(), pve: emptyLogData() }
+  for (const s of sessions) {
+    const events: LogEvent[] = []
+    for (const p of await logFiles(join(logs, s)))
+      events.push(...parseText((await readFile(p, 'utf8')) + '\n'))
+    events.sort((a, b) => a.time.localeCompare(b.time))
+    // Chaque session commence par son mode
+    const session: Record<GameMode, LogEvent[]> = { regular: [], pve: [] }
+    let mode: GameMode | null = null
+    for (const e of events) {
+      if (e.kind === 'mode') mode = e.mode
+      else if (mode) session[mode].push(e)
+    }
+    for (const m of ['regular', 'pve'] as const) {
+      byMode[m].push(...session[m].filter((e) => e.kind === 'quest'))
+      // Un raid ne se prolonge pas d'une session à l'autre
+      const d = reduceLog(rebuilt[m], session[m])
+      rebuilt[m] = closeOpenRaid({ ...d, pending: { ...d.pending, candidates: [] } })
+    }
   }
   const n = (await applyQuests('regular', byMode.regular)) + (await applyQuests('pve', byMode.pve))
+  for (const m of ['regular', 'pve'] as const) {
+    const before = await getData(m)
+    // Le journal reconstruit remplace l'ancien, sauf si l'historique est vide pour ce mode
+    if (rebuilt[m].lastTime) {
+      setData(m, rebuilt[m])
+      await applyProfile(m, before, rebuilt[m])
+    }
+  }
+  await flushData()
   emit({ questsUpdated: status.questsUpdated + n })
   return { events: n, sessions: sessions.length }
 }
@@ -274,6 +445,9 @@ export async function initGameLog(): Promise<void> {
   ipcMain.handle('gamelog:get', () => ({ settings, status }))
   ipcMain.handle('gamelog:save', (_e, patch: Partial<GameLogSettings>) => saveSettings(patch ?? {}))
   ipcMain.handle('gamelog:import', () => importHistory())
+  ipcMain.handle('gamelog:data', (_e, mode: GameMode) =>
+    getView(mode === 'pve' ? 'pve' : 'regular')
+  )
   ipcMain.handle('gamelog:pick', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     const opts = {
@@ -283,5 +457,6 @@ export async function initGameLog(): Promise<void> {
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     return r.canceled || !r.filePaths[0] ? settings : saveSettings({ logsPath: r.filePaths[0] })
   })
+  app.on('before-quit', () => void flushData())
   if (settings.enabled) start()
 }

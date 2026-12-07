@@ -22,6 +22,7 @@ import type {
 } from '../shared/types'
 import type { StoryProgress } from '../shared/story/model.ts'
 import type { KeepEntry, KeepFilters } from '../shared/keep'
+import type { LogDataView } from '../shared/logdata'
 import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
@@ -87,6 +88,12 @@ const api = {
     const handler = (_e: unknown, s: GameLogStatus): void => cb(s)
     ipcRenderer.on('gamelog:status', handler)
     return () => ipcRenderer.removeListener('gamelog:status', handler)
+  },
+  getLogData: (mode: GameMode): Promise<LogDataView> => ipcRenderer.invoke('gamelog:data', mode),
+  onLogData: (cb: (mode: GameMode) => void): (() => void) => {
+    const handler = (_e: unknown, mode: GameMode): void => cb(mode)
+    ipcRenderer.on('gamelog:data:changed', handler)
+    return () => ipcRenderer.removeListener('gamelog:data:changed', handler)
   },
   onRaid: (cb: (r: { map: string; mode: GameMode | null }) => void): (() => void) => {
     const handler = (_e: unknown, r: { map: string; mode: GameMode | null }): void => cb(r)
