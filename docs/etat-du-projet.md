@@ -23,6 +23,7 @@ le précédent, jamais un cumul.
 | Onglet | État | Fichiers clés |
 |---|---|---|
 | **Planque** | Fonctionne. Vue « Priorités » (ordre des améliorations), réglage des niveaux par zone, « Marquer comme construite » (monte le niveau et retire les objets de l'inventaire), vues « Par item » et « Par zone ». | `src/shared/priorities.ts`, `src/renderer/src/pages/HideoutPriorities.tsx`, `HideoutPage.tsx`, `src/main/tarkov.ts` |
+| **Loot** | Fonctionne (non vérifié visuellement au 08/12/2026). Où trouver un objet (points d'apparition, accès libre ou derrière une clé), page des clés (prix marché, portes, loot proche estimé) ; repères sur la carte ouverts depuis la page. | `src/shared/{mapkeys,lootspawns,lootlist,mapmarkers}.ts`, `LootPage.tsx`, `ItemsView.tsx`, `KeysPage.tsx`, `src/main/maps.ts` |
 | **Marché** | Fonctionne. Prix tarkov.dev (cache 15 min), favoris, classement par prix par case, variation 48 h. | `src/main/market.ts`, `MarketPage.tsx` |
 | **Quêtes** | Fonctionne. Import ponctuel depuis les logs du jeu, filtre « En cours » par défaut, objectifs / prérequis / objets et prix, statut modifiable. | `src/main/questLogs.ts`, `src/main/tasks.ts`, `src/shared/quests.ts`, `QuestsPage.tsx` |
 | **Scan inventaire** | Capture des pages de la « Recherche d'objet » du stash, puis **reconnaissance des objets** (nouveau, en test). | voir §4 |

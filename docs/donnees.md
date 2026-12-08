@@ -6,10 +6,15 @@
 | ----------------------------------------- | ---------------------------------------------------------------------------------- |
 | Items, prix, planque, quêtes, traductions | `https://json.tarkov.dev` (fichiers JSON statiques)                                |
 | Cartes, tuiles et positions               | `https://assets.tarkov.dev` et la carte interactive de tarkov.dev                  |
+| Clés, portes à clé, loot au sol           | `https://json.tarkov.dev` (cartes : `locks`, `lootLoose`, `lootContainers`)        |
+| Récompenses de quêtes, icônes de planque  | `https://json.tarkov.dev` (`finishRewards`, `imageLink`)                           |
 | Compétences, maîtrise d'armes             | Wiki Escape from Tarkov (page de chaque compétence et « Weapon mastery »), traduit |
 | Chapitres d'histoire                      | Rédigés à partir du wiki Escape from Tarkov (liens vers chaque page)               |
 | Positions des étapes d'histoire           | Portes verrouillées des cartes tarkov.dev (exactes) ou secteur approximatif        |
 | Mises à jour                              | Releases GitHub du dépôt                                                           |
+
+Le loot et les clés viennent des points d'apparition de tarkov.dev : il n'y a **ni probabilité ni
+contenu des pièces**. Le loot « proche d'une porte » est une estimation.
 
 Les histoires n'ont pas de coordonnées dans les données publiques : les étapes sans position
 restent dans la liste, avec leur description, et sont signalées comme « position pas encore
