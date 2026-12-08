@@ -1,3 +1,4 @@
+import { activatable } from '../a11y'
 import { useEffect, useState } from 'react'
 import { QUEST_MEDIA } from '../../../shared/questmedia'
 import type { QuestMediaView } from '../../../shared/types'
@@ -38,7 +39,13 @@ export default function QuestMedia({ questId }: { questId: string }): React.JSX.
         {view.images.map((i) => (
           <figure key={i.file}>
             {i.src ? (
-              <img src={i.src} alt={i.caption} onClick={() => setBig(i.src)} />
+              <img
+                src={i.src}
+                alt={i.caption}
+                role="button"
+                aria-label={`Agrandir : ${i.caption}`}
+                {...activatable(() => setBig(i.src))}
+              />
             ) : (
               <div className="quest-media-empty">{i.file}</div>
             )}
@@ -47,7 +54,14 @@ export default function QuestMedia({ questId }: { questId: string }): React.JSX.
         ))}
       </div>
       {big && (
-        <div className="quest-media-big" onClick={() => setBig(null)}>
+        <div
+          className="quest-media-big"
+          role="dialog"
+          aria-label="Image agrandie"
+          {...activatable(() => setBig(null))}
+          onKeyDownCapture={(e) => e.key === 'Escape' && setBig(null)}
+          ref={(el) => el?.focus()}
+        >
           <img src={big} alt="" />
         </div>
       )}

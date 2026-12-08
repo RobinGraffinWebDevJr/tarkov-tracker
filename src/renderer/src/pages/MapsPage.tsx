@@ -1,3 +1,4 @@
+import { activatable, pressable } from '../a11y'
 import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests, setSharedMaps } from '../shared'
 import { fold, loadPlanned } from '../plannedQuests'
@@ -246,7 +247,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     <>
       <div className="topbar">
         <h2>Maps</h2>
-        <select value={map?.normalizedName ?? ''} onChange={(e) => selectMap(e.target.value)}>
+        <select
+          aria-label="Carte"
+          value={map?.normalizedName ?? ''}
+          onChange={(e) => selectMap(e.target.value)}
+        >
           {maps.map((m) => (
             <option key={m.id} value={m.normalizedName}>
               {m.name}
@@ -300,7 +305,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               Histoire{storyShown.length ? ` (${storyShown.length})` : ''}
             </Toggle>
             {layers.story && chaptersHere.length > 0 && (
-              <select value={storyFilter} onChange={(e) => setStoryFilter(e.target.value)}>
+              <select
+                aria-label="Chapitres de l'histoire affichés"
+                value={storyFilter}
+                onChange={(e) => setStoryFilter(e.target.value)}
+              >
                 <option value="started">Chapitres en cours</option>
                 <option value="all">Tous les chapitres</option>
                 {chaptersHere.map((c) => (
@@ -314,7 +323,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
             </Toggle>
             {layers.quests && questsHere.length > 0 && (
-              <select value={questFilter} onChange={(e) => setQuestFilter(e.target.value)}>
+              <select
+                aria-label="Quête affichée"
+                value={questFilter}
+                onChange={(e) => setQuestFilter(e.target.value)}
+              >
                 <option value="all">Toutes les quêtes ici</option>
                 {questsHere.map((q) => (
                   <option key={q.id} value={q.id}>
@@ -328,7 +341,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               Noms sur la carte
             </label>
             {map.view?.levels && map.view.levels.length > 1 && (
-              <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>
+              <select
+                aria-label="Niveau de la carte"
+                value={level}
+                onChange={(e) => setLevel(Number(e.target.value))}
+              >
                 {map.view.levels.map((l, i) => (
                   <option key={l} value={i}>
                     {l}
@@ -566,6 +583,34 @@ function MapCanvas({
     <div
       ref={frame}
       className="map-frame"
+      tabIndex={0}
+      role="application"
+      aria-label="Carte. Flèches : déplacer, plus et moins : zoomer, 0 : recentrer. Tab : parcourir les repères."
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || !fit) return
+        const step = 60
+        const zoomBy = (f: number): void =>
+          setZoom((z) => {
+            const k = Math.min(10, Math.max(1, z.k * f))
+            const ratio = k / z.k
+            const cx = fit.frameW / 2 - fit.ox
+            const cy = fit.frameH / 2 - fit.oy
+            return clampPan({ k, x: cx - (cx - z.x) * ratio, y: cy - (cy - z.y) * ratio }, fit)
+          })
+        const move: Record<string, [number, number]> = {
+          ArrowLeft: [step, 0],
+          ArrowRight: [-step, 0],
+          ArrowUp: [0, step],
+          ArrowDown: [0, -step]
+        }
+        if (move[e.key]) {
+          e.preventDefault()
+          const [dx, dy] = move[e.key]
+          setZoom((z) => clampPan({ ...z, x: z.x + dx, y: z.y + dy }, fit))
+        } else if (e.key === '+' || e.key === '=') zoomBy(1.25)
+        else if (e.key === '-') zoomBy(1 / 1.25)
+        else if (e.key === '0') setZoom(NO_ZOOM)
+      }}
       onPointerDown={(e) => {
         drag.current = { x: e.clientX, y: e.clientY, moved: false }
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -626,8 +671,10 @@ function MapCanvas({
                 className={`marker ${m.cls} ${focus === g ? 'focus' : ''}`}
                 style={{ left: `${u * 100}%`, top: `${v * 100}%` }}
                 title={m.detail ?? m.name}
+                aria-label={m.detail ?? m.name}
+                aria-pressed={focus === g}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => onFocus(focus === g ? null : g)}
+                {...pressable(() => onFocus(focus === g ? null : g))}
               >
                 <span className="pin" />
                 {((layers.labels && first) || focus === g) && (
@@ -748,7 +795,7 @@ function MapSidebar({
                 <li
                   key={s.step.id}
                   className={`${focus === id ? 'focus' : ''} ${s.done ? 'done' : ''}`}
-                  onClick={() => s.pos && onFocus(focus === id ? null : id)}
+                  {...activatable(() => s.pos && onFocus(focus === id ? null : id))}
                 >
                   <span className={`dot story ${s.pos?.kind ?? 'none'}`} />
                   <span className="grow">
@@ -826,7 +873,9 @@ function MapSidebar({
                   <li
                     key={o.objective.id}
                     className={focus === o.objective.id ? 'focus' : ''}
-                    onClick={() => onFocus(focus === o.objective.id ? null : o.objective.id)}
+                    {...activatable(() =>
+                      onFocus(focus === o.objective.id ? null : o.objective.id)
+                    )}
                   >
                     <span className="dot quest" />
                     <span className="grow">
@@ -859,7 +908,7 @@ function MapSidebar({
             <li
               key={e.id}
               className={focus === e.id ? 'focus' : ''}
-              onClick={() => onFocus(focus === e.id ? null : e.id)}
+              {...activatable(() => onFocus(focus === e.id ? null : e.id))}
             >
               <span className={`dot ${e.faction}`} />
               <span className="grow">{e.name}</span>
@@ -877,7 +926,7 @@ function MapSidebar({
               <li
                 key={t.id}
                 className={focus === t.id ? 'focus' : ''}
-                onClick={() => onFocus(focus === t.id ? null : t.id)}
+                {...activatable(() => onFocus(focus === t.id ? null : t.id))}
               >
                 <span className="dot transit" />
                 <span className="grow">{t.target ? `Vers ${t.target}` : t.name}</span>

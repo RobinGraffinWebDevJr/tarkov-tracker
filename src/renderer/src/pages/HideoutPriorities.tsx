@@ -1,3 +1,4 @@
+import { pressable } from '../a11y'
 import { useState } from 'react'
 import { formatRub } from '../../../shared/compute'
 import { formatDuration, type Upgrade, type UpgradeState } from '../../../shared/priorities'
@@ -80,7 +81,7 @@ function UpgradeCard({
   const missing = u.items.filter((i) => i.missing > 0)
   return (
     <div className="quest">
-      <div className="quest-head" onClick={() => setOpen(!open)}>
+      <div className="quest-head" aria-expanded={open} {...pressable(() => setOpen(!open))}>
         <span className="arrow">{open ? '▾' : '▸'}</span>
         <span className="muted" style={{ minWidth: 26 }}>
           #{rank}

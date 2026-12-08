@@ -7,7 +7,7 @@
   --muted: #8d93a1;
   --accent: #c8a64b;
   --flea: #5aa9e6;
-  --fir: #e0645c;
+  --fir: #e8746c;
   --trader: #7fc17b;
 }
 * {
@@ -564,13 +564,18 @@ button.link {
   flex: none;
 }
 .toggle {
-  opacity: 0.5;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
+.toggle:not(.on) {
+  /* Désactivé : texte en gris (contraste conservé) plutôt qu'une opacité qui le rend illisible */
+  color: var(--muted);
+}
+.toggle:not(.on) .dot {
+  opacity: 0.45;
+}
 .toggle.on {
-  opacity: 1;
   border-color: var(--c);
 }
 
@@ -803,7 +808,7 @@ section.trader h3 img {
   --savior: #5aa9e6;
   --debtor: #c8a64b;
   --survivor: #7fc17b;
-  --fallen: #e0645c;
+  --fallen: #e8746c;
 }
 .marker.story,
 .dot.story,
@@ -1851,4 +1856,49 @@ body.is-overlay #root {
   padding: 3px 18px 3px 0;
   text-align: left;
   border-bottom: 1px solid #22262c;
+}
+
+/* ---------------------------------------------------------------- accessibilité */
+/* Anneau de focus au clavier (pas au clic) sur tous les contrôles */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.map-frame:focus-visible,
+.quest-head:focus-visible,
+.quest-media-big:focus-visible {
+  outline-offset: -2px;
+}
+li[tabindex]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Transitions courtes : changement d'état moins brutal */
+button,
+.nav,
+.toggle,
+.quest,
+.marker .pin,
+.marker .label {
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    opacity 0.12s ease;
+}
+
+/* Pour qui demande moins d'animation dans son système */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

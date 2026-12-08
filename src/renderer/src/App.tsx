@@ -100,17 +100,30 @@ function App(): React.JSX.Element {
         <ProfileBar />
         <button
           className={`nav ${tab === 'hideout' ? 'active' : ''}`}
+          aria-current={tab === 'hideout' ? 'page' : undefined}
           onClick={() => go('hideout')}
         >
           Planque
         </button>
-        <button className={`nav ${tab === 'market' ? 'active' : ''}`} onClick={() => go('market')}>
+        <button
+          className={`nav ${tab === 'market' ? 'active' : ''}`}
+          aria-current={tab === 'market' ? 'page' : undefined}
+          onClick={() => go('market')}
+        >
           Marché
         </button>
-        <button className={`nav ${tab === 'maps' ? 'active' : ''}`} onClick={() => go('maps')}>
+        <button
+          className={`nav ${tab === 'maps' ? 'active' : ''}`}
+          aria-current={tab === 'maps' ? 'page' : undefined}
+          onClick={() => go('maps')}
+        >
           Maps
         </button>
-        <button className={`nav ${tab === 'scan' ? 'active' : ''}`} onClick={() => go('scan')}>
+        <button
+          className={`nav ${tab === 'scan' ? 'active' : ''}`}
+          aria-current={tab === 'scan' ? 'page' : undefined}
+          onClick={() => go('scan')}
+        >
           Scan inventaire
           {analysis.busy && (
             <span className="muted" style={{ display: 'block', fontSize: 11 }}>
@@ -119,29 +132,51 @@ function App(): React.JSX.Element {
             </span>
           )}
         </button>
-        <button className={`nav ${tab === 'quests' ? 'active' : ''}`} onClick={() => go('quests')}>
+        <button
+          className={`nav ${tab === 'quests' ? 'active' : ''}`}
+          aria-current={tab === 'quests' ? 'page' : undefined}
+          onClick={() => go('quests')}
+        >
           Quêtes
         </button>
         <button
           className={`nav ${tab === 'planner' ? 'active' : ''}`}
+          aria-current={tab === 'planner' ? 'page' : undefined}
           onClick={() => go('planner')}
         >
           Parcours
         </button>
-        <button className={`nav ${tab === 'skills' ? 'active' : ''}`} onClick={() => go('skills')}>
+        <button
+          className={`nav ${tab === 'skills' ? 'active' : ''}`}
+          aria-current={tab === 'skills' ? 'page' : undefined}
+          onClick={() => go('skills')}
+        >
           Compétences
         </button>
-        <button className={`nav ${tab === 'story' ? 'active' : ''}`} onClick={() => go('story')}>
+        <button
+          className={`nav ${tab === 'story' ? 'active' : ''}`}
+          aria-current={tab === 'story' ? 'page' : undefined}
+          onClick={() => go('story')}
+        >
           Histoire
         </button>
-        <button className={`nav ${tab === 'keep' ? 'active' : ''}`} onClick={() => go('keep')}>
+        <button
+          className={`nav ${tab === 'keep' ? 'active' : ''}`}
+          aria-current={tab === 'keep' ? 'page' : undefined}
+          onClick={() => go('keep')}
+        >
           À garder
         </button>
-        <button className={`nav ${tab === 'price' ? 'active' : ''}`} onClick={() => go('price')}>
+        <button
+          className={`nav ${tab === 'price' ? 'active' : ''}`}
+          aria-current={tab === 'price' ? 'page' : undefined}
+          onClick={() => go('price')}
+        >
           Prix
         </button>
         <button
           className={`nav ${tab === 'journal' ? 'active' : ''}`}
+          aria-current={tab === 'journal' ? 'page' : undefined}
           onClick={() => go('journal')}
         >
           Journal de jeu

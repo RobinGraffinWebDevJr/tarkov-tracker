@@ -1,3 +1,4 @@
+import { keyActivate } from '../a11y'
 import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
@@ -194,7 +195,11 @@ export default function QuestsPage({
       </div>
 
       <div className="topbar">
-        <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
+        <select
+          aria-label="Statut des quêtes"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as StatusFilter)}
+        >
           <option value="todo">À faire (disponibles et en cours)</option>
           <option value="available">Disponibles</option>
           <option value="active">En cours</option>
@@ -202,7 +207,7 @@ export default function QuestsPage({
           <option value="done">Terminées</option>
           <option value="all">Toutes</option>
         </select>
-        <select value={trader} onChange={(e) => setTrader(e.target.value)}>
+        <select aria-label="Marchand" value={trader} onChange={(e) => setTrader(e.target.value)}>
           <option value="all">Tous les marchands</option>
           {traders.map((t) => (
             <option key={t.id} value={t.id}>
@@ -210,7 +215,7 @@ export default function QuestsPage({
             </option>
           ))}
         </select>
-        <select value={mapFilter} onChange={(e) => setMapFilter(e.target.value)}>
+        <select aria-label="Map" value={mapFilter} onChange={(e) => setMapFilter(e.target.value)}>
           <option value="all">Toutes les maps</option>
           {(maps?.maps ?? []).map((m) => (
             <option key={m.id} value={m.id}>
@@ -229,6 +234,7 @@ export default function QuestsPage({
         <input
           className="search"
           type="search"
+          aria-label="Rechercher une quête"
           placeholder="Rechercher une quête"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -313,7 +319,7 @@ function QuestRow({
   return (
     <div className={`quest ${status} ${open ? 'open' : ''}`}>
       <div className="quest-head" onClick={onToggle}>
-        <span className="grow">
+        <span className="grow" aria-expanded={open} {...keyActivate(onToggle)}>
           <strong title={q.nameEn ? `En anglais : ${q.nameEn}` : undefined}>{q.name}</strong>
           {q.kappa && <span className="badge currency">Kappa</span>}
           {q.faction !== 'Any' && <span className="badge trader">{q.faction}</span>}
@@ -368,7 +374,13 @@ function QuestRow({
             {q.objectives.map((o) => (
               <li key={o.id}>
                 <span className={o.zones.length || o.points.length ? 'pos' : 'nopos'}>
-                  {o.zones.length || o.points.length ? '📍' : '•'}
+                  {o.zones.length || o.points.length ? (
+                    <span role="img" aria-label="Position sur la carte">
+                      📍
+                    </span>
+                  ) : (
+                    '•'
+                  )}
                 </span>{' '}
                 {o.text}
                 {o.optional && <span className="muted"> (facultatif)</span>}

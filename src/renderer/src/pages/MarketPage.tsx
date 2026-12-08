@@ -55,6 +55,8 @@ function Row({
           className="link"
           style={{ textDecoration: 'none', fontSize: 16 }}
           title={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          aria-pressed={fav}
           onClick={onToggle}
         >
           {fav ? '★' : '☆'}
@@ -255,6 +257,7 @@ export default function MarketPage(): React.JSX.Element {
       <div className="topbar">
         <input
           type="search"
+          aria-label="Chercher un objet"
           placeholder="Chercher un objet…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -262,13 +265,17 @@ export default function MarketPage(): React.JSX.Element {
         />
         {view === 'top' && (
           <>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <select aria-label="Tri" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
               <option value="perSlot">Trier : prix par case</option>
               <option value="avg">Trier : prix moyen</option>
               <option value="change">Trier : variation 48 h</option>
               <option value="offers">Trier : nombre d&apos;offres</option>
             </select>
-            <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+            <select
+              aria-label="Catégorie"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category)}
+            >
               {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => (
                 <option key={c} value={c}>
                   {CATEGORY_LABEL[c]}

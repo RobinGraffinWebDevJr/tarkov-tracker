@@ -68,6 +68,7 @@ function SkillList(): React.JSX.Element {
           onChange={(e) => setText(e.target.value)}
         />
         <select
+          aria-label="Catégorie de compétences"
           value={category}
           onChange={(e) => setCategory(e.target.value as SkillCategory | 'all')}
         >

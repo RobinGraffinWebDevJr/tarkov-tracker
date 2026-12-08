@@ -343,7 +343,12 @@ function StepRow({
   const pin = ctx.progress.pins[s.id]
   return (
     <li className={`step ${done ? 'done' : ''} ${s.optional ? 'optional' : ''}`}>
-      <input type="checkbox" checked={done} onChange={(e) => ctx.toggle(s.id, e.target.checked)} />
+      <input
+        type="checkbox"
+        aria-label={s.text}
+        checked={done}
+        onChange={(e) => ctx.toggle(s.id, e.target.checked)}
+      />
       <div className="grow">
         <div>
           <span className="step-text" onClick={() => ctx.toggle(s.id, !done)}>
@@ -356,7 +361,14 @@ function StepRow({
           {s.map && <span className="badge map">{ctx.mapName(s.map)}</span>}
           {s.wait && <span className="badge wait">Attente : {s.wait}</span>}
         </div>
-        {s.where && <div className="small where">📍 {s.where}</div>}
+        {s.where && (
+          <div className="small where">
+            <span role="img" aria-label="Lieu">
+              📍
+            </span>{' '}
+            {s.where}
+          </div>
+        )}
         {s.items && s.items.length > 0 && (
           <div className="small">
             <strong>Objets :</strong> {s.items.join(' · ')}
