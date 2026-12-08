@@ -467,3 +467,5 @@
 {"id":467,"ts":"2026-12-08 09:30:03","action":"crew_ticket","ref":"pair-q05k","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/raid-scav-carte"}
 {"id":468,"ts":"2026-12-08 09:30:04","action":"issue_created","ref":"pair-derl","summary":"Scan : analyse robuste (workers, busy) et sauvegarde partielle de l'OCR","session":"pty-59417afe","branch":"fix/raid-scav-carte"}
 {"id":469,"ts":"2026-12-08 09:30:04","action":"crew_ticket","ref":"pair-derl","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/raid-scav-carte"}
+{"id":470,"ts":"2026-12-08 09:30:04","action":"issue_created","ref":"pair-e9jr","summary":"Renderer : finally sur les indicateurs de chargement et ErrorBoundary","session":"pty-59417afe","branch":"fix/raid-scav-carte"}
+{"id":471,"ts":"2026-12-08 09:30:04","action":"crew_ticket","ref":"pair-e9jr","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/raid-scav-carte"}
