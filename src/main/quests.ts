@@ -60,7 +60,7 @@ interface RawTrader {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `quests-cache-v4-${mode}.json`)
+  join(app.getPath('userData'), `quests-cache-v5-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -96,6 +96,9 @@ function toObjective(
     points: (o.possibleLocations ?? []).flatMap((l) =>
       l.positions.map((p) => ({ map: l.map, x: p.x, y: p.y, z: p.z }))
     ),
+    // Quantité (40 éliminations, 5 000 dollars…) et maps : le texte du jeu ne les contient pas
+    ...(o.count && o.count > 1 ? { count: o.count } : {}),
+    ...(o.maps?.length ? { maps: o.maps } : {}),
     ...(ITEM_OBJECTIVES.has(o.type)
       ? {
           items: o.type === 'mark' && o.markerItem ? [o.markerItem] : (o.items ?? []),

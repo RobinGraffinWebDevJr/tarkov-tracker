@@ -1,4 +1,5 @@
 import { useGameMode } from '../gameMode'
+import { countLabel, mapsLabel } from '../../../shared/objectiveinfo'
 import { Card, ExpandHead } from '../components/ui'
 import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
@@ -396,7 +397,14 @@ function QuestRow({
                   )}
                 </span>{' '}
                 {o.text}
+                {countLabel(o.count) && (
+                  <>
+                    {' '}
+                    <span className="tag">{countLabel(o.count)}</span>
+                  </>
+                )}
                 {o.optional && <span className="muted"> (facultatif)</span>}
+                {mapsLabel(o, mapName) && <div className="needs">{mapsLabel(o, mapName)}</div>}
                 {o.needs
                   ?.filter((n) => !q.needs?.includes(n))
                   .map((n) => (

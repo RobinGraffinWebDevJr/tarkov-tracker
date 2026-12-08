@@ -1,3 +1,4 @@
+import { MAX_RESTRICTIVE_MAPS } from './objectiveinfo.ts'
 import type { Quest, QuestObjective, QuestProgress, QuestZone } from './types'
 
 export type QuestStatus = 'done' | 'active' | 'available' | 'locked'
@@ -124,6 +125,8 @@ export function questMaps(q: Quest): string[] {
   for (const o of q.objectives) {
     for (const z of o.zones) ids.add(z.map)
     for (const p of o.points) ids.add(p.map)
+    // Une élimination limitée à quelques maps compte aussi (pas celles valables presque partout)
+    if (o.maps && o.maps.length <= MAX_RESTRICTIVE_MAPS) for (const m of o.maps) ids.add(m)
   }
   return [...ids]
 }
