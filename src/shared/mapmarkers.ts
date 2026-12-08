@@ -8,6 +8,8 @@ export interface Marker {
   name: string
   /** Texte affiché quand le repère est sélectionné */
   detail?: string
+  /** Libellé affiché seulement quand le repère est sélectionné (loot : des centaines de points) */
+  quiet?: boolean
   cls: string
   x: number
   z: number
@@ -42,8 +44,9 @@ export function lootMarkers(
   return item.spots.map((p, i) => {
     const needed = (p.keys ?? []).map((id) => byId.get(id)).filter((k) => !!k)
     return {
-      id: `${item.id}:s${i}`,
-      group: `loot:${item.id}`,
+      // Pas de groupe : chaque point se sélectionne seul, sinon un clic les met tous en évidence
+      id: `loot:${item.id}:${i}`,
+      quiet: true,
       name: item.shortName,
       detail: needed.length
         ? `${item.name} : peut apparaître derrière une porte à clé (${needed.map((k) => k.name).join(', ')})`

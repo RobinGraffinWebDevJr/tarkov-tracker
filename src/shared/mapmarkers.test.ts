@@ -60,4 +60,6 @@ test('lootMarkers : points libres et points derrière une clé distingués', () 
   assert.match(m[0].detail ?? '', /sans clé/)
   assert.match(m[1].detail ?? '', /Clé k1/)
   assert.equal(new Set(m.map((x) => x.id)).size, 2)
+  // chaque point se sélectionne seul (pas de groupe) et n'affiche son libellé que sélectionné
+  assert.ok(m.every((x) => x.group === undefined && x.quiet === true))
 })

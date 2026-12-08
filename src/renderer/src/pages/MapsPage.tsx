@@ -717,7 +717,7 @@ function MapCanvas({
                 {...(m.cls.startsWith('loot') ? { tabIndex: -1 } : {})}
               >
                 <span className="pin" />
-                {((layers.labels && first) || focus === g) && (
+                {((layers.labels && first && !m.quiet) || focus === g) && (
                   <span className="label">{focus === g && m.detail ? m.detail : m.name}</span>
                 )}
               </div>
