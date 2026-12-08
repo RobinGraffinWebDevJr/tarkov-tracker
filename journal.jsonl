@@ -493,3 +493,4 @@
 {"id":493,"ts":"2026-12-08 09:36:33","action":"crew_resolved","ref":"490","summary":"Resolved #490: Attaquer pair-e9jr (finally et ErrorBoundary)","tags":"answered:app","session":"pty-59417afe","branch":"fix/scan-robuste"}
 {"id":494,"ts":"2026-12-08 09:36:36","action":"status_changed","ref":"pair-e9jr","summary":"open → in_progress","session":"pty-59417afe","branch":"fix/scan-robuste"}
 {"id":495,"ts":"2026-12-08 09:36:36","action":"note","summary":"Starting: pair-e9jr finally sur les chargements + ErrorBoundary — App.tsx, QuestsPage, MapsPage, HideoutPage","tags":"task","session":"pty-59417afe","branch":"fix/scan-robuste"}
+{"id":496,"ts":"2026-12-08 09:37:54","action":"comment_added","ref":"pair-e9jr","summary":"Implémenté et commité (branche fix/erreurs-renderer, au-dessus de fix/scan-ro...","session":"pty-59417afe","branch":"fix/erreurs-renderer"}
