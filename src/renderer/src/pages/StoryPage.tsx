@@ -1,3 +1,4 @@
+import { emptyMaps, errorText } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import {
   CHAPTERS,
@@ -56,7 +57,10 @@ export default function StoryPage({
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
     let alive = true
-    void window.api.getMaps(mode).then((d) => alive && setMaps(d))
+    window.api
+      .getMaps(mode)
+      .then((d) => alive && setMaps(d))
+      .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
     void window.api.loadStoryProgress(mode).then((p) => {
       if (!alive) return
       setProgress(p)

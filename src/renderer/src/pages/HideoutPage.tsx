@@ -1,3 +1,4 @@
+import { emptyHideout, errorText, keepWithError } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   computeMissing,
@@ -41,8 +42,13 @@ export default function HideoutPage(): React.JSX.Element {
   const refresh = useCallback(
     async (force: boolean) => {
       setLoading(true)
-      setData(await window.api.getHideout(mode, force))
-      setLoading(false)
+      try {
+        setData(await window.api.getHideout(mode, force))
+      } catch (e) {
+        setData((d) => keepWithError(d, emptyHideout(mode, errorText(e))))
+      } finally {
+        setLoading(false)
+      }
     },
     [mode]
   )

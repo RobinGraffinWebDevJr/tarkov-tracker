@@ -11,6 +11,8 @@ import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
 import IconPicker from './components/IconPicker'
+import ErrorBoundary from './components/ErrorBoundary'
+import { errorText } from './ipc'
 import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
 
@@ -46,9 +48,16 @@ function App(): React.JSX.Element {
     const off = window.api.onWarning((m) =>
       setWarnings((cur) => (cur.includes(m) ? cur : [...cur, m]))
     )
+    // Une promesse rejetée sans personne pour l'attraper (appel oublié) : on le dit au lieu de se taire
+    const onRejection = (e: PromiseRejectionEvent): void => {
+      const m = `Erreur inattendue : ${errorText(e.reason)}`
+      setWarnings((cur) => (cur.includes(m) ? cur : [...cur, m]))
+    }
+    window.addEventListener('unhandledrejection', onRejection)
     return () => {
       alive = false
       off()
+      window.removeEventListener('unhandledrejection', onRejection)
     }
   }, [])
   // L'analyse des objets tourne en arrière-plan : on le signale dans le menu quand on est ailleurs
@@ -163,47 +172,49 @@ function App(): React.JSX.Element {
             <button onClick={() => setWarnings([])}>Fermer</button>
           </div>
         )}
-        {tab === 'hideout' && <HideoutPage />}
-        {tab === 'journal' && <JournalPage />}
-        {tab === 'maps' && (
-          <MapsPage
-            key={
-              mapTarget
-                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
-                : 'maps'
-            }
-            target={mapTarget}
-          />
-        )}
-        {tab === 'quests' && (
-          <QuestsPage
-            onShowOnMap={(t) => {
-              setMapTarget(t)
-              setTab('maps')
-            }}
-          />
-        )}
-        {tab === 'story' && (
-          <StoryPage
-            onShowOnMap={(t) => {
-              setMapTarget(t)
-              setTab('maps')
-            }}
-          />
-        )}
-        {tab === 'planner' && (
-          <PlannerPage
-            onOpenMap={(map) => {
-              setMapTarget({ map })
-              setTab('maps')
-            }}
-          />
-        )}
-        {tab === 'skills' && <SkillsPage />}
-        {tab === 'market' && <MarketPage />}
-        {tab === 'scan' && <ScanPage />}
-        {tab === 'keep' && <KeepPage />}
-        {tab === 'price' && <PricePage />}
+        <ErrorBoundary resetKey={tab}>
+          {tab === 'hideout' && <HideoutPage />}
+          {tab === 'journal' && <JournalPage />}
+          {tab === 'maps' && (
+            <MapsPage
+              key={
+                mapTarget
+                  ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
+                  : 'maps'
+              }
+              target={mapTarget}
+            />
+          )}
+          {tab === 'quests' && (
+            <QuestsPage
+              onShowOnMap={(t) => {
+                setMapTarget(t)
+                setTab('maps')
+              }}
+            />
+          )}
+          {tab === 'story' && (
+            <StoryPage
+              onShowOnMap={(t) => {
+                setMapTarget(t)
+                setTab('maps')
+              }}
+            />
+          )}
+          {tab === 'planner' && (
+            <PlannerPage
+              onOpenMap={(map) => {
+                setMapTarget({ map })
+                setTab('maps')
+              }}
+            />
+          )}
+          {tab === 'skills' && <SkillsPage />}
+          {tab === 'market' && <MarketPage />}
+          {tab === 'scan' && <ScanPage />}
+          {tab === 'keep' && <KeepPage />}
+          {tab === 'price' && <PricePage />}
+        </ErrorBoundary>
       </main>
     </div>
   )

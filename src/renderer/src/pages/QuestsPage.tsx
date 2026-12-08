@@ -17,6 +17,7 @@ import {
   type QuestsData
 } from '../../../shared/types'
 import type { MapTarget } from './MapsPage'
+import { emptyMaps, emptyQuests, errorText, keepWithError } from '../ipc'
 import GameLogPanel from '../components/GameLogPanel'
 import QuestMedia from '../components/QuestMedia'
 import type { NamedItem } from '../../../shared/logdata'
@@ -54,8 +55,14 @@ export default function QuestsPage({
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
     let alive = true
-    void window.api.getQuests(mode).then((d) => alive && setData(d))
-    void window.api.getMaps(mode).then((d) => alive && setMaps(d))
+    window.api
+      .getQuests(mode)
+      .then((d) => alive && setData(d))
+      .catch((e) => alive && setData(emptyQuests(mode, errorText(e))))
+    window.api
+      .getMaps(mode)
+      .then((d) => alive && setMaps(d))
+      .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
     void window.api.loadQuestProgress(mode).then((p) => {
       if (!alive) return
       setProgress(p)
@@ -104,8 +111,13 @@ export default function QuestsPage({
 
   const forceRefresh = async (): Promise<void> => {
     setLoading(true)
-    setData(await window.api.getQuests(mode, true))
-    setLoading(false)
+    try {
+      setData(await window.api.getQuests(mode, true))
+    } catch (e) {
+      setData((d) => keepWithError(d, emptyQuests(mode, errorText(e))))
+    } finally {
+      setLoading(false)
+    }
   }
 
   const quests = useMemo(() => data?.quests ?? [], [data])

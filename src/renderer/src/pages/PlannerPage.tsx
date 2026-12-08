@@ -1,3 +1,4 @@
+import { emptyMaps, emptyQuests, errorText } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import { planRaids, type PlannerMap, type PlanTask } from '../../../shared/planner'
 import { questStatus } from '../../../shared/quests'
@@ -44,8 +45,14 @@ export default function PlannerPage({
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
     let alive = true
-    void window.api.getMaps(mode).then((d) => alive && setMaps(d))
-    void window.api.getQuests(mode).then((d) => alive && setQuests(d))
+    window.api
+      .getMaps(mode)
+      .then((d) => alive && setMaps(d))
+      .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
+    window.api
+      .getQuests(mode)
+      .then((d) => alive && setQuests(d))
+      .catch((e) => alive && setQuests(emptyQuests(mode, errorText(e))))
     void window.api.loadQuestProgress(mode).then((p) => alive && setProgress(p))
     return () => {
       alive = false
