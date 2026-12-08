@@ -64,7 +64,13 @@ interface StoryHere {
   pos: { x: number; z: number; kind: 'exact' | 'secteur'; place?: StoryPlace } | null
 }
 
-export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.Element {
+export default function MapsPage({
+  target,
+  onRaidChange
+}: {
+  target?: MapTarget
+  onRaidChange?: (on: boolean) => void
+}): React.JSX.Element {
   const { mode } = useGameMode()
   const [data, setData] = useState<MapsData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -95,6 +101,11 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   const [raid, setRaid] = useState(target?.raid === true)
   // La fin du raid (logs) quitte le mode raid
   useEffect(() => window.api.onRaidEnd(() => setRaid(false)), [])
+  // L'application passe en affichage épuré tant qu'un raid est suivi
+  useEffect(() => {
+    onRaidChange?.(raid)
+    return () => onRaidChange?.(false)
+  }, [raid, onRaidChange])
   const [focus, setFocus] = useState<string | null>(target?.story ? `story:${target.story}` : null)
   const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
   /** Niveau affiché (cartes à plusieurs étages) */
@@ -228,6 +239,12 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   }, [map?.normalizedName, story, targetStep])
   // Par défaut : chapitres en cours (et celui de l'étape demandée), comme les quêtes en cours
   const [storyFilter, setStoryFilter] = useState('started')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  // Réglages qui s'écartent de l'affichage par défaut : rappelés sur le bouton « Filtres »
+  const activeFilters =
+    (layers.story && storyFilter !== 'started' ? 1 : 0) +
+    (layers.quests && questFilter !== 'all' ? 1 : 0) +
+    (layers.labels ? 0 : 1)
   const startedChapters = new Set(
     CHAPTERS.filter((c) => chapterProgress(c, story).status === 'started').map((c) => c.id)
   )
@@ -304,42 +321,9 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
             <Toggle on={layers.story} cls="story" onClick={() => toggle('story')}>
               Histoire{storyShown.length ? ` (${storyShown.length})` : ''}
             </Toggle>
-            {layers.story && chaptersHere.length > 0 && (
-              <select
-                aria-label="Chapitres de l'histoire affichés"
-                value={storyFilter}
-                onChange={(e) => setStoryFilter(e.target.value)}
-              >
-                <option value="started">Chapitres en cours</option>
-                <option value="all">Tous les chapitres</option>
-                {chaptersHere.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
             <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
               Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
             </Toggle>
-            {layers.quests && questsHere.length > 0 && (
-              <select
-                aria-label="Quête affichée"
-                value={questFilter}
-                onChange={(e) => setQuestFilter(e.target.value)}
-              >
-                <option value="all">Toutes les quêtes ici</option>
-                {questsHere.map((q) => (
-                  <option key={q.id} value={q.id}>
-                    {q.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <label className="muted">
-              <input type="checkbox" checked={layers.labels} onChange={() => toggle('labels')} />{' '}
-              Noms sur la carte
-            </label>
             {map.view?.levels && map.view.levels.length > 1 && (
               <select
                 aria-label="Niveau de la carte"
@@ -354,15 +338,59 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
               </select>
             )}
             <span className="spacer" />
-            {map.view && !fullscreen && (
-              <span className="map-hint muted">
-                Molette : zoom · glisser : déplacer · double-clic : recentrer
-              </span>
-            )}
+            <button
+              aria-expanded={filtersOpen}
+              aria-controls="map-filters"
+              onClick={() => setFiltersOpen((o) => !o)}
+            >
+              Filtres{activeFilters > 0 ? ` (${activeFilters})` : ''} {filtersOpen ? '▴' : '▾'}
+            </button>
             <button onClick={toggleFullscreen}>
               {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
             </button>
           </div>
+          {filtersOpen && (
+            <div className="topbar map-filters" id="map-filters">
+              {layers.story && chaptersHere.length > 0 && (
+                <select
+                  aria-label="Chapitres de l'histoire affichés"
+                  value={storyFilter}
+                  onChange={(e) => setStoryFilter(e.target.value)}
+                >
+                  <option value="started">Chapitres en cours</option>
+                  <option value="all">Tous les chapitres</option>
+                  {chaptersHere.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {layers.quests && questsHere.length > 0 && (
+                <select
+                  aria-label="Quête affichée"
+                  value={questFilter}
+                  onChange={(e) => setQuestFilter(e.target.value)}
+                >
+                  <option value="all">Toutes les quêtes ici</option>
+                  {questsHere.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <label className="muted">
+                <input type="checkbox" checked={layers.labels} onChange={() => toggle('labels')} />{' '}
+                Noms sur la carte
+              </label>
+              {map.view && !fullscreen && (
+                <span className="map-hint muted">
+                  Molette : zoom · glisser : déplacer · double-clic : recentrer
+                </span>
+              )}
+            </div>
+          )}
           <div className="map-layout">
             <MapCanvas
               key={`${mode}-${map.normalizedName}-${level}`}

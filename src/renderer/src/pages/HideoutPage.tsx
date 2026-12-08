@@ -1,4 +1,5 @@
 import { useGameMode } from '../gameMode'
+import { Card, Seg } from '../components/ui'
 import { emptyHideout, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -142,20 +143,16 @@ export default function HideoutPage(): React.JSX.Element {
       </div>
 
       <div className="topbar">
-        <div className="seg">
-          <button
-            className={view === 'priorities' ? 'active' : ''}
-            onClick={() => setView('priorities')}
-          >
-            Priorités
-          </button>
-          <button className={view === 'items' ? 'active' : ''} onClick={() => setView('items')}>
-            Par item
-          </button>
-          <button className={view === 'zones' ? 'active' : ''} onClick={() => setView('zones')}>
-            Par zone
-          </button>
-        </div>
+        <Seg
+          label="Vue"
+          value={view}
+          onChange={setView}
+          options={[
+            ['priorities', 'Priorités'],
+            ['items', 'Par item'],
+            ['zones', 'Par zone']
+          ]}
+        />
         {view === 'items' && (
           <>
             <select
@@ -247,15 +244,6 @@ export default function HideoutPage(): React.JSX.Element {
         </div>
       )}
     </>
-  )
-}
-
-function Card({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className="card">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </div>
   )
 }
 

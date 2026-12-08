@@ -1902,3 +1902,44 @@ button,
     scroll-behavior: auto !important;
   }
 }
+
+/* Navigation regroupée */
+.nav-group {
+  margin-bottom: 10px;
+}
+.nav-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  margin: 0 0 4px 2px;
+}
+.sidebar .nav-group .nav {
+  margin-bottom: 4px;
+}
+
+/* Mode raid : barre latérale réduite, commandes plus grosses, filtres secondaires masqués */
+.app.raid-mode {
+  grid-template-columns: 112px 1fr;
+}
+.raid-mode .sidebar {
+  padding: 12px 8px;
+}
+.raid-mode .sidebar h1,
+.raid-mode .profile,
+.raid-mode .nav-title,
+.raid-mode .sidebar-foot {
+  display: none;
+}
+.raid-mode .sidebar .nav {
+  font-size: 12px;
+  padding: 6px 4px;
+}
+.raid-mode .map-stage .topbar .toggle {
+  font-size: 15px;
+  padding: 10px 16px;
+}
+.raid-mode .map-stage .topbar button[aria-controls='map-filters'],
+.raid-mode .map-filters {
+  display: none;
+}

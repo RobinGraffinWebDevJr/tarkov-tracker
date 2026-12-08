@@ -1,5 +1,6 @@
 import { useGameMode } from '../gameMode'
 import { useEffect, useState } from 'react'
+import { Seg } from '../components/ui'
 import GameLogPanel from '../components/GameLogPanel'
 import { avgPing, mapLabel, type LogDataView, type NamedItem } from '../../../shared/logdata'
 import type { GameLogStatus } from '../../../shared/types'
@@ -154,20 +155,18 @@ export default function JournalPage(): React.JSX.Element {
         </div>
       )}
 
-      <div className="seg journal-tabs">
-        {(
-          [
-            ['raids', `Raids (${view?.raids.length ?? 0})`],
-            ['issues', `Problèmes (${view?.issues.length ?? 0})`],
-            ['rewards', `Gains de quêtes (${view?.rewards.length ?? 0})`],
-            ['flea', `Marché aux puces (${view?.sales.length ?? 0})`]
-          ] as const
-        ).map(([k, label]) => (
-          <button key={k} className={section === k ? 'active' : ''} onClick={() => setSection(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <Seg
+        className="journal-tabs"
+        label="Section du journal"
+        value={section}
+        onChange={setSection}
+        options={[
+          ['raids', `Raids (${view?.raids.length ?? 0})`],
+          ['issues', `Problèmes (${view?.issues.length ?? 0})`],
+          ['rewards', `Gains de quêtes (${view?.rewards.length ?? 0})`],
+          ['flea', `Marché aux puces (${view?.sales.length ?? 0})`]
+        ]}
+      />
 
       {!view && <div className="muted">Chargement…</div>}
       {view &&

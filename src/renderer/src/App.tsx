@@ -31,10 +31,42 @@ type Tab =
   | 'price'
   | 'journal'
 
+/** Les 11 écrans, regroupés : tous restent à un clic */
+const NAV: { title: string; items: [Tab, string][] }[] = [
+  {
+    title: 'Progression',
+    items: [
+      ['quests', 'Quêtes'],
+      ['planner', 'Parcours'],
+      ['story', 'Histoire'],
+      ['skills', 'Compétences'],
+      ['hideout', 'Planque']
+    ]
+  },
+  {
+    title: 'Terrain',
+    items: [
+      ['maps', 'Maps'],
+      ['keep', 'À garder'],
+      ['journal', 'Journal de jeu']
+    ]
+  },
+  {
+    title: 'Économie',
+    items: [
+      ['market', 'Marché'],
+      ['price', 'Prix'],
+      ['scan', 'Scan inventaire']
+    ]
+  }
+]
+
 function App(): React.JSX.Element {
   const { setMode } = useGameMode()
   const [tab, setTab] = useState<Tab>('hideout')
   /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
+  /** Raid suivi : l'interface s'épure sur l'onglet Maps */
+  const [raidOn, setRaidOn] = useState(false)
   const [mapTarget, setMapTarget] = useState<MapTarget | undefined>()
   // Les pages déjà visitées restent en mémoire (Activity) : filtres, recherche, carte et défilement
   // sont retrouvés au retour. Une page masquée n'a plus d'effets actifs (écoutes, timers).
@@ -94,93 +126,33 @@ function App(): React.JSX.Element {
     return window.api.onUpdate(setUpdate)
   }, [])
   return (
-    <div className="app">
+    <div className={`app ${raidOn && tab === 'maps' ? 'raid-mode' : ''}`}>
       <aside className="sidebar">
         <h1>TARKOV TRACKER</h1>
         <ProfileBar />
-        <button
-          className={`nav ${tab === 'hideout' ? 'active' : ''}`}
-          aria-current={tab === 'hideout' ? 'page' : undefined}
-          onClick={() => go('hideout')}
-        >
-          Planque
-        </button>
-        <button
-          className={`nav ${tab === 'market' ? 'active' : ''}`}
-          aria-current={tab === 'market' ? 'page' : undefined}
-          onClick={() => go('market')}
-        >
-          Marché
-        </button>
-        <button
-          className={`nav ${tab === 'maps' ? 'active' : ''}`}
-          aria-current={tab === 'maps' ? 'page' : undefined}
-          onClick={() => go('maps')}
-        >
-          Maps
-        </button>
-        <button
-          className={`nav ${tab === 'scan' ? 'active' : ''}`}
-          aria-current={tab === 'scan' ? 'page' : undefined}
-          onClick={() => go('scan')}
-        >
-          Scan inventaire
-          {analysis.busy && (
-            <span className="muted" style={{ display: 'block', fontSize: 11 }}>
-              analyse en cours…{' '}
-              {analysis.step ? `${analysis.step.done}/${analysis.step.total}` : ''}
-            </span>
-          )}
-        </button>
-        <button
-          className={`nav ${tab === 'quests' ? 'active' : ''}`}
-          aria-current={tab === 'quests' ? 'page' : undefined}
-          onClick={() => go('quests')}
-        >
-          Quêtes
-        </button>
-        <button
-          className={`nav ${tab === 'planner' ? 'active' : ''}`}
-          aria-current={tab === 'planner' ? 'page' : undefined}
-          onClick={() => go('planner')}
-        >
-          Parcours
-        </button>
-        <button
-          className={`nav ${tab === 'skills' ? 'active' : ''}`}
-          aria-current={tab === 'skills' ? 'page' : undefined}
-          onClick={() => go('skills')}
-        >
-          Compétences
-        </button>
-        <button
-          className={`nav ${tab === 'story' ? 'active' : ''}`}
-          aria-current={tab === 'story' ? 'page' : undefined}
-          onClick={() => go('story')}
-        >
-          Histoire
-        </button>
-        <button
-          className={`nav ${tab === 'keep' ? 'active' : ''}`}
-          aria-current={tab === 'keep' ? 'page' : undefined}
-          onClick={() => go('keep')}
-        >
-          À garder
-        </button>
-        <button
-          className={`nav ${tab === 'price' ? 'active' : ''}`}
-          aria-current={tab === 'price' ? 'page' : undefined}
-          onClick={() => go('price')}
-        >
-          Prix
-        </button>
-        <button
-          className={`nav ${tab === 'journal' ? 'active' : ''}`}
-          aria-current={tab === 'journal' ? 'page' : undefined}
-          onClick={() => go('journal')}
-        >
-          Journal de jeu
-        </button>
+        <nav aria-label="Sections">
+          {NAV.map((g) => (
+            <div className="nav-group" key={g.title} role="group" aria-label={g.title}>
+              <div className="nav-title">{g.title}</div>
+              {g.items.map(([id, label]) => (
+                <button
+                  key={id}
+                  className={`nav ${tab === id ? 'active' : ''}`}
+                  aria-current={tab === id ? 'page' : undefined}
+                  onClick={() => go(id)}
+                >
+                  {label}
+                  {id === 'scan' && analysis.busy && (
+                    <span className="muted" style={{ display: 'block', fontSize: 11 }}>
+                      analyse en cours…{' '}
+                      {analysis.step ? `${analysis.step.done}/${analysis.step.total}` : ''}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
         <div className="sidebar-foot">
           <IconPicker />
           {update?.kind === 'available' && (
@@ -240,6 +212,7 @@ function App(): React.JSX.Element {
                 : 'maps'
             }
             target={mapTarget}
+            onRaidChange={setRaidOn}
           />
         )}
         {page(

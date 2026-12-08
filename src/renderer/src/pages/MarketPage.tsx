@@ -1,3 +1,4 @@
+import { Seg } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -231,14 +232,15 @@ export default function MarketPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Marché (flea)</h2>
-        <span className="seg">
-          <button className={view === 'favs' ? 'active' : ''} onClick={() => setView('favs')}>
-            Mes favoris
-          </button>
-          <button className={view === 'top' ? 'active' : ''} onClick={() => setView('top')}>
-            Classement
-          </button>
-        </span>
+        <Seg
+          label="Vue"
+          value={view}
+          onChange={setView}
+          options={[
+            ['favs', 'Mes favoris'],
+            ['top', 'Classement']
+          ]}
+        />
         <span className="spacer" />
         <button disabled={loading} onClick={() => void refresh(true)}>
           {loading ? 'Chargement…' : data?.stale ? 'Mise à jour…' : 'Actualiser'}

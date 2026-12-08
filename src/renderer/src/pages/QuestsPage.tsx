@@ -1,5 +1,6 @@
 import { keyActivate } from '../a11y'
 import { useGameMode } from '../gameMode'
+import { Card } from '../components/ui'
 import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -52,6 +53,20 @@ export default function QuestsPage({
   const [mapFilter, setMapFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  // Filtres qui s'écartent de l'affichage par défaut (le statut « À faire » est le défaut)
+  const activeFilters =
+    (status !== 'todo' ? 1 : 0) +
+    (trader !== 'all' ? 1 : 0) +
+    (mapFilter !== 'all' ? 1 : 0) +
+    (kappaOnly ? 1 : 0) +
+    (search.trim() ? 1 : 0)
+  const resetFilters = (): void => {
+    setStatus('todo')
+    setTrader('all')
+    setMapFilter('all')
+    setKappaOnly(false)
+    setSearch('')
+  }
 
   useEffect(() => {
     let alive = true
@@ -239,6 +254,9 @@ export default function QuestsPage({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        {activeFilters > 0 && (
+          <button onClick={resetFilters}>Réinitialiser les filtres ({activeFilters})</button>
+        )}
       </div>
 
       {data && visible.length === 0 && <p className="muted">Aucune quête pour ces filtres.</p>}
@@ -277,15 +295,6 @@ export default function QuestsPage({
         )
       })}
     </>
-  )
-}
-
-function Card({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className="card">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </div>
   )
 }
 
