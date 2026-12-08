@@ -17,7 +17,7 @@ import {
   type QuestsData
 } from '../../../shared/types'
 import type { MapTarget } from './MapsPage'
-import { emptyMaps, emptyQuests, errorText, keepWithError } from '../ipc'
+import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import GameLogPanel from '../components/GameLogPanel'
 import QuestMedia from '../components/QuestMedia'
 import type { NamedItem } from '../../../shared/logdata'
@@ -72,6 +72,9 @@ export default function QuestsPage({
       alive = false
     }
   }, [mode])
+
+  useRefreshed('quests', mode, setData, () => window.api.getQuests(mode))
+  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
 
   // Gains réels lus dans les logs du jeu (récompenses de quêtes terminées)
   const [received, setReceived] = useState<Map<string, NamedItem[]>>(new Map())
@@ -195,7 +198,7 @@ export default function QuestsPage({
         </select>
         <span className="spacer" />
         <button onClick={() => void forceRefresh()} disabled={loading || !data}>
-          {loading || !data ? 'Chargement…' : 'Actualiser'}
+          {loading || !data ? 'Chargement…' : data.stale ? 'Mise à jour…' : 'Actualiser'}
         </button>
       </div>
 

@@ -154,6 +154,15 @@ const api = {
     ipcRenderer.on('update:changed', handler)
     return () => ipcRenderer.removeListener('update:changed', handler)
   },
+  /** Une donnée en cache vient d'être mise à jour en arrière-plan (ou la mise à jour a échoué) */
+  onDataUpdated: (
+    cb: (u: { kind: string; mode: GameMode; error?: string }) => void
+  ): (() => void) => {
+    const handler = (_e: unknown, u: { kind: string; mode: GameMode; error?: string }): void =>
+      cb(u)
+    ipcRenderer.on('data:updated', handler)
+    return () => ipcRenderer.removeListener('data:updated', handler)
+  },
   /** Avertissements du processus principal (progression restaurée, sauvegarde impossible…) */
   getWarnings: (): Promise<string[]> => ipcRenderer.invoke('app:warnings'),
   onWarning: (cb: (message: string) => void): (() => void) => {

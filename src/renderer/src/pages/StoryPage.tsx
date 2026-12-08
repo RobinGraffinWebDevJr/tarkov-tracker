@@ -1,4 +1,4 @@
-import { emptyMaps, errorText } from '../ipc'
+import { emptyMaps, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import {
   CHAPTERS,
@@ -70,6 +70,7 @@ export default function StoryPage({
       alive = false
     }
   }, [mode])
+  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
 
   const ready = loadedFor === mode
   const update = (fn: (p: StoryProgress) => StoryProgress): void => {

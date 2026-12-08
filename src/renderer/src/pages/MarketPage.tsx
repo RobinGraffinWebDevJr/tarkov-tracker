@@ -1,3 +1,4 @@
+import { useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatRub } from '../../../shared/compute'
 import type { GameMode, MarketData, MarketItem } from '../../../shared/types'
@@ -146,6 +147,8 @@ export default function MarketPage(): React.JSX.Element {
     }
   }, [mode])
 
+  useRefreshed('market', mode, setData, () => loadMarket(mode, false))
+
   const toggleFav = (id: string): void =>
     setFavs((prev) => {
       const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -246,7 +249,7 @@ export default function MarketPage(): React.JSX.Element {
           </button>
         </span>
         <button disabled={loading} onClick={() => void refresh(true)}>
-          {loading ? 'Chargement…' : 'Actualiser'}
+          {loading ? 'Chargement…' : data?.stale ? 'Mise à jour…' : 'Actualiser'}
         </button>
       </div>
 

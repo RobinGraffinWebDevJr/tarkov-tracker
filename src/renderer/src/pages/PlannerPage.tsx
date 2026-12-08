@@ -1,4 +1,4 @@
-import { emptyMaps, emptyQuests, errorText } from '../ipc'
+import { emptyMaps, emptyQuests, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import { planRaids, type PlannerMap, type PlanTask } from '../../../shared/planner'
 import { questStatus } from '../../../shared/quests'
@@ -58,6 +58,8 @@ export default function PlannerPage({
       alive = false
     }
   }, [mode])
+  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
+  useRefreshed('quests', mode, setQuests, () => window.api.getQuests(mode))
 
   const all = useMemo(() => quests?.quests ?? [], [quests])
   const done = useMemo(() => new Set(progress.done), [progress.done])

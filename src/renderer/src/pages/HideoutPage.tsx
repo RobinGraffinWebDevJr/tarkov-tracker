@@ -1,4 +1,4 @@
-import { emptyHideout, errorText, keepWithError } from '../ipc'
+import { emptyHideout, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   computeMissing,
@@ -52,6 +52,8 @@ export default function HideoutPage(): React.JSX.Element {
     },
     [mode]
   )
+
+  useRefreshed('hideout', mode, setData, () => window.api.getHideout(mode))
 
   // Changement de mode : on recharge la progression de ce mode (fichier séparé) et ses prix
   useEffect(() => {
@@ -135,7 +137,7 @@ export default function HideoutPage(): React.JSX.Element {
           Prochain niveau seulement
         </label>
         <button onClick={() => void refresh(true)} disabled={loading}>
-          {loading ? 'Chargement…' : 'Actualiser les prix'}
+          {loading ? 'Chargement…' : data?.stale ? 'Mise à jour…' : 'Actualiser les prix'}
         </button>
       </div>
 

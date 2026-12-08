@@ -1,4 +1,4 @@
-import { emptyMaps, errorText } from '../ipc'
+import { emptyMaps, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import { TierBadge, TierLegend } from '../components/TierBadge'
 import { DEFAULT_KEEP_FILTERS, type KeepEntry, type KeepFilters } from '../../../shared/keep'
@@ -33,6 +33,7 @@ export default function KeepPage(): React.JSX.Element {
       .then(setMaps)
       .catch((e) => setMaps(emptyMaps(mode, errorText(e))))
   }, [mode])
+  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
 
   useEffect(() => {
     localStorage.setItem('keepFilters', JSON.stringify(f))

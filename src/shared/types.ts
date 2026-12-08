@@ -44,7 +44,8 @@ export interface HideoutData {
   fetchedAt: number
   /** true si les données viennent du cache disque (API injoignable ou cache encore frais) */
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 /** done = terminée, active = commencée, failed = échouée. Une quête absente n'est pas commencée. */
@@ -182,7 +183,8 @@ export interface MarketData {
   items: MarketItem[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 /** Un objet demandé par un objectif de quête. */
@@ -239,7 +241,8 @@ export interface TasksData {
   tasks: QuestTask[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 export type QuestEventKind = 'start' | 'fail' | 'done'
@@ -335,7 +338,8 @@ export interface MapsData {
   maps: MapInfo[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 export interface MapPoint {
@@ -419,7 +423,8 @@ export interface QuestsData {
   traders: Trader[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 export interface QuestProgress {

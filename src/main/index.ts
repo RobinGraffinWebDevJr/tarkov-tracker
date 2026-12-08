@@ -17,6 +17,7 @@ import {
 } from './progress'
 import { initUpdater } from './updater'
 import { initWarnings } from './warnings'
+import { setNotifier } from './swr'
 import { initScan } from './scan'
 import { closeOverlay, initPriceCheck } from './pricecheck'
 import { getKeepList } from './keep'
@@ -126,6 +127,10 @@ app.whenReady().then(() => {
   ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(asMode(mode), p))
 
   initWarnings()
+  // Mise à jour de données en arrière-plan terminée (ou échouée) : les pages ouvertes se rafraîchissent
+  setNotifier((u) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('data:updated', u)
+  })
   initUpdater()
   initScan()
   void initPriceCheck()

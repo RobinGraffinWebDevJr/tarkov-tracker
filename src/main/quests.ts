@@ -1,3 +1,4 @@
+import { swr } from './swr'
 import { app } from 'electron'
 import { join } from 'path'
 import { readFile, writeFile } from 'fs/promises'
@@ -114,70 +115,71 @@ async function readCache(mode: GameMode): Promise<QuestsData | null> {
   }
 }
 
-export async function getQuests(mode: GameMode, forceRefresh = false): Promise<QuestsData> {
-  const cached = await readCache(mode)
-  if (cached && !forceRefresh && Date.now() - cached.fetchedAt < DATA_TTL_MS) {
-    return { ...cached, fromCache: true }
-  }
-  try {
-    const [tasks, tasksTr, traders, tradersTr, itemsTr, itemsEn] = await Promise.all([
-      getJson<{ data: { tasks: Record<string, RawTask> } }>(`${mode}/tasks`),
-      getJson<{ data: Translations }>(`${mode}/tasks_${LANG}`),
-      getJson<{ data: Record<string, RawTrader> }>(`${mode}/traders`),
-      getJson<{ data: Translations }>(`${mode}/traders_${LANG}`),
-      getJson<{ data: Translations }>(`${mode}/items_${LANG}`),
-      getJson<{ data: Translations }>(`${mode}/items_en`)
-    ])
-    // Nom anglais d'un objet → nom français, pour les objectifs restés en anglais
-    const fr = frItemContext(
-      Object.entries(itemsEn.data)
-        .filter(([k]) => k.endsWith(' Name'))
-        .map(([k, en]): [string, string | undefined] => [en, itemsTr.data[k]])
-    )
-    const nameOf = (id: string): string => itemsTr.data[`${id} Name`] ?? ''
-    const tr = tasksTr.data
-    const quests: Quest[] = Object.values(tasks.data.tasks).map((t) => {
-      const needs = (t.neededKeys ?? []).flatMap((k) => keyNeeds([k.keys], nameOf))
-      const raw = tr[t.name] ?? t.name
-      const name = toFrench(raw, fr)
-      return {
-        id: t.id,
-        name,
-        ...(name !== raw ? { nameEn: raw } : {}),
-        traderId: t.trader,
-        minLevel: t.minPlayerLevel,
-        faction: toFaction(t.factionName),
-        kappa: !!t.kappaRequired,
-        lightkeeper: !!t.lightkeeperRequired,
-        wiki: t.wikiLink ?? null,
-        map: t.map ?? null,
-        requires: t.taskRequirements.map((r) => ({ id: r.task, status: r.status })),
-        ...(needs.length ? { needs } : {}),
-        objectives: t.objectives.map((o) => toObjective(o, tr, nameOf, fr))
-      }
-    })
-    // Ordre du jeu (celui du fichier), seulement les marchands qui donnent des quêtes
-    const withQuests = new Set(quests.map((q) => q.traderId))
-    const traderList: Trader[] = Object.values(traders.data)
-      .filter((t) => withQuests.has(t.id))
-      .map((t) => ({
-        id: t.id,
-        name: tradersTr.data[t.name] ?? t.name,
-        imageLink: t.imageLink ?? null
-      }))
-
-    const data: QuestsData = {
-      mode,
-      quests,
-      traders: traderList,
-      fetchedAt: Date.now(),
-      fromCache: false
+async function fetchQuests(mode: GameMode): Promise<QuestsData> {
+  const [tasks, tasksTr, traders, tradersTr, itemsTr, itemsEn] = await Promise.all([
+    getJson<{ data: { tasks: Record<string, RawTask> } }>(`${mode}/tasks`),
+    getJson<{ data: Translations }>(`${mode}/tasks_${LANG}`),
+    getJson<{ data: Record<string, RawTrader> }>(`${mode}/traders`),
+    getJson<{ data: Translations }>(`${mode}/traders_${LANG}`),
+    getJson<{ data: Translations }>(`${mode}/items_${LANG}`),
+    getJson<{ data: Translations }>(`${mode}/items_en`)
+  ])
+  // Nom anglais d'un objet → nom français, pour les objectifs restés en anglais
+  const fr = frItemContext(
+    Object.entries(itemsEn.data)
+      .filter(([k]) => k.endsWith(' Name'))
+      .map(([k, en]): [string, string | undefined] => [en, itemsTr.data[k]])
+  )
+  const nameOf = (id: string): string => itemsTr.data[`${id} Name`] ?? ''
+  const tr = tasksTr.data
+  const quests: Quest[] = Object.values(tasks.data.tasks).map((t) => {
+    const needs = (t.neededKeys ?? []).flatMap((k) => keyNeeds([k.keys], nameOf))
+    const raw = tr[t.name] ?? t.name
+    const name = toFrench(raw, fr)
+    return {
+      id: t.id,
+      name,
+      ...(name !== raw ? { nameEn: raw } : {}),
+      traderId: t.trader,
+      minLevel: t.minPlayerLevel,
+      faction: toFaction(t.factionName),
+      kappa: !!t.kappaRequired,
+      lightkeeper: !!t.lightkeeperRequired,
+      wiki: t.wikiLink ?? null,
+      map: t.map ?? null,
+      requires: t.taskRequirements.map((r) => ({ id: r.task, status: r.status })),
+      ...(needs.length ? { needs } : {}),
+      objectives: t.objectives.map((o) => toObjective(o, tr, nameOf, fr))
     }
-    await writeFile(dataPath(mode), JSON.stringify(data))
-    return data
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e)
-    if (cached) return { ...cached, fromCache: true, error }
-    return { mode, quests: [], traders: [], fetchedAt: 0, fromCache: true, error }
+  })
+  // Ordre du jeu (celui du fichier), seulement les marchands qui donnent des quêtes
+  const withQuests = new Set(quests.map((q) => q.traderId))
+  const traderList: Trader[] = Object.values(traders.data)
+    .filter((t) => withQuests.has(t.id))
+    .map((t) => ({
+      id: t.id,
+      name: tradersTr.data[t.name] ?? t.name,
+      imageLink: t.imageLink ?? null
+    }))
+
+  const data: QuestsData = {
+    mode,
+    quests,
+    traders: traderList,
+    fetchedAt: Date.now(),
+    fromCache: false
   }
+  await writeFile(dataPath(mode), JSON.stringify(data))
+  return data
 }
+
+export const getQuests = (mode: GameMode, forceRefresh = false): Promise<QuestsData> =>
+  swr({
+    kind: 'quests',
+    mode,
+    force: forceRefresh,
+    ttl: DATA_TTL_MS,
+    read: () => readCache(mode),
+    fetch: () => fetchQuests(mode),
+    empty: (error) => ({ mode, quests: [], traders: [], fetchedAt: 0, fromCache: true, error })
+  })

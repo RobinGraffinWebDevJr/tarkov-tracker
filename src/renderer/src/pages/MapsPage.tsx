@@ -1,5 +1,5 @@
 import { fold, loadPlanned } from '../plannedQuests'
-import { emptyMaps, emptyQuests, errorText, keepWithError } from '../ipc'
+import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { aspectRatio, project } from '../../../shared/mapview'
 import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
@@ -119,6 +119,9 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
       alive = false
     }
   }, [mode])
+
+  useRefreshed('maps', mode, setData, () => window.api.getMaps(mode))
+  useRefreshed('quests', mode, setQuests, () => window.api.getQuests(mode))
 
   const forceRefresh = async (): Promise<void> => {
     setLoading(true)
@@ -257,7 +260,7 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
         )}
         <span className="spacer" />
         <button onClick={() => void forceRefresh()} disabled={loading || !data}>
-          {loading || !data ? 'Chargement…' : 'Actualiser'}
+          {loading || !data ? 'Chargement…' : data.stale ? 'Mise à jour…' : 'Actualiser'}
         </button>
       </div>
 

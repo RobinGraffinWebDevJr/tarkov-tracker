@@ -1,3 +1,4 @@
+import { swr } from './swr'
 import { app } from 'electron'
 import { join } from 'path'
 import { readFile, writeFile } from 'fs/promises'
@@ -33,44 +34,41 @@ async function readCache(mode: GameMode): Promise<MarketData | null> {
   }
 }
 
-export async function getMarket(mode: GameMode, forceRefresh = false): Promise<MarketData> {
-  const cached = await readCache(mode)
-  if (cached && !forceRefresh && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return { ...cached, fromCache: true }
-  }
-  try {
-    const [items, tr] = await Promise.all([
-      getJson<{ data: { items: Record<string, RawMarketItem> | RawMarketItem[] } }>(
-        `${mode}/items`
-      ),
-      getJson<{ data: Record<string, string> }>(`${mode}/items_${LANG}`)
-    ])
-    const list = Array.isArray(items.data.items)
-      ? items.data.items
-      : Object.values(items.data.items)
-    const out: MarketItem[] = list
-      // On ne garde que ce qui a un prix : les objets sans prix n'ont rien à afficher
-      .filter((i) => i.avg24hPrice || i.low24hPrice)
-      .map((i) => ({
-        id: i.id,
-        name: tr.data[`${i.id} Name`] ?? i.name,
-        shortName: tr.data[`${i.id} ShortName`] ?? i.shortName,
-        iconLink: i.iconLink,
-        slots: Math.max(1, i.width * i.height),
-        avg24h: i.avg24hPrice || null,
-        low24h: i.low24hPrice || null,
-        high24h: i.high24hPrice || null,
-        change48hPct: i.changeLast48hPercent ?? null,
-        offers: i.lastOfferCount ?? 0,
-        types: i.types ?? [],
-        onFlea: !(i.types ?? []).includes('noFlea')
-      }))
-    const data: MarketData = { mode, items: out, fetchedAt: Date.now(), fromCache: false }
-    await writeFile(cachePath(mode), JSON.stringify(data))
-    return data
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e)
-    if (cached) return { ...cached, fromCache: true, error }
-    return { mode, items: [], fetchedAt: 0, fromCache: true, error }
-  }
+async function fetchMarket(mode: GameMode): Promise<MarketData> {
+  const [items, tr] = await Promise.all([
+    getJson<{ data: { items: Record<string, RawMarketItem> | RawMarketItem[] } }>(`${mode}/items`),
+    getJson<{ data: Record<string, string> }>(`${mode}/items_${LANG}`)
+  ])
+  const list = Array.isArray(items.data.items) ? items.data.items : Object.values(items.data.items)
+  const out: MarketItem[] = list
+    // On ne garde que ce qui a un prix : les objets sans prix n'ont rien à afficher
+    .filter((i) => i.avg24hPrice || i.low24hPrice)
+    .map((i) => ({
+      id: i.id,
+      name: tr.data[`${i.id} Name`] ?? i.name,
+      shortName: tr.data[`${i.id} ShortName`] ?? i.shortName,
+      iconLink: i.iconLink,
+      slots: Math.max(1, i.width * i.height),
+      avg24h: i.avg24hPrice || null,
+      low24h: i.low24hPrice || null,
+      high24h: i.high24hPrice || null,
+      change48hPct: i.changeLast48hPercent ?? null,
+      offers: i.lastOfferCount ?? 0,
+      types: i.types ?? [],
+      onFlea: !(i.types ?? []).includes('noFlea')
+    }))
+  const data: MarketData = { mode, items: out, fetchedAt: Date.now(), fromCache: false }
+  await writeFile(cachePath(mode), JSON.stringify(data))
+  return data
 }
+
+export const getMarket = (mode: GameMode, forceRefresh = false): Promise<MarketData> =>
+  swr({
+    kind: 'market',
+    mode,
+    force: forceRefresh,
+    ttl: CACHE_TTL_MS,
+    read: () => readCache(mode),
+    fetch: () => fetchMarket(mode),
+    empty: (error) => ({ mode, items: [], fetchedAt: 0, fromCache: true, error })
+  })
