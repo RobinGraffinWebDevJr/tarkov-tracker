@@ -1,3 +1,4 @@
+import { sharedMaps } from '../shared'
 import { emptyMaps, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import { TierBadge, TierLegend } from '../components/TierBadge'
@@ -28,12 +29,11 @@ export default function KeepPage(): React.JSX.Element {
 
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
-    window.api
-      .getMaps(mode)
+    sharedMaps(mode)
       .then(setMaps)
       .catch((e) => setMaps(emptyMaps(mode, errorText(e))))
   }, [mode])
-  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
+  useRefreshed('maps', mode, setMaps, () => sharedMaps(mode))
 
   useEffect(() => {
     localStorage.setItem('keepFilters', JSON.stringify(f))

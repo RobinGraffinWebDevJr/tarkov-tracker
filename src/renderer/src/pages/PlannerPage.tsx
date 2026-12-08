@@ -1,3 +1,4 @@
+import { sharedMaps, sharedQuests } from '../shared'
 import { emptyMaps, emptyQuests, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import { planRaids, type PlannerMap, type PlanTask } from '../../../shared/planner'
@@ -45,12 +46,10 @@ export default function PlannerPage({
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
     let alive = true
-    window.api
-      .getMaps(mode)
+    sharedMaps(mode)
       .then((d) => alive && setMaps(d))
       .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
-    window.api
-      .getQuests(mode)
+    sharedQuests(mode)
       .then((d) => alive && setQuests(d))
       .catch((e) => alive && setQuests(emptyQuests(mode, errorText(e))))
     void window.api.loadQuestProgress(mode).then((p) => alive && setProgress(p))
@@ -58,8 +57,8 @@ export default function PlannerPage({
       alive = false
     }
   }, [mode])
-  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
-  useRefreshed('quests', mode, setQuests, () => window.api.getQuests(mode))
+  useRefreshed('maps', mode, setMaps, () => sharedMaps(mode))
+  useRefreshed('quests', mode, setQuests, () => sharedQuests(mode))
 
   const all = useMemo(() => quests?.quests ?? [], [quests])
   const done = useMemo(() => new Set(progress.done), [progress.done])

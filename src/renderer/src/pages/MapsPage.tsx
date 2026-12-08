@@ -1,3 +1,4 @@
+import { sharedMaps, sharedQuests, setSharedMaps } from '../shared'
 import { fold, loadPlanned } from '../plannedQuests'
 import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -102,12 +103,10 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
     let alive = true
-    window.api
-      .getMaps(mode)
+    sharedMaps(mode)
       .then((d) => alive && setData(d))
       .catch((e) => alive && setData(emptyMaps(mode, errorText(e))))
-    window.api
-      .getQuests(mode)
+    sharedQuests(mode)
       .then((d) => alive && setQuests(d))
       .catch((e) => alive && setQuests(emptyQuests(mode, errorText(e))))
     void window.api.loadQuestProgress(mode).then((p) => alive && setQuestProgress(p))
@@ -120,13 +119,17 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     }
   }, [mode])
 
-  useRefreshed('maps', mode, setData, () => window.api.getMaps(mode))
-  useRefreshed('quests', mode, setQuests, () => window.api.getQuests(mode))
+  useRefreshed('maps', mode, setData, () => sharedMaps(mode))
+  useRefreshed('quests', mode, setQuests, () => sharedQuests(mode))
 
   const forceRefresh = async (): Promise<void> => {
     setLoading(true)
     try {
-      setData(await window.api.getMaps(mode, true))
+      {
+        const d = await window.api.getMaps(mode, true)
+        setSharedMaps(mode, d)
+        setData(d)
+      }
     } catch (e) {
       setData((d) => keepWithError(d, emptyMaps(mode, errorText(e))))
     } finally {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
 import MarketPage from './pages/MarketPage'
 import ScanPage from './pages/ScanPage'
@@ -33,10 +33,22 @@ function App(): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('hideout')
   /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
   const [mapTarget, setMapTarget] = useState<MapTarget | undefined>()
-  const go = (t: Tab): void => {
-    setMapTarget(undefined)
-    setTab(t)
-  }
+  // Les pages déjà visitées restent en mémoire (Activity) : filtres, recherche, carte et défilement
+  // sont retrouvés au retour. Une page masquée n'a plus d'effets actifs (écoutes, timers).
+  const [visited, setVisited] = useState<Set<Tab>>(() => new Set([tab]))
+  if (!visited.has(tab)) setVisited(new Set(visited).add(tab))
+  const page = (id: Tab, node: React.ReactNode): React.ReactNode =>
+    visited.has(id) ? (
+      <Activity key={id} mode={tab === id ? 'visible' : 'hidden'}>
+        <ErrorBoundary resetKey={tab === id ? 'on' : 'off'}>{node}</ErrorBoundary>
+      </Activity>
+    ) : null
+  const main = useRef<HTMLElement>(null)
+  const scrollOf = useRef<Partial<Record<Tab, number>>>({})
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = scrollOf.current[tab] ?? 0
+  }, [tab])
+  const go = (t: Tab): void => setTab(t)
   const [update, setUpdate] = useState<UpdateState | null>(null)
   // Avertissements du processus principal : progression restaurée, sauvegarde impossible…
   const [warnings, setWarnings] = useState<string[]>([])
@@ -163,7 +175,13 @@ function App(): React.JSX.Element {
           </div>
         </div>
       </aside>
-      <main className="main">
+      <main
+        className="main"
+        ref={main}
+        onScroll={(e) => {
+          scrollOf.current[tab] = e.currentTarget.scrollTop
+        }}
+      >
         {warnings.length > 0 && (
           <div className="warn" role="alert">
             {warnings.map((w) => (
@@ -172,49 +190,51 @@ function App(): React.JSX.Element {
             <button onClick={() => setWarnings([])}>Fermer</button>
           </div>
         )}
-        <ErrorBoundary resetKey={tab}>
-          {tab === 'hideout' && <HideoutPage />}
-          {tab === 'journal' && <JournalPage />}
-          {tab === 'maps' && (
-            <MapsPage
-              key={
-                mapTarget
-                  ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
-                  : 'maps'
-              }
-              target={mapTarget}
-            />
-          )}
-          {tab === 'quests' && (
-            <QuestsPage
-              onShowOnMap={(t) => {
-                setMapTarget(t)
-                setTab('maps')
-              }}
-            />
-          )}
-          {tab === 'story' && (
-            <StoryPage
-              onShowOnMap={(t) => {
-                setMapTarget(t)
-                setTab('maps')
-              }}
-            />
-          )}
-          {tab === 'planner' && (
-            <PlannerPage
-              onOpenMap={(map) => {
-                setMapTarget({ map })
-                setTab('maps')
-              }}
-            />
-          )}
-          {tab === 'skills' && <SkillsPage />}
-          {tab === 'market' && <MarketPage />}
-          {tab === 'scan' && <ScanPage />}
-          {tab === 'keep' && <KeepPage />}
-          {tab === 'price' && <PricePage />}
-        </ErrorBoundary>
+        {page('hideout', <HideoutPage />)}
+        {page('journal', <JournalPage />)}
+        {page(
+          'maps',
+          <MapsPage
+            key={
+              mapTarget
+                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
+                : 'maps'
+            }
+            target={mapTarget}
+          />
+        )}
+        {page(
+          'quests',
+          <QuestsPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
+        {page(
+          'story',
+          <StoryPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
+        {page(
+          'planner',
+          <PlannerPage
+            onOpenMap={(map) => {
+              setMapTarget({ map })
+              setTab('maps')
+            }}
+          />
+        )}
+        {page('skills', <SkillsPage />)}
+        {page('market', <MarketPage />)}
+        {page('scan', <ScanPage />)}
+        {page('keep', <KeepPage />)}
+        {page('price', <PricePage />)}
       </main>
     </div>
   )

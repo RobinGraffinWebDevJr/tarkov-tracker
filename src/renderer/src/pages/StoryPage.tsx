@@ -1,3 +1,4 @@
+import { sharedMaps } from '../shared'
 import { emptyMaps, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -57,8 +58,7 @@ export default function StoryPage({
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
     let alive = true
-    window.api
-      .getMaps(mode)
+    sharedMaps(mode)
       .then((d) => alive && setMaps(d))
       .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
     void window.api.loadStoryProgress(mode).then((p) => {
@@ -70,7 +70,7 @@ export default function StoryPage({
       alive = false
     }
   }, [mode])
-  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
+  useRefreshed('maps', mode, setMaps, () => sharedMaps(mode))
 
   const ready = loadedFor === mode
   const update = (fn: (p: StoryProgress) => StoryProgress): void => {

@@ -1,3 +1,4 @@
+import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
 import {
   lockOf,
@@ -55,12 +56,10 @@ export default function QuestsPage({
   useEffect(() => {
     localStorage.setItem('gameMode', mode)
     let alive = true
-    window.api
-      .getQuests(mode)
+    sharedQuests(mode)
       .then((d) => alive && setData(d))
       .catch((e) => alive && setData(emptyQuests(mode, errorText(e))))
-    window.api
-      .getMaps(mode)
+    sharedMaps(mode)
       .then((d) => alive && setMaps(d))
       .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
     void window.api.loadQuestProgress(mode).then((p) => {
@@ -73,8 +72,8 @@ export default function QuestsPage({
     }
   }, [mode])
 
-  useRefreshed('quests', mode, setData, () => window.api.getQuests(mode))
-  useRefreshed('maps', mode, setMaps, () => window.api.getMaps(mode))
+  useRefreshed('quests', mode, setData, () => sharedQuests(mode))
+  useRefreshed('maps', mode, setMaps, () => sharedMaps(mode))
 
   // Gains réels lus dans les logs du jeu (récompenses de quêtes terminées)
   const [received, setReceived] = useState<Map<string, NamedItem[]>>(new Map())
@@ -115,7 +114,11 @@ export default function QuestsPage({
   const forceRefresh = async (): Promise<void> => {
     setLoading(true)
     try {
-      setData(await window.api.getQuests(mode, true))
+      {
+        const d = await window.api.getQuests(mode, true)
+        setSharedQuests(mode, d)
+        setData(d)
+      }
     } catch (e) {
       setData((d) => keepWithError(d, emptyQuests(mode, errorText(e))))
     } finally {
