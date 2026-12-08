@@ -602,3 +602,4 @@
 {"id":602,"ts":"2026-12-08 10:18:31","action":"comment_added","ref":"pair-blzu","summary":"Checklist de validation sous Windows écrite : docs/tests-windows.md (commit 7...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":603,"ts":"2026-12-08 10:18:31","action":"crew_ticket","ref":"pair-blzu","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
 {"id":604,"ts":"2026-12-08 10:18:31","action":"comment_added","ref":"pair-kml5","summary":"Checklist de validation sous Windows écrite : docs/tests-windows.md (commit 7...","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":605,"ts":"2026-12-08 10:18:32","action":"comment_added","ref":"pair-xu71.1","summary":"Checklist de validation sous Windows : docs/tests-windows.md, section C (lign...","session":"pty-59417afe","branch":"feat/navigation"}
