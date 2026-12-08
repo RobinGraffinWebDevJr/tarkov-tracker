@@ -530,3 +530,5 @@
 {"id":530,"ts":"2026-12-08 09:46:25","action":"crew_ticket","ref":"pair-kbr9","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/open-external-https"}
 {"id":531,"ts":"2026-12-08 09:46:25","action":"issue_created","ref":"pair-fwkm","summary":"UX : sélecteur PvP/PvE, niveau et faction globaux","session":"pty-59417afe","branch":"fix/open-external-https"}
 {"id":532,"ts":"2026-12-08 09:46:25","action":"crew_ticket","ref":"pair-fwkm","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/open-external-https"}
+{"id":533,"ts":"2026-12-08 09:46:26","action":"issue_created","ref":"pair-mo9q","summary":"Accessibilité : clavier, focus visible, rôles et contrastes","session":"pty-59417afe","branch":"fix/open-external-https"}
+{"id":534,"ts":"2026-12-08 09:46:26","action":"crew_ticket","ref":"pair-mo9q","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/open-external-https"}
