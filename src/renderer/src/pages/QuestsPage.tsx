@@ -18,6 +18,7 @@ import {
   type MapsData,
   type Quest,
   type QuestProgress,
+  type QuestRewards,
   type QuestsData
 } from '../../../shared/types'
 import type { MapTarget } from './MapsPage'
@@ -298,6 +299,20 @@ export default function QuestsPage({
   )
 }
 
+/** Récompenses prévues, sur une ligne : XP, objets, réputation, compétences, déblocages */
+function rewardText(r: QuestRewards): string {
+  const n = (v: number): string => v.toLocaleString('fr-FR')
+  return [
+    r.xp ? `${n(r.xp)} XP` : null,
+    ...r.items.map((i) => `${i.count > 1 ? `${n(i.count)} × ` : ''}${i.name}`),
+    ...r.standing.map((s) => `réputation ${s.trader} ${s.value > 0 ? '+' : ''}${n(s.value)}`),
+    ...r.skills.map((k) => `${k.skill} +${k.level}`),
+    ...r.unlocks.map((u) => `débloque : ${u}`)
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 function QuestRow({
   quest: q,
   status,
@@ -377,6 +392,11 @@ function QuestRow({
                     `${it.count > 1 ? `${it.count.toLocaleString('fr-FR')} × ` : ''}${it.name}`
                 )
                 .join(' · ')}
+            </p>
+          )}
+          {q.rewards && (
+            <p className="needs">
+              <strong>Récompenses :</strong> {rewardText(q.rewards)}
             </p>
           )}
           {q.needs && q.needs.length > 0 && (

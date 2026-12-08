@@ -383,6 +383,16 @@ export interface QuestRequirement {
   status: string[]
 }
 
+export interface QuestRewards {
+  xp?: number
+  items: { name: string; count: number }[]
+  /** Réputation auprès des marchands (ex. +0,02) */
+  standing: { trader: string; value: number }[]
+  skills: { skill: string; level: number }[]
+  /** Objets débloqués chez un marchand, recettes, accès à un marchand */
+  unlocks: string[]
+}
+
 export interface Quest {
   id: string
   name: string
@@ -400,6 +410,8 @@ export interface Quest {
   /** Clés à avoir sur soi pour la quête, en français */
   needs?: string[]
   objectives: QuestObjective[]
+  /** Récompenses prévues à la fin de la quête (le jeu les affiche, pas les logs) */
+  rewards?: QuestRewards
 }
 
 export interface Trader {

@@ -1,4 +1,5 @@
 import { swr } from './swr'
+import { toRewards, type RawRewards } from '../shared/questrewards'
 import { app } from 'electron'
 import { join } from 'path'
 import { readFile, writeFile } from 'fs/promises'
@@ -49,6 +50,8 @@ interface RawTask {
   lightkeeperRequired?: boolean
   map?: string | null
   neededKeys?: { keys: string[] }[] | null
+  experience?: number
+  finishRewards?: RawRewards
   taskRequirements: { task: string; status: string[] }[]
   objectives: RawObjective[]
 }
@@ -60,7 +63,7 @@ interface RawTrader {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `quests-cache-v6-${mode}.json`)
+  join(app.getPath('userData'), `quests-cache-v7-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -120,16 +123,20 @@ async function readCache(mode: GameMode): Promise<QuestsData | null> {
 }
 
 async function fetchQuests(mode: GameMode): Promise<QuestsData> {
-  const [tasks, tasksTr, traders, tradersTr, itemsTr, itemsEn, mapsTr] = await Promise.all([
-    getJson<{ data: { tasks: Record<string, RawTask> } }>(`${mode}/tasks`),
-    getJson<{ data: Translations }>(`${mode}/tasks_${LANG}`),
-    getJson<{ data: Record<string, RawTrader> }>(`${mode}/traders`),
-    getJson<{ data: Translations }>(`${mode}/traders_${LANG}`),
-    getJson<{ data: Translations }>(`${mode}/items_${LANG}`),
-    getJson<{ data: Translations }>(`${mode}/items_en`),
-    // Noms français des cibles (boss, gardes, renégats…), indexés par leur identifiant
-    getJson<{ data: Translations }>(`${mode}/maps_${LANG}`)
-  ])
+  const [tasks, tasksTr, traders, tradersTr, itemsTr, itemsEn, mapsTr, hideout, hideoutTr] =
+    await Promise.all([
+      getJson<{ data: { tasks: Record<string, RawTask> } }>(`${mode}/tasks`),
+      getJson<{ data: Translations }>(`${mode}/tasks_${LANG}`),
+      getJson<{ data: Record<string, RawTrader> }>(`${mode}/traders`),
+      getJson<{ data: Translations }>(`${mode}/traders_${LANG}`),
+      getJson<{ data: Translations }>(`${mode}/items_${LANG}`),
+      getJson<{ data: Translations }>(`${mode}/items_en`),
+      // Noms français des cibles (boss, gardes, renégats…), indexés par leur identifiant
+      getJson<{ data: Translations }>(`${mode}/maps_${LANG}`),
+      // Zones de la planque : nom de la zone qui débloque une recette
+      getJson<{ data: Record<string, { name: string }> }>(`${mode}/hideout`),
+      getJson<{ data: Translations }>(`${mode}/hideout_${LANG}`)
+    ])
   // Nom anglais d'un objet → nom français, pour les objectifs restés en anglais
   const fr = frItemContext(
     Object.entries(itemsEn.data)
@@ -138,11 +145,24 @@ async function fetchQuests(mode: GameMode): Promise<QuestsData> {
   )
   const nameOf = (id: string): string => itemsTr.data[`${id} Name`] ?? ''
   const tr = tasksTr.data
+  const traderName = (id: string): string => {
+    const t = traders.data[id]
+    return t ? (tradersTr.data[t.name] ?? t.name) : ''
+  }
+  const stationName = (id: string): string => {
+    const s = hideout.data[id]
+    return s ? (hideoutTr.data[s.name] ?? s.name) : ''
+  }
   const mobName = (id: string): string => mapsTr.data[id] ?? ''
   const quests: Quest[] = Object.values(tasks.data.tasks).map((t) => {
     const needs = (t.neededKeys ?? []).flatMap((k) => keyNeeds([k.keys], nameOf))
     const raw = tr[t.name] ?? t.name
     const name = toFrench(raw, fr)
+    const rewards = toRewards(t.finishRewards, t.experience, {
+      item: nameOf,
+      trader: traderName,
+      station: stationName
+    })
     return {
       id: t.id,
       name,
@@ -156,7 +176,8 @@ async function fetchQuests(mode: GameMode): Promise<QuestsData> {
       map: t.map ?? null,
       requires: t.taskRequirements.map((r) => ({ id: r.task, status: r.status })),
       ...(needs.length ? { needs } : {}),
-      objectives: t.objectives.map((o) => toObjective(o, tr, nameOf, fr, mobName))
+      objectives: t.objectives.map((o) => toObjective(o, tr, nameOf, fr, mobName)),
+      ...(rewards ? { rewards } : {})
     }
   })
   // Ordre du jeu (celui du fichier), seulement les marchands qui donnent des quêtes

@@ -2,6 +2,7 @@ import { swr } from './swr'
 import { app } from 'electron'
 import { join } from 'path'
 import { readFile, writeFile } from 'fs/promises'
+import { SKILL_FR } from '../shared/skillnames'
 import type { GameMode, HideoutData, HideoutReq, HideoutStation, ReqKind } from '../shared/types'
 
 /**
@@ -54,28 +55,6 @@ const CURRENCY_IDS = new Set([
 // v2 : les niveaux portent maintenant leurs prérequis (zones, marchands, compétences) et leur durée
 const cachePath = (mode: GameMode): string =>
   join(app.getPath('userData'), `hideout-cache-v2-${mode}.json`)
-
-/** Noms français des compétences citées par la planque (le jeu les écrit en anglais). */
-const SKILL_FR: Record<string, string> = {
-  HideoutManagement: 'Gestion de la planque',
-  Crafting: 'Artisanat',
-  Endurance: 'Endurance',
-  Strength: 'Force',
-  Health: 'Santé',
-  Metabolism: 'Métabolisme',
-  Attention: 'Attention',
-  Perception: 'Perception',
-  Intellect: 'Intellect',
-  Memory: 'Mémoire',
-  Charisma: 'Charisme',
-  Vitality: 'Vitalité',
-  Immunity: 'Immunité',
-  StressResistance: 'Résistance au stress',
-  Covert: 'Mouvement furtif',
-  Search: 'Fouille',
-  MagDrills: 'Manipulation des chargeurs',
-  Sniper: 'Tireur d’élite'
-}
 
 export async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
