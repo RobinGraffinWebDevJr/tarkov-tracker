@@ -551,3 +551,4 @@
 {"id":551,"ts":"2026-12-08 09:51:50","action":"crew_resolved","ref":"548","summary":"Resolved #548: Attaquer pair-fwkm (PvP/PvE, niveau et faction globaux)","tags":"answered:app","session":"pty-59417afe","branch":"feat/etat-onglets"}
 {"id":552,"ts":"2026-12-08 09:52:04","action":"status_changed","ref":"pair-fwkm","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/etat-onglets"}
 {"id":553,"ts":"2026-12-08 09:52:05","action":"note","summary":"Starting: pair-fwkm PvP/PvE, niveau et faction globaux — App.tsx, contexte mode, pages, IPC profil","tags":"task","session":"pty-59417afe","branch":"feat/etat-onglets"}
+{"id":554,"ts":"2026-12-08 09:55:12","action":"comment_added","ref":"pair-fwkm","summary":"Implémenté et commité (branche feat/mode-global, au-dessus de feat/etat-ongle...","session":"pty-59417afe","branch":"feat/mode-global"}
