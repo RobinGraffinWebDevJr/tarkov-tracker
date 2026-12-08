@@ -514,3 +514,4 @@
 {"id":514,"ts":"2026-12-08 09:43:01","action":"status_changed","ref":"pair-9u0m","summary":"open → in_progress","session":"pty-59417afe","branch":"perf/cache-perime-arriere-plan"}
 {"id":515,"ts":"2026-12-08 09:43:01","action":"note","summary":"Starting: pair-9u0m openExternal https seulement — index.ts, pricecheck.ts, questmedia.ts","tags":"task","session":"pty-59417afe","branch":"perf/cache-perime-arriere-plan"}
 {"id":516,"ts":"2026-12-08 09:43:50","action":"auto_commit","summary":"commit: fix(sécurité): n'ouvrir hors de l'appli que des liens https, bloquer la navigation externe","tags":"auto-commit,sha:ba3512a1305f,ticket:pair-9u0m","session":"pty-59417afe","branch":"fix/open-external-https"}
+{"id":517,"ts":"2026-12-08 09:44:48","action":"comment_added","ref":"pair-9u0m","summary":"Fait, branche fix/open-external-https (au-dessus de perf/cache-perime-arriere...","session":"pty-59417afe","branch":"fix/open-external-https"}
