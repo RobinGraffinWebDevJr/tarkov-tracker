@@ -38,7 +38,7 @@ test('objectiveNeeds : arme, tenue, distance, zone, heure', () => {
     'Sans porter : Casque EN',
     'Distance : au moins 50 m',
     'Zone touchée : tête',
-    'Heure du raid : de 22 h à 7 h'
+    'Heure du raid : de 22 h à 7 h (de nuit)'
   ])
   assert.deepEqual(
     objectiveNeeds({ timeFromHour: 0, timeUntilHour: 0 }, nameOf),
@@ -46,4 +46,40 @@ test('objectiveNeeds : arme, tenue, distance, zone, heure', () => {
     'heures vides'
   )
   assert.deepEqual(objectiveNeeds({ distance: { value: 0, compareMethod: '>=' } }, nameOf), [])
+})
+
+import { targetLabel } from './questneeds.ts'
+
+const mob = (id: string): string => ({ bossKilla: 'Killa', bossBully: 'Reshala' })[id] ?? ''
+
+test('targetLabel : n’importe quelle cible = rien, scavs groupés, PMC, boss', () => {
+  assert.equal(targetLabel(['Any'], mob), null)
+  assert.equal(targetLabel([], mob), null)
+  assert.equal(targetLabel(['Savage', 'Marksman', 'assaultGroup'], mob), 'Scavs (tous types)')
+  assert.equal(targetLabel(['AnyPmc'], mob), 'Opérateurs PMC')
+  assert.equal(targetLabel(['Savage'], mob), 'Scavs')
+  assert.equal(targetLabel(['bossKilla', 'bossBully'], mob), 'Killa, Reshala')
+  assert.equal(targetLabel(['inconnu'], mob), 'inconnu')
+})
+
+test('objectiveNeeds : cible, état du joueur, toucher sans tuer, heure de nuit', () => {
+  const lines = objectiveNeeds(
+    {
+      targetNames: ['AnyPmc'],
+      shotType: 'hit',
+      playerHealthEffect: { effects: ['Tremor'] },
+      enemyHealthEffect: { effects: ['Pain'] },
+      timeFromHour: 22,
+      timeUntilHour: 7
+    },
+    nameOf,
+    mob
+  )
+  assert.deepEqual(lines, [
+    'Cible : Opérateurs PMC',
+    'Toucher la cible suffit (pas besoin de la tuer)',
+    'Vous devez avoir : tremblements',
+    'La cible doit avoir : douleur',
+    'Heure du raid : de 22 h à 7 h (de nuit)'
+  ])
 })

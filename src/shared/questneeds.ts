@@ -14,7 +14,56 @@ export interface NeedsInput {
   bodyParts?: string[] | null
   timeFromHour?: number | null
   timeUntilHour?: number | null
+  /** Types de cibles d'une élimination (Any, AnyPmc, Savage, bossKilla…) */
+  targetNames?: string[] | null
+  /** « hit » : toucher suffit, sans tuer */
+  shotType?: string | null
+  playerHealthEffect?: { effects?: string[] | null } | null
+  enemyHealthEffect?: { effects?: string[] | null } | null
 }
+
+/** Cibles qui, ensemble, veulent dire « les scavs » (tous les types de scavs) */
+const SCAV_TARGETS = ['Savage', 'Marksman', 'assaultGroup']
+
+const EFFECT_FR: Record<string, string> = {
+  Pain: 'douleur',
+  Tremor: 'tremblements',
+  Stun: 'étourdissement',
+  Contusion: 'commotion',
+  Bleeding: 'saignement',
+  LightBleeding: 'saignement léger',
+  HeavyBleeding: 'saignement lourd',
+  Fracture: 'fracture',
+  Intoxication: 'intoxication',
+  Exhaustion: 'épuisement',
+  Dehydration: 'déshydratation',
+  Flashbang: 'aveuglement (grenade incapacitante)'
+}
+
+/** « Scavs (tous types) », « Opérateurs PMC », « Killa »… ; null quand n'importe quelle cible */
+export function targetLabel(
+  names: string[] | null | undefined,
+  mobName: (id: string) => string
+): string | null {
+  const list = [...new Set(names ?? [])]
+  if (list.length === 0 || list.includes('Any')) return null
+  const out: string[] = []
+  if (SCAV_TARGETS.every((t) => list.includes(t))) out.push('Scavs (tous types)')
+  for (const n of list) {
+    if (SCAV_TARGETS.includes(n) && out[0] === 'Scavs (tous types)') continue
+    if (n === 'AnyPmc') out.push('Opérateurs PMC')
+    else if (n === 'Savage') out.push('Scavs')
+    else if (n === 'Marksman') out.push('Scavs snipers')
+    else out.push(mobName(n) || n)
+  }
+  return listNames(out)
+}
+
+const effectsLabel = (
+  e: { effects?: string[] | null } | null | undefined,
+  nameOf: (id: string) => string
+): string =>
+  (e?.effects ?? []).map((x) => EFFECT_FR[x] ?? (nameOf(x.replace(/ Name$/, '')) || x)).join(', ')
 
 const SHOWN = 3
 
@@ -45,8 +94,19 @@ export function keyNeeds(
     .map((g) => `Clé : ${listNames(g.map(nameOf), ' ou ')}`)
 }
 
-export function objectiveNeeds(o: NeedsInput, nameOf: (id: string) => string): string[] {
+export function objectiveNeeds(
+  o: NeedsInput,
+  nameOf: (id: string) => string,
+  mobName: (id: string) => string = () => ''
+): string[] {
   const out = keyNeeds(o.requiredKeys, nameOf)
+  const target = targetLabel(o.targetNames, mobName)
+  if (target) out.push(`Cible : ${target}`)
+  if (o.shotType === 'hit') out.push('Toucher la cible suffit (pas besoin de la tuer)')
+  const own = effectsLabel(o.playerHealthEffect, nameOf)
+  if (own) out.push(`Vous devez avoir : ${own}`)
+  const theirs = effectsLabel(o.enemyHealthEffect, nameOf)
+  if (theirs) out.push(`La cible doit avoir : ${theirs}`)
   const named = (x: { id: string; name?: string }): string => nameOf(x.id) || x.name || x.id
   if (o.usingWeapon?.length)
     out.push(`Arme imposée : ${listNames(o.usingWeapon.map(nameOf), ' ou ')}`)
@@ -67,6 +127,10 @@ export function objectiveNeeds(o: NeedsInput, nameOf: (id: string) => string): s
     out.push(`Zone touchée : ${[...new Set(parts)].join(', ')}`)
   }
   if (o.timeFromHour != null && o.timeUntilHour != null && o.timeFromHour !== o.timeUntilHour)
-    out.push(`Heure du raid : de ${o.timeFromHour} h à ${o.timeUntilHour} h`)
+    out.push(
+      `Heure du raid : de ${o.timeFromHour} h à ${o.timeUntilHour} h${
+        o.timeFromHour > o.timeUntilHour ? ' (de nuit)' : ''
+      }`
+    )
   return out
 }
