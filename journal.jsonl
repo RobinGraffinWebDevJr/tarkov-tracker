@@ -692,3 +692,4 @@
 {"id":692,"ts":"2026-12-08 19:37:48","action":"issue_created","ref":"pair-i5dc","summary":"Page des clés : cartes, portes ouvertes et loot proche","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":693,"ts":"2026-12-08 19:37:48","action":"crew_ticket","ref":"pair-i5dc","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
 {"id":694,"ts":"2026-12-08 19:37:51","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":68.196387,\"epoch\":1796752848101,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":3.225503}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":695,"ts":"2026-12-08 19:40:00","action":"status_changed","ref":"pair-i5dc","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
