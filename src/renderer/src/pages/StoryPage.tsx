@@ -12,6 +12,7 @@ import {
   ENDINGS,
   pathSteps,
   PLACES,
+  PRECISION_LABEL,
   reachableEndings,
   setChoice,
   STORY_SOURCE,
@@ -385,7 +386,7 @@ function StepRow({
             onClick={() => ctx.showOnMap(s)}
             title={
               place
-                ? `${place.label} (${place.precision === 'exact' ? 'position exacte' : 'secteur'})`
+                ? `${place.label} (${PRECISION_LABEL[place.precision]})`
                 : pin
                   ? 'Ton épingle'
                   : 'Pas de position connue : tu peux poser ta propre épingle'

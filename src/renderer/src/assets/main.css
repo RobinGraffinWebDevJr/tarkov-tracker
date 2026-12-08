@@ -862,6 +862,22 @@ section.trader h3 img {
   background: transparent;
   border: 2px dashed var(--c);
 }
+/* Estimation : cercle large en pointillés fins, pour ne pas faire passer le repère pour une donnée vérifiée */
+.marker.story.approx .pin {
+  background: transparent;
+  border: 2px dotted var(--c);
+  box-shadow: none;
+  width: 38px;
+  height: 38px;
+  left: -19px;
+  top: -19px;
+  border-radius: 50%;
+  transform: none;
+}
+.dot.story.approx {
+  background: transparent;
+  border: 2px dotted var(--c);
+}
 .dot.story.none {
   background: transparent;
   border: 1px solid var(--muted);

@@ -11,8 +11,8 @@ import { tour } from './chapters/tour.ts'
 import type { StoryChapter } from './model.ts'
 
 export * from './model.ts'
-export { PLACES, placeOf } from './places.ts'
-export type { PlaceId, StoryPlace } from './places.ts'
+export { PLACES, PRECISION_LABEL, placeOf } from './places.ts'
+export type { PlaceId, PlacePrecision, StoryPlace } from './places.ts'
 export { ENDINGS } from './chapters/the-ticket.ts'
 
 /** Les 10 chapitres, dans l'ordre de l'histoire */

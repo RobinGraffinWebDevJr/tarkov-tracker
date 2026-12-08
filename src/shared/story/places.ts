@@ -5,10 +5,19 @@
  * - exact : porte à clé, extract ou transit des données tarkov.dev, ou objet de quête placé par le
  *   mod ManimalTerminal (MIT), recoupé avec la description du wiki ;
  * - secteur : lieu nommé de la carte interactive tarkov.dev (le repère montre la zone, pas l'objet).
+ * - approx : estimation faute de coordonnée publiée (le texte de la quête situe le lieu par rapport à un
+ *   repère connu) ; affichée comme « approximatif », jamais comme une donnée vérifiée.
  * Une étape sans lieu vérifié n'a pas de repère : elle reste dans la liste de la map, avec sa description.
  */
 
-export type PlacePrecision = 'exact' | 'secteur'
+export type PlacePrecision = 'exact' | 'secteur' | 'approx'
+
+/** Libellé affiché pour chaque niveau de précision (« exact » n'a pas de mention particulière) */
+export const PRECISION_LABEL: Record<PlacePrecision, string> = {
+  exact: 'position exacte',
+  secteur: 'secteur',
+  approx: 'approximatif'
+}
 
 export interface StoryPlace {
   map: string
@@ -49,6 +58,14 @@ export const PLACES = {
   'customs:reshala': p('customs', 86.6, -107.1, 'exact', 'Baraquement de Reshala', LOCK),
 
   // Bois
+  'woods:ryabina': p(
+    'woods',
+    -6.2,
+    -75.6,
+    'approx',
+    'Scierie (l’avant-poste Ryabina est au nord)',
+    'Estimation : le wiki place Ryabina au nord de la scierie ; repère = cabane centrale (zone de quête tarkov.dev)'
+  ),
   'woods:plane-recorder': p(
     'woods',
     -254.8,
@@ -178,6 +195,15 @@ export const PLACES = {
     'exact',
     "Station 14-4 KORD (porte du badge d'Arshavin)",
     LOCK
+  ),
+
+  'interchange:gnezdo': p(
+    'interchange',
+    -110,
+    -277,
+    'approx',
+    'Avant-poste Gnezdo (entre IDEA et la centrale électrique)',
+    'Estimation : le wiki le place à l’est d’ULTRA, un guide derrière IDEA et la centrale ; milieu des deux repères'
   ),
 
   // Rues de Tarkov

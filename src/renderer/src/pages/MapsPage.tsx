@@ -23,7 +23,9 @@ import {
   emptyStoryProgress,
   pathSteps,
   PLACES,
+  PRECISION_LABEL,
   type StoryChapter,
+  type PlacePrecision,
   type StoryPlace,
   type StoryProgress,
   type StoryStep
@@ -63,7 +65,7 @@ interface StoryHere {
   step: StoryStep
   chapter: StoryChapter
   done: boolean
-  pos: { x: number; z: number; kind: 'exact' | 'secteur'; place?: StoryPlace } | null
+  pos: { x: number; z: number; kind: PlacePrecision; place?: StoryPlace } | null
 }
 
 export default function MapsPage({
@@ -584,7 +586,9 @@ function MapCanvas({
               id: `story:${s.step.id}`,
               name: s.pos.place?.label ?? s.chapter.name,
               detail: `${s.chapter.name} : ${s.step.text}${
-                s.pos.kind === 'secteur' ? ` (secteur : ${s.pos.place?.label})` : ''
+                s.pos.kind === 'exact'
+                  ? ''
+                  : ` (${PRECISION_LABEL[s.pos.kind]} : ${s.pos.place?.label})`
               }`,
               cls: `story ${s.pos.kind}`,
               x: s.pos.x,
@@ -843,7 +847,9 @@ function MapSidebar({
                       {' '}
                       · {s.chapter.name}
                       {s.pos?.kind === 'exact' && ' · position exacte'}
-                      {s.pos?.kind === 'secteur' && ` · secteur : ${s.pos.place?.label}`}
+                      {s.pos &&
+                        s.pos.kind !== 'exact' &&
+                        ` · ${PRECISION_LABEL[s.pos.kind]} : ${s.pos.place?.label}`}
                       {!s.pos && ' · position pas encore connue'}
                     </span>
                     {s.step.where && (focus === id || !s.pos) && (
