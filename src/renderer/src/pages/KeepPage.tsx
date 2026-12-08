@@ -156,7 +156,7 @@ export default function KeepPage(): React.JSX.Element {
               </div>
               <div className="keep-count">
                 {e.count}
-                {e.fir && <span className="keep-fir">FIR</span>}
+                {e.fir && <span className="keep-fir">en raid</span>}
               </div>
             </div>
           ))}

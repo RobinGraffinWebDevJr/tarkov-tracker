@@ -98,9 +98,7 @@ export default function ScanPage(): React.JSX.Element {
       {s && s.log.length > 0 && (
         <>
           <h3>Journal</h3>
-          <pre className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 12, margin: 0 }}>
-            {s.log.slice(-14).join('\n')}
-          </pre>
+          <pre className="muted log-pre">{s.log.slice(-14).join('\n')}</pre>
           <p className="muted">
             Le journal complet est dans le fichier scan.log du dossier de la session.
           </p>

@@ -1,5 +1,23 @@
 import { keyActivate, pressable } from '../a11y'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+
+/** Icône hexagonale d'une zone de la planque ; un cadre vide la remplace si l'image manque ou ne charge pas (hors-ligne) */
+export function StationIcon({ src, size = 32 }: { src: string | null; size?: number }): ReactNode {
+  const [failed, setFailed] = useState(false)
+  const style = { width: size, height: size }
+  if (!src || failed)
+    return <span className="station-icon station-icon-empty" style={style} aria-hidden />
+  return (
+    <img
+      className="station-icon"
+      src={src}
+      alt=""
+      style={style}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 /** Carte de statistique : un libellé et une valeur */
 export function Card({
@@ -97,6 +115,65 @@ export function Banner({
 }): React.JSX.Element {
   return (
     <div className={`warn ${kind === 'ok' ? 'ok' : ''}`.trim()} role={alert ? 'alert' : undefined}>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Sélecteur de valeur bornée « − 2 / 3 + » : trois colonnes de largeur fixe (voir .stepper),
+ * donc le bloc a toujours la même taille quelle que soit la valeur.
+ */
+export function Stepper({
+  value,
+  max,
+  min = 0,
+  onChange,
+  label
+}: {
+  value: number
+  max: number
+  min?: number
+  onChange: (v: number) => void
+  label: string
+}): React.JSX.Element {
+  return (
+    <div className="stepper" role="group" aria-label={label}>
+      <button
+        aria-label={`${label} : diminuer`}
+        disabled={value <= min}
+        onClick={() => onChange(value - 1)}
+      >
+        −
+      </button>
+      <span className="stepper-value">
+        {value} / {max}
+      </span>
+      <button
+        aria-label={`${label} : augmenter`}
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+      >
+        +
+      </button>
+    </div>
+  )
+}
+
+/** Ligne de zone de la planque : icône, nom (qui revient à la ligne sans rien décaler), puis les contrôles */
+export function StationRow({
+  icon,
+  name,
+  children
+}: {
+  icon: string | null
+  name: string
+  children: ReactNode
+}): React.JSX.Element {
+  return (
+    <div className="card station-row">
+      <StationIcon src={icon} size={28} />
+      <span className="station-name">{name}</span>
       {children}
     </div>
   )

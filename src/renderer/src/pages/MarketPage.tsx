@@ -53,8 +53,7 @@ function Row({
     <tr>
       <td>
         <button
-          className="link"
-          style={{ textDecoration: 'none', fontSize: 16 }}
+          className="link link-star"
           title={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
           aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
           aria-pressed={fav}
@@ -263,7 +262,7 @@ export default function MarketPage(): React.JSX.Element {
           placeholder="Chercher un objet…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ minWidth: 260 }}
+          className="input-wide"
         />
         {view === 'top' && (
           <>

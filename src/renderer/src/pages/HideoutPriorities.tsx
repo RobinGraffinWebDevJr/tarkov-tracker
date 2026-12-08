@@ -1,4 +1,4 @@
-import { Banner, ExpandHead } from '../components/ui'
+import { Banner, ExpandHead, StationRow, Stepper } from '../components/ui'
 import { useState } from 'react'
 import { formatRub } from '../../../shared/compute'
 import { formatDuration, type Upgrade, type UpgradeState } from '../../../shared/priorities'
@@ -34,34 +34,14 @@ export function LevelsEditor({
   onLevel: (stationId: string, level: number) => void
 }): React.JSX.Element {
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
-        gap: 8,
-        marginBottom: 16
-      }}
-    >
+    <div className="level-grid">
       {stations.map((s) => {
         const cur = progress.stationLevels[s.id] ?? 0
         const max = s.levels.length ? Math.max(...s.levels.map((l) => l.level)) : 0
         return (
-          <div
-            key={s.id}
-            className="card"
-            style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px' }}
-          >
-            <span style={{ flex: 1 }}>{s.name}</span>
-            <button disabled={cur <= 0} onClick={() => onLevel(s.id, cur - 1)}>
-              −
-            </button>
-            <span style={{ minWidth: 38, textAlign: 'center' }}>
-              {cur} / {max}
-            </span>
-            <button disabled={cur >= max} onClick={() => onLevel(s.id, cur + 1)}>
-              +
-            </button>
-          </div>
+          <StationRow key={s.id} icon={s.imageLink} name={s.name}>
+            <Stepper label={s.name} value={cur} max={max} onChange={(v) => onLevel(s.id, v)} />
+          </StationRow>
         )
       })}
     </div>
@@ -83,9 +63,7 @@ function UpgradeCard({
     <div className="quest">
       <ExpandHead open={open} onToggle={() => setOpen(!open)}>
         <span className="arrow">{open ? '▾' : '▸'}</span>
-        <span className="muted" style={{ minWidth: 26 }}>
-          #{rank}
-        </span>
+        <span className="muted col-rank">#{rank}</span>
         <span className="name">
           {u.stationName} → niveau {u.level}
           <span
@@ -96,20 +74,16 @@ function UpgradeCard({
           </span>
           {u.unlocks.length > 0 && <span className="tag">débloque {u.unlocks.length}</span>}
         </span>
-        <span className="muted" style={{ minWidth: 90, textAlign: 'right' }}>
-          {Math.round(u.progress * 100)} % réuni
-        </span>
-        <span style={{ minWidth: 110, textAlign: 'right' }}>
+        <span className="muted col-pct">{Math.round(u.progress * 100)} % réuni</span>
+        <span className="col-cost">
           {u.state === 'ready' ? '—' : formatRub(u.buyCost)}
-          {u.firMissing > 0 && <span className="muted"> + {u.firMissing} FIR</span>}
+          {u.firMissing > 0 && <span className="muted"> + {u.firMissing} en raid</span>}
         </span>
       </ExpandHead>
       {open && (
         <div className="quest-body">
           {u.blockedBy.length > 0 && (
-            <div className="stations" style={{ color: '#e0b050' }}>
-              D&apos;abord : {u.blockedBy.join(', ')}.
-            </div>
+            <div className="stations text-warn">D&apos;abord : {u.blockedBy.join(', ')}.</div>
           )}
           {u.otherReqs.length > 0 && (
             <div className="stations">À vérifier en jeu : {u.otherReqs.join(', ')}.</div>
@@ -120,7 +94,7 @@ function UpgradeCard({
           <div className="stations">Construction : {formatDuration(u.time)}</div>
           <h4>Objets</h4>
           {missing.length === 0 ? (
-            <div style={{ color: '#5fbf6a' }}>Tous les objets sont réunis.</div>
+            <div className="text-ok">Tous les objets sont réunis.</div>
           ) : (
             <div className="chips">
               {missing.map((i) => (
@@ -143,7 +117,7 @@ function UpgradeCard({
               ))}
             </div>
           )}
-          <div className="topbar" style={{ marginTop: 12, marginBottom: 0 }}>
+          <div className="topbar topbar-flush">
             <button disabled={u.blockedBy.length > 0} onClick={() => onBuild(u)}>
               Marquer comme construite
             </button>

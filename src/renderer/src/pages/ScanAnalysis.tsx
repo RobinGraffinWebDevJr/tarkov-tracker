@@ -293,14 +293,14 @@ export default function ScanAnalysis(): React.JSX.Element {
                 </span>
               ))}
           </div>
-          <button style={{ marginTop: 8 }} onClick={() => setShowSure(!showSure)}>
+          <button className="mt-3" onClick={() => setShowSure(!showSure)}>
             {showSure ? 'Masquer le détail' : 'Voir et modifier le détail'}
           </button>
           {showSure && (
             <RowsTable list={sure} eng={eng} choice={choice} needs={needs} catalog={catalog} />
           )}
 
-          <p className="muted" style={{ marginTop: 14 }}>
+          <p className="muted mt-5">
             Autres cases (objets qui ne servent ni à la planque ni aux quêtes en cours) :{' '}
             {others.filter((r) => r.j.reliable).length} comptées car la reconnaissance est fiable,{' '}
             {others.filter((r) => !r.j.reliable).length} laissées de côté.
@@ -311,7 +311,7 @@ export default function ScanAnalysis(): React.JSX.Element {
             <button className="active" onClick={() => void saveInventory()}>
               Enregistrer dans l&apos;inventaire
             </button>
-            {a.saved && <span style={{ color: '#5fbf6a' }}>{a.saved}</span>}
+            {a.saved && <span className="text-ok">{a.saved}</span>}
           </div>
         </>
       )}

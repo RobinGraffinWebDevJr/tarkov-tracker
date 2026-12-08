@@ -1,5 +1,6 @@
 import { useGameMode } from '../gameMode'
-import { Card, Seg } from '../components/ui'
+import { levelPrereqs } from '../../../shared/prereqs'
+import { Card, Seg, StationIcon } from '../components/ui'
 import { emptyHideout, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -19,7 +20,7 @@ const KIND_LABEL: Record<ReqKind, string> = {
   flea: 'Flea',
   trader: 'Marchand',
   currency: 'Argent',
-  fir: 'Raid (FIR)'
+  fir: 'Trouvé en raid'
 }
 
 export default function HideoutPage(): React.JSX.Element {
@@ -203,7 +204,10 @@ export default function HideoutPage(): React.JSX.Element {
             return (
               <div className="zone" key={s.id}>
                 <header>
-                  <h3>{s.name}</h3>
+                  <h3>
+                    <StationIcon src={s.imageLink} />
+                    {s.name}
+                  </h3>
                   <select value={current} onChange={(e) => setLevel(s.id, Number(e.target.value))}>
                     <option value={0}>Niveau 0</option>
                     {s.levels.map((l) => (
@@ -216,25 +220,47 @@ export default function HideoutPage(): React.JSX.Element {
                 {rem.length === 0 ? (
                   <span className="muted">Niveau max atteint ✓</span>
                 ) : (
-                  <ul>
-                    {stationMissing
-                      .filter((m) => m.missing > 0)
-                      .map((m) => (
-                        <li key={m.itemId}>
-                          <span>
-                            {m.missing}× {m.shortName}{' '}
-                            <span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span>
-                          </span>
-                          <span className="muted">
-                            {m.kind === 'fir' ? 'FIR' : formatRub(m.cost)}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
+                  <>
+                    {(nextOnly ? rem.slice(0, 1) : rem).map((l) => {
+                      const reqs = levelPrereqs(l, stations, progress)
+                      if (reqs.length === 0) return null
+                      return (
+                        <div className="prereqs" key={l.level}>
+                          <span className="muted">Niveau {l.level} · prérequis :</span>
+                          {reqs.map((r) => (
+                            <span
+                              key={r.label}
+                              className={`tag ${r.met === true ? 'ok' : r.met === false ? 'ko' : ''}`.trim()}
+                            >
+                              {r.met === true ? '✓ ' : r.met === false ? '✗ ' : ''}
+                              {r.label}
+                            </span>
+                          ))}
+                        </div>
+                      )
+                    })}
+                    <ul>
+                      {stationMissing
+                        .filter((m) => m.missing > 0)
+                        .map((m) => (
+                          <li key={m.itemId}>
+                            <span>
+                              {m.missing}× {m.shortName}{' '}
+                              <span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span>
+                            </span>
+                            <span className="muted">
+                              {m.kind === 'fir' ? 'en raid' : formatRub(m.cost)}
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                  </>
                 )}
                 {rem.length > 0 && (
                   <div className="foot">
-                    <span>{fir > 0 ? `${fir} item(s) FIR` : 'Aucun FIR'}</span>
+                    <span>
+                      {fir > 0 ? `${fir} objet(s) à trouver en raid` : 'Rien à trouver en raid'}
+                    </span>
                     <strong>{formatRub(cost)}</strong>
                   </div>
                 )}
