@@ -24,7 +24,6 @@ import type { StoryProgress } from '../shared/story/model.ts'
 import type { KeepEntry, KeepFilters } from '../shared/keep'
 import type { LogDataView } from '../shared/logdata'
 import type { BossIcon } from '../shared/bossicons'
-import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
 const api = {
@@ -178,14 +177,11 @@ export type Api = typeof api
 // just add to the DOM global.
 if (process.contextIsolated) {
   try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {
     console.error(error)
   }
 } else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
   // @ts-ignore (define in dts)
   window.api = api
 }
