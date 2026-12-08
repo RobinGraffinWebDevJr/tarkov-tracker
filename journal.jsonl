@@ -597,3 +597,5 @@
 {"id":597,"ts":"2026-12-08 10:18:21","action":"auto_commit","summary":"commit: docs: checklist de test sous Windows (OCR, logs, raid, raccourci prix)","tags":"auto-commit,sha:757690c94fb5","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":598,"ts":"2026-12-08 10:18:30","action":"comment_added","ref":"pair-derl","summary":"Checklist de validation sous Windows écrite : docs/tests-windows.md (commit 7...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":599,"ts":"2026-12-08 10:18:30","action":"comment_added","ref":"pair-j9hu","summary":"Checklist de validation sous Windows écrite : docs/tests-windows.md (commit 7...","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":600,"ts":"2026-12-08 10:18:30","action":"comment_added","ref":"pair-xu71","summary":"Checklist de validation sous Windows écrite : docs/tests-windows.md (commit 7...","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":601,"ts":"2026-12-08 10:18:31","action":"crew_ticket","ref":"pair-xu71","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
