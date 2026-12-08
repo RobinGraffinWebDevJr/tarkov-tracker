@@ -620,3 +620,4 @@
 {"id":620,"ts":"2026-12-08 17:33:23","action":"auto_commit","summary":"commit: fix(quêtes): afficher la quantité et les maps des objectifs d'élimination","tags":"auto-commit,sha:b23cce2d7ac1","session":"pty-59417afe","branch":"fix/objectifs-infos"}
 {"id":621,"ts":"2026-12-08 17:33:28","action":"issue_created","ref":"pair-flzu","summary":"Quêtes : quantité et maps des objectifs d'élimination absentes de l'affichage","session":"pty-59417afe","branch":"fix/objectifs-infos"}
 {"id":622,"ts":"2026-12-08 17:33:28","action":"crew_ticket","ref":"pair-flzu","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"fix/objectifs-infos"}
+{"id":623,"ts":"2026-12-08 17:33:33","action":"comment_added","ref":"pair-flzu","summary":"Corrigé sur la branche fix/objectifs-infos (b23cce2, empilée sur feat/navigat...","session":"pty-59417afe","branch":"fix/objectifs-infos"}
