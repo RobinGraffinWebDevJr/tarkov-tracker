@@ -1,3 +1,4 @@
+import { Banner } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { useEffect, useMemo, useState } from 'react'
 import { margin, type Judgement } from '../../../shared/decision'
@@ -230,8 +231,8 @@ export default function ScanAnalysis(): React.JSX.Element {
         comptées d&apos;office ; les objets utiles à ta planque et à tes quêtes dont la
         reconnaissance est douteuse sont à confirmer ci-dessous.
       </p>
-      {error && <div className="warn">{error}</div>}
-      {nameWarning && <div className="warn">{nameWarning}</div>}
+      {error && <Banner>{error}</Banner>}
+      {nameWarning && <Banner>{nameWarning}</Banner>}
       {a.timings && !busy && <p className="muted">{a.timings}</p>}
 
       {rows.length > 0 && eng && (

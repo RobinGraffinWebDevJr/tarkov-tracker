@@ -1,4 +1,4 @@
-import { Seg } from '../components/ui'
+import { Banner, Seg } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -247,7 +247,7 @@ export default function MarketPage(): React.JSX.Element {
         </button>
       </div>
 
-      {data?.error && <div className="warn">Prix indisponibles ou anciens : {data.error}</div>}
+      {data?.error && <Banner>Prix indisponibles ou anciens : {data.error}</Banner>}
       <p className="muted">
         {data && data.fetchedAt
           ? `Prix de tarkov.dev, mis à jour à ${new Date(data.fetchedAt).toLocaleTimeString('fr-FR')}${data.fromCache ? ' (cache)' : ''}.`

@@ -1,4 +1,4 @@
-import { pressable } from '../a11y'
+import { Banner, ExpandHead } from '../components/ui'
 import { useState } from 'react'
 import { formatRub } from '../../../shared/compute'
 import { formatDuration, type Upgrade, type UpgradeState } from '../../../shared/priorities'
@@ -81,7 +81,7 @@ function UpgradeCard({
   const missing = u.items.filter((i) => i.missing > 0)
   return (
     <div className="quest">
-      <div className="quest-head" aria-expanded={open} {...pressable(() => setOpen(!open))}>
+      <ExpandHead open={open} onToggle={() => setOpen(!open)}>
         <span className="arrow">{open ? '▾' : '▸'}</span>
         <span className="muted" style={{ minWidth: 26 }}>
           #{rank}
@@ -103,7 +103,7 @@ function UpgradeCard({
           {u.state === 'ready' ? '—' : formatRub(u.buyCost)}
           {u.firMissing > 0 && <span className="muted"> + {u.firMissing} FIR</span>}
         </span>
-      </div>
+      </ExpandHead>
       {open && (
         <div className="quest-body">
           {u.blockedBy.length > 0 && (
@@ -171,7 +171,7 @@ export function Priorities({
   return (
     <>
       {next && (
-        <div className="warn" style={{ background: '#1f3324', borderColor: '#35613f' }}>
+        <Banner kind="ok">
           {next.state === 'ready' ? (
             <>
               <strong>
@@ -188,7 +188,7 @@ export function Priorities({
               , il manque {formatRub(next.buyCost)} d&apos;objets achetables.
             </>
           )}
-        </div>
+        </Banner>
       )}
       <p className="muted">
         Classement : ce qui est prêt, puis ce qui s&apos;achète, puis ce qui demande du raid, enfin

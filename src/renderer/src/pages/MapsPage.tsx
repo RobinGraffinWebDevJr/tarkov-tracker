@@ -36,6 +36,8 @@ const FACTION_LABEL: Record<Faction, string> = {
   unknown: 'Non précisé'
 }
 
+const FACTION_ORDER: Faction[] = ['pmc', 'shared', 'scav', 'unknown']
+
 interface Layers {
   pmc: boolean
   scav: boolean
@@ -789,7 +791,16 @@ function MapSidebar({
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
-  const extracts = visibleExtracts(map, layers)
+  // PMC d'abord (ce qu'on vise le plus souvent), puis co-op, scav, non précisé ; puis par nom
+  const extracts = useMemo(
+    () =>
+      [...visibleExtracts(map, layers)].sort(
+        (a, b) =>
+          FACTION_ORDER.indexOf(a.faction) - FACTION_ORDER.indexOf(b.faction) ||
+          a.name.localeCompare(b.name, 'fr')
+      ),
+    [map, layers]
+  )
   const [pick, setPick] = useState('')
   const needle = fold(pick.trim())
   const found = needle

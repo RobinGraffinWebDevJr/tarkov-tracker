@@ -1,3 +1,4 @@
+import { Banner } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { sharedMaps } from '../shared'
 import { emptyMaps, errorText, useRefreshed } from '../ipc'
@@ -125,7 +126,7 @@ export default function KeepPage(): React.JSX.Element {
           entière.
         </p>
       )}
-      {error && <div className="warn">{error}</div>}
+      {error && <Banner>{error}</Banner>}
 
       {!list ? (
         <p className="muted">Chargement…</p>

@@ -1,6 +1,5 @@
-import { keyActivate } from '../a11y'
 import { useGameMode } from '../gameMode'
-import { Card } from '../components/ui'
+import { Card, ExpandHead } from '../components/ui'
 import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -327,12 +326,17 @@ function QuestRow({
   const onMaps = questMaps(q)
   return (
     <div className={`quest ${status} ${open ? 'open' : ''}`}>
-      <div className="quest-head" onClick={onToggle}>
-        <span className="grow" aria-expanded={open} {...keyActivate(onToggle)}>
-          <strong title={q.nameEn ? `En anglais : ${q.nameEn}` : undefined}>{q.name}</strong>
-          {q.kappa && <span className="badge currency">Kappa</span>}
-          {q.faction !== 'Any' && <span className="badge trader">{q.faction}</span>}
-        </span>
+      <ExpandHead
+        open={open}
+        onToggle={onToggle}
+        title={
+          <>
+            <strong title={q.nameEn ? `En anglais : ${q.nameEn}` : undefined}>{q.name}</strong>
+            {q.kappa && <span className="badge currency">Kappa</span>}
+            {q.faction !== 'Any' && <span className="badge trader">{q.faction}</span>}
+          </>
+        }
+      >
         <span className="muted">
           {mapName(q.map) || (onMaps.length > 1 ? 'Plusieurs maps' : '')}
         </span>
@@ -349,7 +353,7 @@ function QuestRow({
             <button onClick={() => onDone(false)}>Annuler</button>
           )}
         </span>
-      </div>
+      </ExpandHead>
       {open && (
         <div className="quest-body">
           {lock && (

@@ -1,3 +1,4 @@
+import { keyActivate, pressable } from '../a11y'
 import type { ReactNode } from 'react'
 
 /** Carte de statistique : un libellé et une valeur */
@@ -47,6 +48,56 @@ export function Seg<T extends string>({
           {text}
         </button>
       ))}
+    </div>
+  )
+}
+
+/**
+ * En-tête d'une ligne extensible (quête, amélioration de planque…), accessible au clavier.
+ * - `title` : seul le titre prend le focus (Entrée/Espace) ; le reste de la ligne, qui peut contenir
+ *   des boutons, se clique à la souris sans imbriquer de contrôles interactifs.
+ * - sans `title` : toute la ligne est le bouton.
+ */
+export function ExpandHead({
+  open,
+  onToggle,
+  title,
+  children
+}: {
+  open: boolean
+  onToggle: () => void
+  title?: ReactNode
+  children: ReactNode
+}): React.JSX.Element {
+  if (title === undefined)
+    return (
+      <div className="quest-head" aria-expanded={open} {...pressable(onToggle)}>
+        {children}
+      </div>
+    )
+  return (
+    <div className="quest-head" onClick={onToggle}>
+      <span className="grow" aria-expanded={open} {...keyActivate(onToggle)}>
+        {title}
+      </span>
+      {children}
+    </div>
+  )
+}
+
+/** Message de page : avertissement (jaune) ou succès (vert) ; `alert` l'annonce aux lecteurs d'écran */
+export function Banner({
+  kind = 'warn',
+  alert = false,
+  children
+}: {
+  kind?: 'warn' | 'ok'
+  alert?: boolean
+  children: ReactNode
+}): React.JSX.Element {
+  return (
+    <div className={`warn ${kind === 'ok' ? 'ok' : ''}`.trim()} role={alert ? 'alert' : undefined}>
+      {children}
     </div>
   )
 }
