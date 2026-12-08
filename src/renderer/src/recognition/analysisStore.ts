@@ -80,15 +80,8 @@ const getState = (): AnalysisState => state
 export const useAnalysis = (): AnalysisState => useSyncExternalStore(subscribe, getState)
 
 /** Mode choisi ailleurs dans l'application : on le relit à l'ouverture de l'écran (sauf analyse en cours). */
-export function refreshMode(): void {
-  const m = (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
+export function refreshMode(m: GameMode): void {
   if (!state.busy && m !== state.mode) emit({ mode: m })
-}
-
-export function setMode(mode: GameMode): void {
-  if (state.busy) return
-  localStorage.setItem('gameMode', mode)
-  emit({ mode })
 }
 
 export function setChoices(keys: string[], id: string): void {

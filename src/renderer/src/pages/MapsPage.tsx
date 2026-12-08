@@ -1,3 +1,4 @@
+import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests, setSharedMaps } from '../shared'
 import { fold, loadPlanned } from '../plannedQuests'
 import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
@@ -63,9 +64,7 @@ interface StoryHere {
 }
 
 export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [data, setData] = useState<MapsData | null>(null)
   const [loading, setLoading] = useState(false)
   const [mapName, setMapName] = useState(
@@ -101,7 +100,6 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
   const [level, setLevel] = useState(0)
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let alive = true
     sharedMaps(mode)
       .then((d) => alive && setData(d))
@@ -119,6 +117,13 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     }
   }, [mode])
 
+  useEffect(
+    () =>
+      window.api.onQuestProgressChanged((m) => {
+        if (m === mode) void window.api.loadQuestProgress(mode).then(setQuestProgress)
+      }),
+    [mode]
+  )
   useRefreshed('maps', mode, setData, () => sharedMaps(mode))
   useRefreshed('quests', mode, setQuests, () => sharedQuests(mode))
 
@@ -241,14 +246,6 @@ export default function MapsPage({ target }: { target?: MapTarget }): React.JSX.
     <>
       <div className="topbar">
         <h2>Maps</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
         <select value={map?.normalizedName ?? ''} onChange={(e) => selectMap(e.target.value)}>
           {maps.map((m) => (
             <option key={m.id} value={m.normalizedName}>

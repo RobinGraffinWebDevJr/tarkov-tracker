@@ -39,6 +39,10 @@ const api = {
     ipcRenderer.invoke('quests:progress:load', mode),
   saveQuestProgress: (mode: GameMode, p: QuestProgress): Promise<void> =>
     ipcRenderer.invoke('quests:progress:save', mode, p),
+  setQuestProfile: (
+    mode: GameMode,
+    patch: { level?: number; faction?: 'BEAR' | 'USEC' }
+  ): Promise<void> => ipcRenderer.invoke('quests:profile:set', mode, patch),
   loadStoryProgress: (mode: GameMode): Promise<StoryProgress> =>
     ipcRenderer.invoke('story:progress:load', mode),
   saveStoryProgress: (mode: GameMode, p: StoryProgress): Promise<void> =>

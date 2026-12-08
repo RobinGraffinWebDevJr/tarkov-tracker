@@ -1,3 +1,4 @@
+import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -37,9 +38,7 @@ export default function QuestsPage({
 }: {
   onShowOnMap: (target: MapTarget) => void
 }): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [data, setData] = useState<QuestsData | null>(null)
   const [maps, setMaps] = useState<MapsData | null>(null)
   const [progress, setProgress] = useState<QuestProgress>(emptyQuestProgress())
@@ -54,7 +53,6 @@ export default function QuestsPage({
   const [open, setOpen] = useState<string | null>(null)
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let alive = true
     sharedQuests(mode)
       .then((d) => alive && setData(d))
@@ -172,33 +170,6 @@ export default function QuestsPage({
     <>
       <div className="topbar">
         <h2>Quêtes</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
-        <label className="muted">
-          Niveau{' '}
-          <input
-            type="number"
-            min={1}
-            max={79}
-            value={progress.level}
-            onChange={(e) =>
-              update((p) => ({ ...p, level: Math.max(1, Number(e.target.value) || 1) }))
-            }
-          />
-        </label>
-        <select
-          value={progress.faction}
-          onChange={(e) => update((p) => ({ ...p, faction: e.target.value as 'BEAR' | 'USEC' }))}
-        >
-          <option value="USEC">USEC</option>
-          <option value="BEAR">BEAR</option>
-        </select>
         <span className="spacer" />
         <button onClick={() => void forceRefresh()} disabled={loading || !data}>
           {loading || !data ? 'Chargement…' : data.stale ? 'Mise à jour…' : 'Actualiser'}

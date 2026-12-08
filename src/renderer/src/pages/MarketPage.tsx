@@ -1,3 +1,4 @@
+import { useGameMode } from '../gameMode'
 import { useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatRub } from '../../../shared/compute'
@@ -113,9 +114,7 @@ async function loadMarket(mode: GameMode, force: boolean): Promise<MarketData> {
 }
 
 export default function MarketPage(): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [data, setData] = useState<MarketData | null>(null)
   const [loading, setLoading] = useState(false)
   const [view, setView] = useState<View>('favs')
@@ -137,7 +136,6 @@ export default function MarketPage(): React.JSX.Element {
 
   // Chargement initial et changement de mode : pas de setState synchrone dans l'effet
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let cancelled = false
     void loadMarket(mode, false).then((d) => {
       if (!cancelled) setData(d)
@@ -240,14 +238,6 @@ export default function MarketPage(): React.JSX.Element {
           </button>
         </span>
         <span className="spacer" />
-        <span className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </span>
         <button disabled={loading} onClick={() => void refresh(true)}>
           {loading ? 'Chargement…' : data?.stale ? 'Mise à jour…' : 'Actualiser'}
         </button>

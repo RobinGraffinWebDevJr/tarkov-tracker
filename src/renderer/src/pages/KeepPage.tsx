@@ -1,9 +1,10 @@
+import { useGameMode } from '../gameMode'
 import { sharedMaps } from '../shared'
 import { emptyMaps, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import { TierBadge, TierLegend } from '../components/TierBadge'
 import { DEFAULT_KEEP_FILTERS, type KeepEntry, type KeepFilters } from '../../../shared/keep'
-import type { GameMode, MapsData } from '../../../shared/types'
+import type { MapsData } from '../../../shared/types'
 
 const SOURCE_LABEL = { quests: 'Quête', hideout: 'Planque', story: 'Histoire' } as const
 
@@ -17,9 +18,7 @@ function loadFilters(): KeepFilters {
 
 /** Objets à ne pas vendre : le joueur choisit les sources (quêtes, planque, histoire) et la map */
 export default function KeepPage(): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [f, setF] = useState<KeepFilters>(loadFilters)
   const [list, setList] = useState<KeepEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -28,7 +27,6 @@ export default function KeepPage(): React.JSX.Element {
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     sharedMaps(mode)
       .then(setMaps)
       .catch((e) => setMaps(emptyMaps(mode, errorText(e))))
@@ -63,12 +61,6 @@ export default function KeepPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>À garder</h2>
-        <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-          PvP
-        </button>
-        <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-          PvE
-        </button>
       </div>
 
       <div className="keep-filters">

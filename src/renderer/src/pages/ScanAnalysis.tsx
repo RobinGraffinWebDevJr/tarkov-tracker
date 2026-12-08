@@ -1,3 +1,4 @@
+import { useGameMode } from '../gameMode'
 import { useEffect, useMemo, useState } from 'react'
 import { margin, type Judgement } from '../../../shared/decision'
 import type { CatalogEntry } from '../../../shared/types'
@@ -6,7 +7,6 @@ import {
   refreshMode,
   saveInventory,
   setChoices,
-  setMode,
   startAnalysis,
   useAnalysis,
   type Row
@@ -130,7 +130,9 @@ export default function ScanAnalysis(): React.JSX.Element {
   const [showSure, setShowSure] = useState(false)
   const [copied, setCopied] = useState('')
 
-  useEffect(() => refreshMode(), [])
+  // Mode choisi dans la barre latérale (sauf analyse en cours : elle garde le sien)
+  const { mode: globalMode } = useGameMode()
+  useEffect(() => refreshMode(globalMode), [globalMode])
 
   // Une case est « utile » si un objet recherché figure parmi ses candidats ; un nom lu qui ne
   // ressemble à aucun candidat l'écarte (c'est autre chose).
@@ -208,21 +210,8 @@ export default function ScanAnalysis(): React.JSX.Element {
     <>
       <h3>Reconnaissance des objets (test)</h3>
       <div className="topbar">
-        <span className="seg">
-          <button
-            className={mode === 'regular' ? 'active' : ''}
-            disabled={busy}
-            onClick={() => setMode('regular')}
-          >
-            PvP
-          </button>
-          <button
-            className={mode === 'pve' ? 'active' : ''}
-            disabled={busy}
-            onClick={() => setMode('pve')}
-          >
-            PvE
-          </button>
+        <span className="muted">
+          Mode : {mode === 'pve' ? 'PvE' : 'PvP'} (choisi dans la barre latérale)
         </span>
         <button className="active" disabled={busy} onClick={() => void startAnalysis()}>
           {busy ? 'Analyse en cours…' : 'Analyser le dernier scan'}

@@ -121,6 +121,20 @@ app.whenReady().then(() => {
     getQuests(asMode(mode), !!force)
   )
   ipcMain.handle('quests:progress:load', (_e, mode: GameMode) => loadQuestProgress(asMode(mode)))
+  // Niveau et faction du joueur : modifiés depuis la barre latérale, lus partout dans les quêtes
+  ipcMain.handle(
+    'quests:profile:set',
+    async (_e, mode: GameMode, patch: { level?: unknown; faction?: unknown }) => {
+      const m = asMode(mode)
+      const p = await loadQuestProgress(m)
+      const level = Number(patch?.level)
+      if (Number.isInteger(level) && level >= 1 && level <= 79) p.level = level
+      if (patch?.faction === 'BEAR' || patch?.faction === 'USEC') p.faction = patch.faction
+      await saveQuestProgress(m, p)
+      for (const w of BrowserWindow.getAllWindows())
+        w.webContents.send('quests:progress:changed', m)
+    }
+  )
   ipcMain.handle('quests:progress:save', (_e, mode: GameMode, p) =>
     saveQuestProgress(asMode(mode), p)
   )

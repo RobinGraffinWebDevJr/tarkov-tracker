@@ -1,3 +1,4 @@
+import { useGameMode } from '../gameMode'
 import { emptyHideout, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -8,13 +9,7 @@ import {
 } from '../../../shared/compute'
 import { computeUpgrades, type Upgrade } from '../../../shared/priorities'
 import { LevelsEditor, Priorities } from './HideoutPriorities'
-import {
-  emptyProgress,
-  type GameMode,
-  type HideoutData,
-  type Progress,
-  type ReqKind
-} from '../../../shared/types'
+import { emptyProgress, type HideoutData, type Progress, type ReqKind } from '../../../shared/types'
 
 type View = 'priorities' | 'items' | 'zones'
 type KindFilter = 'all' | ReqKind
@@ -31,9 +26,7 @@ export default function HideoutPage(): React.JSX.Element {
   const [progress, setProgress] = useState<Progress>(emptyProgress())
   const [loaded, setLoaded] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [view, setView] = useState<View>('priorities')
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [nextOnly, setNextOnly] = useState(false)
@@ -57,7 +50,6 @@ export default function HideoutPage(): React.JSX.Element {
 
   // Changement de mode : on recharge la progression de ce mode (fichier séparé) et ses prix
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     setLoaded(false)
     void window.api.loadProgress(mode).then((p) => {
       setProgress(p)
@@ -114,14 +106,6 @@ export default function HideoutPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Planque</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
         <span className="muted">
           {data?.fetchedAt
             ? `Prix du ${new Date(data.fetchedAt).toLocaleString('fr-FR')}${data.fromCache ? ' (cache)' : ''}`

@@ -1,3 +1,4 @@
+import { useGameMode } from '../gameMode'
 import { sharedMaps } from '../shared'
 import { emptyMaps, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
@@ -44,9 +45,7 @@ export default function StoryPage({
 }: {
   onShowOnMap: (target: MapTarget) => void
 }): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [maps, setMaps] = useState<MapsData | null>(null)
   const [progress, setProgress] = useState<StoryProgress>(emptyStoryProgress())
   /** Mode dont la progression est chargée : tant qu'il diffère de mode, aucune sauvegarde */
@@ -56,7 +55,6 @@ export default function StoryPage({
   const [pending, setPending] = useState<{ choice: string; option: string | null } | null>(null)
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let alive = true
     sharedMaps(mode)
       .then((d) => alive && setMaps(d))
@@ -122,14 +120,6 @@ export default function StoryPage({
     <>
       <div className="topbar">
         <h2>Histoire</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
         <span className="muted">
           Coche ce que tu as fait en jeu : tout reste modifiable à tout moment.
         </span>

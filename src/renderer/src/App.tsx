@@ -12,6 +12,8 @@ import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
 import IconPicker from './components/IconPicker'
 import ErrorBoundary from './components/ErrorBoundary'
+import ProfileBar from './components/ProfileBar'
+import { useGameMode } from './gameMode'
 import { errorText } from './ipc'
 import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
@@ -30,6 +32,7 @@ type Tab =
   | 'journal'
 
 function App(): React.JSX.Element {
+  const { setMode } = useGameMode()
   const [tab, setTab] = useState<Tab>('hideout')
   /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
   const [mapTarget, setMapTarget] = useState<MapTarget | undefined>()
@@ -79,11 +82,11 @@ function App(): React.JSX.Element {
   useEffect(
     () =>
       window.api.onRaid(({ map, mode }) => {
-        if (mode) localStorage.setItem('gameMode', mode)
+        if (mode) setMode(mode)
         setMapTarget({ map, raid: true })
         setTab('maps')
       }),
-    []
+    [setMode]
   )
 
   useEffect(() => {
@@ -94,6 +97,7 @@ function App(): React.JSX.Element {
     <div className="app">
       <aside className="sidebar">
         <h1>TARKOV TRACKER</h1>
+        <ProfileBar />
         <button
           className={`nav ${tab === 'hideout' ? 'active' : ''}`}
           onClick={() => go('hideout')}

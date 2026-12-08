@@ -1,3 +1,4 @@
+import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests } from '../shared'
 import { emptyMaps, emptyQuests, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
@@ -29,9 +30,7 @@ export default function PlannerPage({
 }: {
   onOpenMap: (map: string) => void
 }): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [maps, setMaps] = useState<MapsData | null>(null)
   const [quests, setQuests] = useState<QuestsData | null>(null)
   const [progress, setProgress] = useState<QuestProgress>(emptyQuestProgress())
@@ -44,7 +43,6 @@ export default function PlannerPage({
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let alive = true
     sharedMaps(mode)
       .then((d) => alive && setMaps(d))
@@ -57,6 +55,14 @@ export default function PlannerPage({
       alive = false
     }
   }, [mode])
+  // Niveau ou faction changés dans la barre latérale (ou lus dans les logs)
+  useEffect(
+    () =>
+      window.api.onQuestProgressChanged((m) => {
+        if (m === mode) void window.api.loadQuestProgress(mode).then(setProgress)
+      }),
+    [mode]
+  )
   useRefreshed('maps', mode, setMaps, () => sharedMaps(mode))
   useRefreshed('quests', mode, setQuests, () => sharedQuests(mode))
 
@@ -111,14 +117,6 @@ export default function PlannerPage({
     <div className="planner">
       <div className="toolbar">
         <h2>Parcours</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
       </div>
       <p className="muted">
         Les quêtes « en cours » et celles que tu as prévues sont regroupées en raids : les maps
