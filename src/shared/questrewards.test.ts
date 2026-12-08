@@ -42,6 +42,24 @@ test('toRewards : XP, objets, réputation, compétence et déblocages en frança
   })
 })
 
+test('toRewards : un déblocage dont un nom est inconnu est écarté, sans texte à trous', () => {
+  const r = toRewards(
+    {
+      offerUnlock: [
+        { item: 'zz', trader: 't1', level: 2 }, // objet inconnu
+        { item: 'c', trader: 'inconnu', level: 2 }, // marchand inconnu
+        { item: 'c', trader: 't2', level: 3 }
+      ],
+      traderUnlock: ['inconnu', 't1'],
+      craftUnlock: [{ item: 'zz', level: 1 }]
+    },
+    0,
+    names
+  )
+  assert.deepEqual(r?.unlocks, ['MP-133 chez Skier (niveau 3)', 'Accès au marchand Mécano'])
+  for (const u of r?.unlocks ?? []) assert.ok(!/ {2}|chez \(|^ /.test(u), u)
+})
+
 test('toRewards : rien à montrer → undefined', () => {
   assert.equal(toRewards({ items: [], traderStanding: [] }, 0, names), undefined)
   assert.equal(toRewards(undefined, undefined, names), undefined)

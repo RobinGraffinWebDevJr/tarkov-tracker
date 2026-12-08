@@ -54,7 +54,7 @@ const CURRENCY_IDS = new Set([
 
 // v2 : les niveaux portent maintenant leurs prérequis (zones, marchands, compétences) et leur durée
 const cachePath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `hideout-cache-v2-${mode}.json`)
+  join(app.getPath('userData'), `hideout-cache-v3-${mode}.json`)
 
 export async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })

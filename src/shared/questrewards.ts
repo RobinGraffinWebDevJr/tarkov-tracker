@@ -39,16 +39,22 @@ export function toRewards(
     skill: SKILL_FR[s.skill] ?? s.skill,
     level: s.level
   }))
-  const unlocks = [
-    ...(raw.offerUnlock ?? []).map(
-      (o) => `${names.item(o.item)} chez ${names.trader(o.trader)} (niveau ${o.level})`
-    ),
-    ...(raw.craftUnlock ?? []).map((c) => {
-      const zone = c.station ? (names.station?.(c.station) ?? '') : ''
-      return `Recette : ${names.item(c.item)}${zone ? ` (${zone} niveau ${c.level})` : ''}`
-    }),
-    ...(raw.traderUnlock ?? []).map((t) => `Accès au marchand ${names.trader(t)}`)
-  ].filter((u) => !u.includes('undefined'))
+  // Un déblocage dont un nom est inconnu est écarté : mieux vaut rien qu'un texte à trous
+  const unlocks: string[] = []
+  for (const o of raw.offerUnlock ?? []) {
+    const item = names.item(o.item)
+    const trader = names.trader(o.trader)
+    if (item && trader) unlocks.push(`${item} chez ${trader} (niveau ${o.level})`)
+  }
+  for (const c of raw.craftUnlock ?? []) {
+    const item = names.item(c.item)
+    const zone = c.station ? (names.station?.(c.station) ?? '') : ''
+    if (item) unlocks.push(`Recette : ${item}${zone ? ` (${zone} niveau ${c.level})` : ''}`)
+  }
+  for (const t of raw.traderUnlock ?? []) {
+    const trader = names.trader(t)
+    if (trader) unlocks.push(`Accès au marchand ${trader}`)
+  }
   if (!experience && !items.length && !standing.length && !skills.length && !unlocks.length)
     return undefined
   return { ...(experience ? { xp: experience } : {}), items, standing, skills, unlocks }
