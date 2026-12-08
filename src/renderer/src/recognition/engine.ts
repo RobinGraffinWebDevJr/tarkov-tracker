@@ -1,3 +1,4 @@
+import { PendingCalls } from '../../../shared/pending'
 import {
   PITCH,
   REF,
@@ -72,17 +73,22 @@ export class RecognitionEngine {
     { length: this.size },
     () => new Worker(new URL('./recognition.worker.ts', import.meta.url), { type: 'module' })
   )
-  private seq = 0
-  private waiting = new Map<number, (m: WorkerOut) => void>()
+  private pending = new PendingCalls<WorkerOut>()
   private cropCache = new Map<string, string>()
 
   constructor() {
-    for (const worker of this.workers)
-      worker.onmessage = (e: MessageEvent<WorkerOut>) => {
-        const w = this.waiting.get(e.data.id)
-        this.waiting.delete(e.data.id)
-        w?.(e.data)
-      }
+    for (const worker of this.workers) {
+      worker.onmessage = (e: MessageEvent<WorkerOut>) => this.pending.resolve(e.data.id, e.data)
+      // Un worker qui plante ne répondra plus jamais : sans ça l'analyse resterait suspendue
+      worker.onerror = (e: ErrorEvent) =>
+        this.pending.failAll(
+          new Error(`Le worker de reconnaissance a planté : ${e.message || 'erreur inconnue'}`)
+        )
+      worker.onmessageerror = () =>
+        this.pending.failAll(
+          new Error('Le worker de reconnaissance a renvoyé un message illisible')
+        )
+    }
   }
 
   private call(
@@ -90,10 +96,11 @@ export class RecognitionEngine {
     transfer: Transferable[] = [],
     worker = 0
   ): Promise<WorkerOut> {
-    const id = ++this.seq
-    return new Promise((resolve, reject) => {
-      this.waiting.set(id, (m) => (m.t === 'error' ? reject(new Error(m.message)) : resolve(m)))
-      this.workers[worker].postMessage({ ...msg, id }, transfer)
+    const { id, promise, dead } = this.pending.start()
+    if (!dead) this.workers[worker].postMessage({ ...msg, id }, transfer)
+    return promise.then((m) => {
+      if (m.t === 'error') throw new Error(m.message)
+      return m
     })
   }
 
@@ -239,8 +246,9 @@ export class RecognitionEngine {
 
   /** Arrête le worker (et libère le catalogue qu'il tient en mémoire) mais garde les images pour les vignettes. */
   release(): void {
+    // Les appels encore en attente échouent (au lieu de rester suspendus) : l'analyse s'arrête proprement
+    this.pending.failAll(new Error('Analyse interrompue'))
     for (const w of this.workers) w.terminate()
-    this.waiting.clear()
   }
 
   dispose(): void {

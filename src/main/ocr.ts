@@ -3,6 +3,7 @@ import { execFile } from 'child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { parseOcrOutput } from './ocrparse'
 
 /**
  * Lecture des noms affichés sur les cases avec l'OCR intégré à Windows (Windows.Media.Ocr, via
@@ -34,7 +35,9 @@ try { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Gl
 if ($null -eq $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
 if ($null -eq $engine) { [System.IO.File]::WriteAllText($OutFile, 'ERREUR-MOTEUR'); exit 2 }
 $tab = [char]9
-$lines = foreach ($f in Get-ChildItem $Dir -Filter *.png | Sort-Object Name) {
+$enc = [System.Text.UTF8Encoding]::new($false)
+$nl = [char]10
+foreach ($f in Get-ChildItem $Dir -Filter *.png | Sort-Object Name) {
     $text = ''
     try {
         $file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($f.FullName)) ([Windows.Storage.StorageFile])
@@ -44,9 +47,8 @@ $lines = foreach ($f in Get-ChildItem $Dir -Filter *.png | Sort-Object Name) {
         $res = Await ($engine.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
         $text = ($res.Text -replace '\\s+', ' ')
     } catch {}
-    $f.BaseName + $tab + $text
+    [System.IO.File]::AppendAllText($OutFile, $f.BaseName + $tab + $text + $nl, $enc)
 }
-[System.IO.File]::WriteAllLines($OutFile, [string[]]$lines, [System.Text.UTF8Encoding]::new($false))
 `
 
 export interface OcrResult {
@@ -107,13 +109,13 @@ async function readNames(pngs: Uint8Array[], lang: string): Promise<OcrResult> {
         reads: empty,
         error: "Aucun moteur de reconnaissance de texte Windows n'est installé pour cette langue."
       }
-    const reads = [...empty]
-    for (const line of text.split(/\r?\n/)) {
-      const k = line.indexOf('\t')
-      if (k < 0) continue
-      const i = Number(line.slice(0, k))
-      if (Number.isInteger(i) && i >= 0 && i < reads.length) reads[i] = line.slice(k + 1).trim()
-    }
+    // Le script écrit image après image : un arrêt (délai dépassé) garde les lectures déjà faites
+    const { reads, done } = parseOcrOutput(text, pngs.length)
+    if (err && done < pngs.length)
+      return {
+        reads,
+        error: `Lecture des noms interrompue (${err}) : ${done} cases lues sur ${pngs.length}.`
+      }
     return { reads }
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined)

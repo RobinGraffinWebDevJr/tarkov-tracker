@@ -326,6 +326,8 @@ export async function startAnalysis(): Promise<void> {
       timings: `Durée : catalogue ${secs(t.catalog - t.start)} · images de référence ${secs(t.images - t.catalog)} · pages ${secs(t.pages - t.images)} · noms ${secs(t.names - t.pages)} · croisement ${secs(t.cross - t.names)} · total ${secs(t.cross - t.start)} · ${eng.size} workers sur ${navigator.hardwareConcurrency ?? '?'} cœurs`
     })
   } catch (e) {
+    // Les workers tiennent chacun le catalogue en mémoire : on les arrête aussi quand l'analyse échoue
+    state.eng?.release()
     emit({ error: e instanceof Error ? e.message : String(e), step: null })
   }
   emit({ busy: false })
