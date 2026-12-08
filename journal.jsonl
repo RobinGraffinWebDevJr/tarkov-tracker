@@ -664,3 +664,4 @@
 {"id":664,"ts":"2026-12-08 19:10:32","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":67.246305,\"epoch\":1796752848101,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":2.275421}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":665,"ts":"2026-12-08 19:10:52","action":"issue_created","ref":"pair-oyah","summary":"Afficher les récompenses des quêtes des marchands","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":666,"ts":"2026-12-08 19:10:52","action":"crew_ticket","ref":"pair-oyah","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
+{"id":667,"ts":"2026-12-08 19:10:57","action":"status_changed","ref":"pair-oyah","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
