@@ -542,3 +542,4 @@
 {"id":542,"ts":"2026-12-08 09:47:29","action":"status_changed","ref":"pair-kbr9","summary":"open → in_progress","session":"pty-59417afe","branch":"fix/open-external-https"}
 {"id":543,"ts":"2026-12-08 09:47:30","action":"note","summary":"Starting: pair-kbr9 état conservé entre onglets — App.tsx (Activity React), pages, partage des données","tags":"task","session":"pty-59417afe","branch":"fix/open-external-https"}
 {"id":544,"ts":"2026-12-08 09:51:26","action":"auto_commit","summary":"commit: feat(onglets): pages visitées conservées, données quêtes/maps partagées","tags":"auto-commit,sha:a3343ca107ef,ticket:pair-kbr9","session":"pty-59417afe","branch":"feat/etat-onglets"}
+{"id":545,"ts":"2026-12-08 09:51:35","action":"comment_added","ref":"pair-kbr9","summary":"Implémenté et commité (branche feat/etat-onglets, au-dessus de fix/open-exter...","session":"pty-59417afe","branch":"feat/etat-onglets"}
