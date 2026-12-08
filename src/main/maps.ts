@@ -5,6 +5,8 @@ import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
 import { gameToTile, isOnMap, tileToGame, type TileTransform } from '../shared/mapview.ts'
 import { NO_ITEMS, toFrench } from '../shared/questfr.ts'
+import { buildLootIndex } from '../shared/lootspawns.ts'
+import { buildMapKeys, type RawKeyItem, type RawKeyMap } from '../shared/mapkeys.ts'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -231,7 +233,7 @@ interface Pos {
   x: number
   z: number
 }
-interface RawMap {
+interface RawMap extends Partial<RawKeyMap> {
   id: string
   name: string
   normalizedName: string
@@ -245,7 +247,7 @@ interface RawMap {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `maps-cache-v5-${mode}.json`)
+  join(app.getPath('userData'), `maps-cache-v8-${mode}.json`)
 const svgDir = (): string => join(app.getPath('userData'), 'maps')
 
 async function getJson<T>(path: string): Promise<T> {
@@ -287,10 +289,28 @@ async function readCache(mode: GameMode): Promise<MapsData | null> {
 }
 
 async function fetchMaps(mode: GameMode): Promise<MapsData> {
-  const [raw, tr] = await Promise.all([
+  type ItemsFile = { data: { items: Record<string, RawKeyItem & { basePrice?: number }> } }
+  const [raw, tr, itemsFile, itemsTrFile] = await Promise.all([
     getJson<{ data: { maps: Record<string, RawMap> } }>(`${mode}/maps`),
-    getJson<{ data: Translations }>(`${mode}/maps_${LANG}`)
+    getJson<{ data: Translations }>(`${mode}/maps_${LANG}`),
+    // Clés et loot sont un plus : sans les objets, la carte (extracts, transits, boss) reste utilisable
+    getJson<ItemsFile>(`${mode}/items`).catch(() => null),
+    getJson<{ data: Translations }>(`${mode}/items_${LANG}`).catch(() => null)
   ])
+  const itemsOk = itemsFile !== null && itemsTrFile !== null
+  const items: ItemsFile = itemsFile ?? { data: { items: {} } }
+  const itemsTr = itemsTrFile ?? { data: {} }
+  const keyItems = new Map(
+    Object.values(items.data.items)
+      .filter((i) => i.types?.includes('keys'))
+      .map((i) => [i.id, i])
+  )
+  const keyNames = {
+    item: (id: string): string => itemsTr.data[`${id} Name`] ?? '',
+    shortName: (id: string): string => itemsTr.data[`${id} ShortName`] ?? '',
+    price: (id: string): number => items.data.items[id]?.basePrice ?? 0,
+    container: (id: string): string => tr.data[`${id} Name`] ?? ''
+  }
   // Ce que maps_fr laisse en anglais (lieux récents, transits) est traduit en plus
   const t: Translations = Object.fromEntries(
     Object.entries(tr.data).map(([k, v]) => [k, toFrench(v, NO_ITEMS)])
@@ -331,13 +351,36 @@ async function fetchMaps(mode: GameMode): Promise<MapsData> {
             ...xz(tt.position)
           })),
         bosses: toBosses(m.bosses, t),
+        keys: buildMapKeys(
+          {
+            locks: m.locks ?? [],
+            lootLoose: m.lootLoose ?? [],
+            lootContainers: m.lootContainers ?? []
+          },
+          keyItems,
+          keyNames,
+          (p) => isOnMap(view, p.x, p.z)
+        ),
+        loot: buildLootIndex(
+          m.lootLoose ?? [],
+          (id) => ({
+            name: keyNames.item(id),
+            shortName: keyNames.shortName(id),
+            iconLink: items.data.items[id]?.iconLink ?? null,
+            price: keyNames.price(id),
+            markedOnly: items.data.items[id]?.types?.includes('markedOnly') ?? false
+          }),
+          (p) => isOnMap(view, p.x, p.z),
+          (m.locks ?? []).filter((l) => keyItems.has(l.key))
+        ),
         view
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 
   const data: MapsData = { mode, maps, fetchedAt: Date.now(), fromCache: false }
-  await writeFile(dataPath(mode), JSON.stringify(data))
+  // Sans les objets, pas de cache : le prochain appel réessaie au lieu de garder 6 h de clés vides
+  if (itemsOk) await writeFile(dataPath(mode), JSON.stringify(data))
   return data
 }
 

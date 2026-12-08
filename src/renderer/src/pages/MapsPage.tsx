@@ -5,6 +5,8 @@ import { fold, loadPlanned } from '../plannedQuests'
 import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { aspectRatio, project } from '../../../shared/mapview'
+import { defaultLayers, type MapLayers as Layers } from '../../../shared/maplayers'
+import { keyMarkers, lootMarkers, type Marker } from '../../../shared/mapmarkers'
 import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
 import {
   emptyQuestProgress,
@@ -40,22 +42,16 @@ const FACTION_LABEL: Record<Faction, string> = {
 
 const FACTION_ORDER: Faction[] = ['pmc', 'shared', 'scav', 'unknown']
 
-interface Layers {
-  pmc: boolean
-  scav: boolean
-  shared: boolean
-  transits: boolean
-  quests: boolean
-  story: boolean
-  labels: boolean
-}
-
 /** Ouvrir la carte sur une map et une quête ou une étape de l'histoire précises */
 export interface MapTarget {
   map: string
   quest?: string
   /** Id d'une étape de l'histoire */
   story?: string
+  /** Id d'une clé : ses portes sont repérées sur la carte */
+  key?: string
+  /** Id d'un objet : ses points d'apparition sont repérés sur la carte */
+  loot?: string
   /** Ouverture automatique au lancement d'un raid : extracts mis en avant, bandeau */
   raid?: boolean
 }
@@ -91,16 +87,7 @@ export default function MapsPage({
   const planned = plannedAll[mode]
   /** 'all' = toutes les quêtes en cours, sinon l'id d'une quête */
   const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
-  const [layers, setLayers] = useState<Layers>({
-    pmc: true,
-    // En raid, le camp n'est pas connu : les extracts Scav restent visibles mais atténués
-    scav: target?.raid === true,
-    shared: true,
-    transits: true,
-    quests: true,
-    story: true,
-    labels: true
-  })
+  const [layers, setLayers] = useState<Layers>(() => defaultLayers(target))
   /** Raid en cours détecté par les logs : extracts mis en avant */
   const [raid, setRaid] = useState(target?.raid === true)
   // La fin du raid (logs) quitte le mode raid
@@ -110,7 +97,9 @@ export default function MapsPage({
     onRaidChange?.(raid)
     return () => onRaidChange?.(false)
   }, [raid, onRaidChange])
-  const [focus, setFocus] = useState<string | null>(target?.story ? `story:${target.story}` : null)
+  const [focus, setFocus] = useState<string | null>(
+    target?.story ? `story:${target.story}` : target?.key ? `key:${target.key}` : null
+  )
   const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
   /** Niveau affiché (cartes à plusieurs étages) */
   const [level, setLevel] = useState(0)
@@ -404,6 +393,8 @@ export default function MapsPage({
               raid={raid}
               objectives={shownObjectives}
               story={storyShown}
+              keyId={target?.key}
+              lootId={target?.loot}
               focus={focus}
               onFocus={setFocus}
             />
@@ -461,6 +452,8 @@ function MapCanvas({
   objectives,
   level,
   story,
+  keyId,
+  lootId,
   focus,
   onFocus
 }: {
@@ -470,6 +463,10 @@ function MapCanvas({
   raid: boolean
   objectives: MapObjective[]
   story: StoryHere[]
+  /** Clé dont on repère les portes (ouverte depuis la page Clés) */
+  keyId?: string
+  /** Objet dont on repère les points d'apparition (ouvert depuis la page Loot) */
+  lootId?: string
   focus: string | null
   onFocus: (id: string | null) => void
 }): React.JSX.Element {
@@ -528,6 +525,12 @@ function MapCanvas({
     return () => el.removeEventListener('wheel', onWheel)
   }, [fit?.w, fit?.h, fit?.ox, fit?.oy]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Calculés une fois : le glisser-déposer re-rend la carte à chaque mouvement de souris
+  const keyLootMarkers = useMemo(
+    () => [...keyMarkers(map.keys, keyId), ...lootMarkers(map.loot, lootId, map.keys)],
+    [map.keys, map.loot, keyId, lootId]
+  )
+
   if (!view) {
     return (
       <div className="map-frame empty muted">
@@ -578,6 +581,7 @@ function MapCanvas({
         z: pt.z
       }))
     ]),
+    ...keyLootMarkers,
     // Histoire : position exacte ou secteur (zone approximative)
     ...story.flatMap((s) =>
       s.pos
@@ -709,6 +713,8 @@ function MapCanvas({
                 aria-pressed={focus === g}
                 onPointerDown={(e) => e.stopPropagation()}
                 {...pressable(() => onFocus(focus === g ? null : g))}
+                // Des centaines de points de loot : pas un arrêt de tabulation chacun (liste de la page Loot)
+                {...(m.cls.startsWith('loot') ? { tabIndex: -1 } : {})}
               >
                 <span className="pin" />
                 {((layers.labels && first) || focus === g) && (
@@ -721,18 +727,6 @@ function MapCanvas({
       )}
     </div>
   )
-}
-
-interface Marker {
-  id: string
-  /** Repères d'un même objectif : mis en évidence ensemble */
-  group?: string
-  name: string
-  /** Texte affiché quand le repère est sélectionné */
-  detail?: string
-  cls: string
-  x: number
-  z: number
 }
 
 interface Zoom {

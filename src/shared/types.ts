@@ -320,6 +320,44 @@ export interface MapBoss {
   zones: string[]
 }
 
+export type KeyRarity = 'tres-rare' | 'rare' | 'peu-courante' | 'courante'
+
+/** Clé d'une carte : portes ouvertes et loot qui peut s'y trouver (estimation, voir mapkeys.ts) */
+export interface MapKey {
+  id: string
+  name: string
+  shortName: string
+  iconLink: string | null
+  /** Clé marquée : ouvre une pièce à fort loot */
+  marked: boolean
+  uses: number | null
+  /** Prix moyen sur 24 h au marché ; null si la clé n'y est pas vendue */
+  price: number | null
+  offers: number | null
+  rarity: KeyRarity
+  doors: { x: number; y: number; z: number; type: string }[]
+  loot: {
+    /** Points d'apparition de loot au sol à proximité d'une porte */
+    spots: number
+    items: { name: string; price: number; spots: number }[]
+    containers: { name: string; count: number }[]
+  }
+}
+
+/** Objet qui peut apparaître au sol sur une carte, avec ses points d'apparition (sans probabilité) */
+export interface MapLootItem {
+  id: string
+  name: string
+  shortName: string
+  iconLink: string | null
+  /** Prix de base */
+  price: number
+  /** tarkov.dev : n'apparaît que dans les pièces à clé marquée */
+  markedOnly: boolean
+  /** keys : clés des portes proches du point (estimation) ; absent = accès libre */
+  spots: { x: number; y: number; z: number; keys?: string[] }[]
+}
+
 export interface MapInfo {
   id: string
   normalizedName: string
@@ -330,6 +368,10 @@ export interface MapInfo {
   extracts: MapExtract[]
   transits: MapTransit[]
   bosses: MapBoss[]
+  /** Clés qui ouvrent une porte ou un conteneur sur cette carte */
+  keys: MapKey[]
+  /** Loot au sol qui peut apparaître sur cette carte, objets précieux d'abord */
+  loot: MapLootItem[]
   view: MapView | null
 }
 

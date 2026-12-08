@@ -578,6 +578,27 @@ button.link {
 .toggle.transit {
   --c: var(--transit);
 }
+.marker.key,
+.dot.key {
+  --c: #4fd1c5;
+}
+.marker.loot,
+.dot.loot {
+  --c: #e0b050;
+}
+/* Point derrière une porte à clé : il faut la clé pour y accéder */
+.marker.loot.locked {
+  --c: var(--fir);
+}
+.marker.key.marked .pin {
+  width: 18px;
+  height: 18px;
+  left: -9px;
+  top: -9px;
+}
+.dot.key.marked {
+  box-shadow: 0 0 0 2px var(--c);
+}
 .marker.unknown,
 .dot.unknown {
   --c: var(--unknown);
@@ -2091,4 +2112,36 @@ button,
 .prereqs .tag.ko {
   color: var(--warn);
   border-color: var(--warn);
+}
+
+/* Page Clés */
+.key-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  object-fit: contain;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.06);
+}
+.key-map {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.key-map h4 {
+  margin: 0;
+  flex: 1;
+}
+.key-loot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  margin: var(--space-2) 0;
+  font-size: var(--fs-sm);
+}
+.key-loot .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

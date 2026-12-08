@@ -7,6 +7,7 @@ import QuestsPage from './pages/QuestsPage'
 import StoryPage from './pages/StoryPage'
 import PricePage from './pages/PricePage'
 import KeepPage from './pages/KeepPage'
+import LootPage from './pages/LootPage'
 import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
@@ -28,10 +29,11 @@ type Tab =
   | 'skills'
   | 'story'
   | 'keep'
+  | 'loot'
   | 'price'
   | 'journal'
 
-/** Les 11 écrans, regroupés : tous restent à un clic */
+/** Les 12 écrans, regroupés : tous restent à un clic */
 const NAV: { title: string; items: [Tab, string][] }[] = [
   {
     title: 'Progression',
@@ -48,6 +50,7 @@ const NAV: { title: string; items: [Tab, string][] }[] = [
     items: [
       ['maps', 'Maps'],
       ['keep', 'À garder'],
+      ['loot', 'Loot'],
       ['journal', 'Journal de jeu']
     ]
   },
@@ -208,7 +211,7 @@ function App(): React.JSX.Element {
           <MapsPage
             key={
               mapTarget
-                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
+                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story ?? (mapTarget.key && `k:${mapTarget.key}`) ?? (mapTarget.loot && `l:${mapTarget.loot}`)}-${mapTarget.raid ? 'raid' : ''}`
                 : 'maps'
             }
             target={mapTarget}
@@ -246,6 +249,15 @@ function App(): React.JSX.Element {
         {page('market', <MarketPage />)}
         {page('scan', <ScanPage />)}
         {page('keep', <KeepPage />)}
+        {page(
+          'loot',
+          <LootPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
         {page('price', <PricePage />)}
       </main>
     </div>

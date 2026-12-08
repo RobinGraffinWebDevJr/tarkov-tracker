@@ -1,11 +1,7 @@
 import type { GameMode } from '../../shared/types'
 
 /** Texte sans accents ni majuscules, pour chercher sans se soucier de la saisie */
-export const fold = (t: string): string =>
-  t
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+export { fold } from '../../shared/fold'
 
 /** Quêtes que le joueur compte faire, gardées par mode de jeu */
 export function loadPlanned(mode: GameMode, extra?: string): string[] {
