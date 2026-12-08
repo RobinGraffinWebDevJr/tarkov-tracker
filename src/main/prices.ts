@@ -86,7 +86,9 @@ const pending = new Map<GameMode, Promise<{ fetchedAt: number; index: PriceIndex
  * Index des prix du mode, en mémoire. Rafraîchi au-delà de 15 min ; en cas d'échec réseau, on
  * garde l'ancien (des prix d'il y a une heure valent mieux que rien en plein raid).
  */
-export function getPriceIndex(mode: GameMode): Promise<{ fetchedAt: number; index: PriceIndex }> {
+export async function getPriceIndex(
+  mode: GameMode
+): Promise<{ fetchedAt: number; index: PriceIndex }> {
   const mem = indexes.get(mode)
   if (mem && Date.now() - mem.fetchedAt < CACHE_TTL_MS) return Promise.resolve(mem)
   let p = pending.get(mode)
@@ -112,7 +114,20 @@ export function getPriceIndex(mode: GameMode): Promise<{ fetchedAt: number; inde
     })().finally(() => pending.delete(mode))
     pending.set(mode, p)
   }
-  if (!mem) return p
+  if (!mem) {
+    // Premier appel depuis le lancement avec un cache disque périmé : le servir tout de suite
+    // plutôt qu'attendre 2,7 Mo de téléchargement (le contrôle de prix se fait en plein raid)
+    const disk = await readFile(cachePath(mode), 'utf-8')
+      .then((t) => JSON.parse(t) as Cached)
+      .catch(() => null)
+    if (disk && Date.now() - disk.fetchedAt >= CACHE_TTL_MS) {
+      const out = { fetchedAt: disk.fetchedAt, index: buildIndex(disk.items) }
+      if (!indexes.has(mode)) indexes.set(mode, out)
+      p.catch(() => {})
+      return indexes.get(mode) ?? out
+    }
+    return p
+  }
   // Index périmé déjà en mémoire : on le sert tout de suite, la mise à jour suit en arrière-plan
   p.catch(() => {})
   return Promise.resolve(mem)

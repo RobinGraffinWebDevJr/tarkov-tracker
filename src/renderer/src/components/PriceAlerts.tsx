@@ -1,3 +1,4 @@
+import { Banner } from './ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatRub } from '../../../shared/compute'
 import type { GameMode, PriceAlertView, PriceSearchItem } from '../../../shared/types'
@@ -100,7 +101,7 @@ export default function PriceAlerts({ mode }: { mode: GameMode }): React.JSX.Ele
         </label>
         <button onClick={() => void add()}>Ajouter l&apos;alerte</button>
       </div>
-      {error && <div className="warn">{error}</div>}
+      {error && <Banner>{error}</Banner>}
 
       {alerts.length === 0 ? (
         <p className="muted">Aucune alerte pour ce mode de jeu.</p>

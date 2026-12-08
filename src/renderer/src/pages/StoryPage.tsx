@@ -1,3 +1,6 @@
+import { useGameMode } from '../gameMode'
+import { sharedMaps } from '../shared'
+import { emptyMaps, errorText, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useState } from 'react'
 import {
   CHAPTERS,
@@ -9,6 +12,7 @@ import {
   ENDINGS,
   pathSteps,
   PLACES,
+  PRECISION_LABEL,
   reachableEndings,
   setChoice,
   STORY_SOURCE,
@@ -42,9 +46,7 @@ export default function StoryPage({
 }: {
   onShowOnMap: (target: MapTarget) => void
 }): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [maps, setMaps] = useState<MapsData | null>(null)
   const [progress, setProgress] = useState<StoryProgress>(emptyStoryProgress())
   /** Mode dont la progression est chargée : tant qu'il diffère de mode, aucune sauvegarde */
@@ -54,9 +56,10 @@ export default function StoryPage({
   const [pending, setPending] = useState<{ choice: string; option: string | null } | null>(null)
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let alive = true
-    void window.api.getMaps(mode).then((d) => alive && setMaps(d))
+    sharedMaps(mode)
+      .then((d) => alive && setMaps(d))
+      .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
     void window.api.loadStoryProgress(mode).then((p) => {
       if (!alive) return
       setProgress(p)
@@ -66,13 +69,14 @@ export default function StoryPage({
       alive = false
     }
   }, [mode])
+  useRefreshed('maps', mode, setMaps, () => sharedMaps(mode))
 
   const ready = loadedFor === mode
   const update = (fn: (p: StoryProgress) => StoryProgress): void => {
     if (!ready) return
     const next = fn(progress)
     setProgress(next)
-    void window.api.saveStoryProgress(mode, next)
+    window.api.saveStoryProgress(mode, next).catch(() => undefined) // l'échec est signalé par la bannière
   }
 
   const selectChapter = (id: string): void => {
@@ -117,14 +121,6 @@ export default function StoryPage({
     <>
       <div className="topbar">
         <h2>Histoire</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
         <span className="muted">
           Coche ce que tu as fait en jeu : tout reste modifiable à tout moment.
         </span>
@@ -348,7 +344,12 @@ function StepRow({
   const pin = ctx.progress.pins[s.id]
   return (
     <li className={`step ${done ? 'done' : ''} ${s.optional ? 'optional' : ''}`}>
-      <input type="checkbox" checked={done} onChange={(e) => ctx.toggle(s.id, e.target.checked)} />
+      <input
+        type="checkbox"
+        aria-label={s.text}
+        checked={done}
+        onChange={(e) => ctx.toggle(s.id, e.target.checked)}
+      />
       <div className="grow">
         <div>
           <span className="step-text" onClick={() => ctx.toggle(s.id, !done)}>
@@ -361,7 +362,14 @@ function StepRow({
           {s.map && <span className="badge map">{ctx.mapName(s.map)}</span>}
           {s.wait && <span className="badge wait">Attente : {s.wait}</span>}
         </div>
-        {s.where && <div className="small where">📍 {s.where}</div>}
+        {s.where && (
+          <div className="small where">
+            <span role="img" aria-label="Lieu">
+              📍
+            </span>{' '}
+            {s.where}
+          </div>
+        )}
         {s.items && s.items.length > 0 && (
           <div className="small">
             <strong>Objets :</strong> {s.items.join(' · ')}
@@ -378,7 +386,7 @@ function StepRow({
             onClick={() => ctx.showOnMap(s)}
             title={
               place
-                ? `${place.label} (${place.precision === 'exact' ? 'position exacte' : 'secteur'})`
+                ? `${place.label} (${PRECISION_LABEL[place.precision]})`
                 : pin
                   ? 'Ton épingle'
                   : 'Pas de position connue : tu peux poser ta propre épingle'

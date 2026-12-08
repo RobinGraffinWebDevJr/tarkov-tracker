@@ -16,6 +16,9 @@ import {
   saveStoryProgress
 } from './progress'
 import { initUpdater } from './updater'
+import { initWarnings } from './warnings'
+import { setNotifier } from './swr'
+import { isInternalNavigation, safeExternalUrl } from './openext'
 import { initScan } from './scan'
 import { closeOverlay, initPriceCheck } from './pricecheck'
 import { getKeepList } from './keep'
@@ -44,7 +47,7 @@ function createWindow(): void {
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -56,8 +59,16 @@ function createWindow(): void {
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    const url = safeExternalUrl(details.url)
+    if (url) void shell.openExternal(url)
     return { action: 'deny' }
+  })
+  // Un lien sans target="_blank" ne doit pas faire quitter l'application à la fenêtre
+  mainWindow.webContents.on('will-navigate', (e, url) => {
+    if (isInternalNavigation(url, mainWindow.webContents.getURL())) return
+    e.preventDefault()
+    const ext = safeExternalUrl(url)
+    if (ext) void shell.openExternal(ext)
   })
 
   // HMR for renderer base on electron-vite cli.
@@ -110,6 +121,20 @@ app.whenReady().then(() => {
     getQuests(asMode(mode), !!force)
   )
   ipcMain.handle('quests:progress:load', (_e, mode: GameMode) => loadQuestProgress(asMode(mode)))
+  // Niveau et faction du joueur : modifiés depuis la barre latérale, lus partout dans les quêtes
+  ipcMain.handle(
+    'quests:profile:set',
+    async (_e, mode: GameMode, patch: { level?: unknown; faction?: unknown }) => {
+      const m = asMode(mode)
+      const p = await loadQuestProgress(m)
+      const level = Number(patch?.level)
+      if (Number.isInteger(level) && level >= 1 && level <= 79) p.level = level
+      if (patch?.faction === 'BEAR' || patch?.faction === 'USEC') p.faction = patch.faction
+      await saveQuestProgress(m, p)
+      for (const w of BrowserWindow.getAllWindows())
+        w.webContents.send('quests:progress:changed', m)
+    }
+  )
   ipcMain.handle('quests:progress:save', (_e, mode: GameMode, p) =>
     saveQuestProgress(asMode(mode), p)
   )
@@ -124,6 +149,11 @@ app.whenReady().then(() => {
   ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(asMode(mode)))
   ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(asMode(mode), p))
 
+  initWarnings()
+  // Mise à jour de données en arrière-plan terminée (ou échouée) : les pages ouvertes se rafraîchissent
+  setNotifier((u) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('data:updated', u)
+  })
   initUpdater()
   initScan()
   void initPriceCheck()

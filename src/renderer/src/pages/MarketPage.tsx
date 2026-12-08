@@ -1,3 +1,6 @@
+import { Banner, Seg } from '../components/ui'
+import { useGameMode } from '../gameMode'
+import { useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatRub } from '../../../shared/compute'
 import type { GameMode, MarketData, MarketItem } from '../../../shared/types'
@@ -50,9 +53,10 @@ function Row({
     <tr>
       <td>
         <button
-          className="link"
-          style={{ textDecoration: 'none', fontSize: 16 }}
+          className="link link-star"
           title={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          aria-pressed={fav}
           onClick={onToggle}
         >
           {fav ? '★' : '☆'}
@@ -112,9 +116,7 @@ async function loadMarket(mode: GameMode, force: boolean): Promise<MarketData> {
 }
 
 export default function MarketPage(): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [data, setData] = useState<MarketData | null>(null)
   const [loading, setLoading] = useState(false)
   const [view, setView] = useState<View>('favs')
@@ -136,7 +138,6 @@ export default function MarketPage(): React.JSX.Element {
 
   // Chargement initial et changement de mode : pas de setState synchrone dans l'effet
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let cancelled = false
     void loadMarket(mode, false).then((d) => {
       if (!cancelled) setData(d)
@@ -145,6 +146,8 @@ export default function MarketPage(): React.JSX.Element {
       cancelled = true
     }
   }, [mode])
+
+  useRefreshed('market', mode, setData, () => loadMarket(mode, false))
 
   const toggleFav = (id: string): void =>
     setFavs((prev) => {
@@ -228,29 +231,22 @@ export default function MarketPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Marché (flea)</h2>
-        <span className="seg">
-          <button className={view === 'favs' ? 'active' : ''} onClick={() => setView('favs')}>
-            Mes favoris
-          </button>
-          <button className={view === 'top' ? 'active' : ''} onClick={() => setView('top')}>
-            Classement
-          </button>
-        </span>
+        <Seg
+          label="Vue"
+          value={view}
+          onChange={setView}
+          options={[
+            ['favs', 'Mes favoris'],
+            ['top', 'Classement']
+          ]}
+        />
         <span className="spacer" />
-        <span className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </span>
         <button disabled={loading} onClick={() => void refresh(true)}>
-          {loading ? 'Chargement…' : 'Actualiser'}
+          {loading ? 'Chargement…' : data?.stale ? 'Mise à jour…' : 'Actualiser'}
         </button>
       </div>
 
-      {data?.error && <div className="warn">Prix indisponibles ou anciens : {data.error}</div>}
+      {data?.error && <Banner>Prix indisponibles ou anciens : {data.error}</Banner>}
       <p className="muted">
         {data && data.fetchedAt
           ? `Prix de tarkov.dev, mis à jour à ${new Date(data.fetchedAt).toLocaleTimeString('fr-FR')}${data.fromCache ? ' (cache)' : ''}.`
@@ -262,20 +258,25 @@ export default function MarketPage(): React.JSX.Element {
       <div className="topbar">
         <input
           type="search"
+          aria-label="Chercher un objet"
           placeholder="Chercher un objet…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ minWidth: 260 }}
+          className="input-wide"
         />
         {view === 'top' && (
           <>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <select aria-label="Tri" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
               <option value="perSlot">Trier : prix par case</option>
               <option value="avg">Trier : prix moyen</option>
               <option value="change">Trier : variation 48 h</option>
               <option value="offers">Trier : nombre d&apos;offres</option>
             </select>
-            <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+            <select
+              aria-label="Catégorie"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category)}
+            >
               {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => (
                 <option key={c} value={c}>
                   {CATEGORY_LABEL[c]}

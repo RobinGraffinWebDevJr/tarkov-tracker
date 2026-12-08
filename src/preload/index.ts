@@ -24,7 +24,6 @@ import type { StoryProgress } from '../shared/story/model.ts'
 import type { KeepEntry, KeepFilters } from '../shared/keep'
 import type { LogDataView } from '../shared/logdata'
 import type { BossIcon } from '../shared/bossicons'
-import { electronAPI } from '@electron-toolkit/preload'
 
 // Custom APIs for renderer
 const api = {
@@ -40,6 +39,10 @@ const api = {
     ipcRenderer.invoke('quests:progress:load', mode),
   saveQuestProgress: (mode: GameMode, p: QuestProgress): Promise<void> =>
     ipcRenderer.invoke('quests:progress:save', mode, p),
+  setQuestProfile: (
+    mode: GameMode,
+    patch: { level?: number; faction?: 'BEAR' | 'USEC' }
+  ): Promise<void> => ipcRenderer.invoke('quests:profile:set', mode, patch),
   loadStoryProgress: (mode: GameMode): Promise<StoryProgress> =>
     ipcRenderer.invoke('story:progress:load', mode),
   saveStoryProgress: (mode: GameMode, p: StoryProgress): Promise<void> =>
@@ -153,6 +156,22 @@ const api = {
     const handler = (_e: unknown, s: UpdateState): void => cb(s)
     ipcRenderer.on('update:changed', handler)
     return () => ipcRenderer.removeListener('update:changed', handler)
+  },
+  /** Une donnée en cache vient d'être mise à jour en arrière-plan (ou la mise à jour a échoué) */
+  onDataUpdated: (
+    cb: (u: { kind: string; mode: GameMode; error?: string }) => void
+  ): (() => void) => {
+    const handler = (_e: unknown, u: { kind: string; mode: GameMode; error?: string }): void =>
+      cb(u)
+    ipcRenderer.on('data:updated', handler)
+    return () => ipcRenderer.removeListener('data:updated', handler)
+  },
+  /** Avertissements du processus principal (progression restaurée, sauvegarde impossible…) */
+  getWarnings: (): Promise<string[]> => ipcRenderer.invoke('app:warnings'),
+  onWarning: (cb: (message: string) => void): (() => void) => {
+    const handler = (_e: unknown, m: string): void => cb(m)
+    ipcRenderer.on('app:warning', handler)
+    return () => ipcRenderer.removeListener('app:warning', handler)
   }
 }
 export type Api = typeof api
@@ -162,14 +181,11 @@ export type Api = typeof api
 // just add to the DOM global.
 if (process.contextIsolated) {
   try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {
     console.error(error)
   }
 } else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
   // @ts-ignore (define in dts)
   window.api = api
 }

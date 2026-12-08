@@ -1,6 +1,8 @@
+import { swr } from './swr'
 import { app } from 'electron'
 import { join } from 'path'
 import { readFile, writeFile } from 'fs/promises'
+import { SKILL_FR } from '../shared/skillnames'
 import type { GameMode, HideoutData, HideoutReq, HideoutStation, ReqKind } from '../shared/types'
 
 /**
@@ -52,29 +54,7 @@ const CURRENCY_IDS = new Set([
 
 // v2 : les niveaux portent maintenant leurs prérequis (zones, marchands, compétences) et leur durée
 const cachePath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `hideout-cache-v2-${mode}.json`)
-
-/** Noms français des compétences citées par la planque (le jeu les écrit en anglais). */
-const SKILL_FR: Record<string, string> = {
-  HideoutManagement: 'Gestion de la planque',
-  Crafting: 'Artisanat',
-  Endurance: 'Endurance',
-  Strength: 'Force',
-  Health: 'Santé',
-  Metabolism: 'Métabolisme',
-  Attention: 'Attention',
-  Perception: 'Perception',
-  Intellect: 'Intellect',
-  Memory: 'Mémoire',
-  Charisma: 'Charisme',
-  Vitality: 'Vitalité',
-  Immunity: 'Immunité',
-  StressResistance: 'Résistance au stress',
-  Covert: 'Mouvement furtif',
-  Search: 'Fouille',
-  MagDrills: 'Manipulation des chargeurs',
-  Sniper: 'Tireur d’élite'
-}
+  join(app.getPath('userData'), `hideout-cache-v3-${mode}.json`)
 
 export async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -137,56 +117,57 @@ async function readCache(mode: GameMode): Promise<HideoutData | null> {
   }
 }
 
-export async function getHideout(mode: GameMode, forceRefresh = false): Promise<HideoutData> {
-  const cached = await readCache(mode)
-  if (cached && !forceRefresh && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return { ...cached, fromCache: true }
-  }
-  try {
-    const [hideout, hideoutTr, items, itemsTr, tradersTr] = await Promise.all([
-      getJson<{ data: Record<string, RawStation> }>(`${mode}/hideout`),
-      getJson<{ data: Translations }>(`${mode}/hideout_${LANG}`),
-      getJson<{ data: { items: Record<string, RawItem> } }>(`${mode}/items`),
-      getJson<{ data: Translations }>(`${mode}/items_${LANG}`),
-      getJson<{ data: Translations }>(`${mode}/traders_${LANG}`)
-    ])
-    const stations: HideoutStation[] = Object.values(hideout.data)
-      .map((s) => ({
-        id: s.id,
-        name: hideoutTr.data[s.name] ?? s.name,
-        imageLink: s.imageLink,
-        levels: s.levels
-          .map((l) => ({
-            level: l.level,
-            requirements: l.itemRequirements
-              .map((r) => toReq(r, items.data.items, itemsTr.data))
-              .filter((r): r is HideoutReq => r !== null),
-            time: l.constructionTime ?? 0,
-            stationReqs: (l.stationLevelRequirements ?? []).map((r) => ({
-              stationId: r.station,
-              level: r.level
-            })),
-            traderReqs: (l.traderRequirements ?? []).map((r) => ({
-              trader: tradersTr.data[`${r.trader} Nickname`] ?? r.trader,
-              level: r.value
-            })),
-            skillReqs: (l.skillRequirements ?? []).map((r) => ({
-              skill: SKILL_FR[r.skill] ?? r.skill,
-              level: r.level
-            }))
+async function fetchHideout(mode: GameMode): Promise<HideoutData> {
+  const [hideout, hideoutTr, items, itemsTr, tradersTr] = await Promise.all([
+    getJson<{ data: Record<string, RawStation> }>(`${mode}/hideout`),
+    getJson<{ data: Translations }>(`${mode}/hideout_${LANG}`),
+    getJson<{ data: { items: Record<string, RawItem> } }>(`${mode}/items`),
+    getJson<{ data: Translations }>(`${mode}/items_${LANG}`),
+    getJson<{ data: Translations }>(`${mode}/traders_${LANG}`)
+  ])
+  const stations: HideoutStation[] = Object.values(hideout.data)
+    .map((s) => ({
+      id: s.id,
+      name: hideoutTr.data[s.name] ?? s.name,
+      imageLink: s.imageLink,
+      levels: s.levels
+        .map((l) => ({
+          level: l.level,
+          requirements: l.itemRequirements
+            .map((r) => toReq(r, items.data.items, itemsTr.data))
+            .filter((r): r is HideoutReq => r !== null),
+          time: l.constructionTime ?? 0,
+          stationReqs: (l.stationLevelRequirements ?? []).map((r) => ({
+            stationId: r.station,
+            level: r.level
+          })),
+          traderReqs: (l.traderRequirements ?? []).map((r) => ({
+            trader: tradersTr.data[`${r.trader} Nickname`] ?? r.trader,
+            level: r.value
+          })),
+          skillReqs: (l.skillRequirements ?? []).map((r) => ({
+            skill: SKILL_FR[r.skill] ?? r.skill,
+            level: r.level
           }))
-          .sort((a, b) => a.level - b.level)
-      }))
-      .filter((s) => s.levels.some((l) => l.requirements.length > 0))
-      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+        }))
+        .sort((a, b) => a.level - b.level)
+    }))
+    .filter((s) => s.levels.some((l) => l.requirements.length > 0))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 
-    // Date des prix = la plus récente mise à jour parmi les items utilisés (le JSON complet pèse ~17 Mo)
-    const data: HideoutData = { mode, stations, fetchedAt: Date.now(), fromCache: false }
-    await writeFile(cachePath(mode), JSON.stringify(data))
-    return data
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e)
-    if (cached) return { ...cached, fromCache: true, error }
-    return { mode, stations: [], fetchedAt: 0, fromCache: true, error }
-  }
+  // Date des prix = la plus récente mise à jour parmi les items utilisés (le JSON complet pèse ~17 Mo)
+  const data: HideoutData = { mode, stations, fetchedAt: Date.now(), fromCache: false }
+  await writeFile(cachePath(mode), JSON.stringify(data))
+  return data
 }
+
+export const getHideout = (mode: GameMode, forceRefresh = false): Promise<HideoutData> =>
+  swr({
+    kind: 'hideout',
+    mode,
+    force: forceRefresh,
+    ttl: CACHE_TTL_MS,
+    read: () => readCache(mode),
+    fetch: () => fetchHideout(mode),
+    empty: (error) => ({ mode, stations: [], fetchedAt: 0, fromCache: true, error })
+  })

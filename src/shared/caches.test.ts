@@ -12,6 +12,8 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
     'quests-cache-v2-regular.json',
     'quests-cache-v3-regular.json',
     'quests-cache-v4-regular.json',
+    'quests-cache-v5-regular.json',
+    'quests-cache-v6-regular.json',
     'maps-cache-v3-pve.json',
     'maps-cache-v4-pve.json',
     'maps-cache-v5-pve.json',
@@ -25,6 +27,8 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
     'quests-cache-v1-pve.json',
     'quests-cache-v2-regular.json',
     'quests-cache-v3-regular.json',
+    'quests-cache-v4-regular.json',
+    'quests-cache-v5-regular.json',
     'maps-cache-v3-pve.json',
     'maps-cache-v4-pve.json'
   ])

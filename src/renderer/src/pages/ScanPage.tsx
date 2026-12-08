@@ -1,3 +1,4 @@
+import { Banner } from '../components/ui'
 import { useEffect, useState } from 'react'
 import type { ScanStatus } from '../../../shared/types'
 import ScanAnalysis from './ScanAnalysis'
@@ -31,11 +32,11 @@ export default function ScanPage(): React.JSX.Element {
         )}
       </div>
 
-      <div className="warn">
+      <Banner>
         Version de test : le scan capture la fenêtre du jeu et enregistre les images. Une fois le
         scan terminé, la reconnaissance des objets se lance plus bas avec « Analyser le dernier scan
         ». Elle se trompe encore dans une partie des cas : vérifie les objets proposés.
-      </div>
+      </Banner>
 
       <div className="cards">
         <div className="card">
@@ -56,7 +57,7 @@ export default function ScanPage(): React.JSX.Element {
         </div>
       </div>
 
-      {s?.message && <div className="warn">{s.message}</div>}
+      {s?.message && <Banner>{s.message}</Banner>}
 
       {(running || (s?.search.pages.length ?? 0) > 0) && s && (
         <div className="cards">
@@ -97,9 +98,7 @@ export default function ScanPage(): React.JSX.Element {
       {s && s.log.length > 0 && (
         <>
           <h3>Journal</h3>
-          <pre className="muted" style={{ whiteSpace: 'pre-wrap', fontSize: 12, margin: 0 }}>
-            {s.log.slice(-14).join('\n')}
-          </pre>
+          <pre className="muted log-pre">{s.log.slice(-14).join('\n')}</pre>
           <p className="muted">
             Le journal complet est dans le fichier scan.log du dossier de la session.
           </p>

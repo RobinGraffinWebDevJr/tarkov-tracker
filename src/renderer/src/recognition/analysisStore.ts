@@ -80,15 +80,8 @@ const getState = (): AnalysisState => state
 export const useAnalysis = (): AnalysisState => useSyncExternalStore(subscribe, getState)
 
 /** Mode choisi ailleurs dans l'application : on le relit à l'ouverture de l'écran (sauf analyse en cours). */
-export function refreshMode(): void {
-  const m = (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
+export function refreshMode(m: GameMode): void {
   if (!state.busy && m !== state.mode) emit({ mode: m })
-}
-
-export function setMode(mode: GameMode): void {
-  if (state.busy) return
-  localStorage.setItem('gameMode', mode)
-  emit({ mode })
 }
 
 export function setChoices(keys: string[], id: string): void {
@@ -326,6 +319,8 @@ export async function startAnalysis(): Promise<void> {
       timings: `Durée : catalogue ${secs(t.catalog - t.start)} · images de référence ${secs(t.images - t.catalog)} · pages ${secs(t.pages - t.images)} · noms ${secs(t.names - t.pages)} · croisement ${secs(t.cross - t.names)} · total ${secs(t.cross - t.start)} · ${eng.size} workers sur ${navigator.hardwareConcurrency ?? '?'} cœurs`
     })
   } catch (e) {
+    // Les workers tiennent chacun le catalogue en mémoire : on les arrête aussi quand l'analyse échoue
+    state.eng?.release()
     emit({ error: e instanceof Error ? e.message : String(e), step: null })
   }
   emit({ busy: false })
@@ -347,7 +342,7 @@ export async function saveInventory(): Promise<void> {
       if (p.inventory[id] !== undefined) inventory[id] = p.inventory[id]
     } else inventory[id] = n
   }
-  await window.api.saveProgress(mode, { ...p, inventory })
+  await window.api.saveProgress(mode, { ...p, inventory }).catch(() => undefined) // échec signalé par la bannière
   const total = [...counts.values()].reduce((s, n) => s + n, 0)
   emit({
     saved: `Inventaire enregistré (${mode === 'pve' ? 'PvE' : 'PvP'}) : ${total} objets, ${counts.size} différents. L'ancien inventaire est remplacé.`

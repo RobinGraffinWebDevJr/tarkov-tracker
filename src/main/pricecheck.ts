@@ -217,7 +217,7 @@ function getOverlay(): BrowserWindow {
     skipTaskbar: true,
     hasShadow: false,
     alwaysOnTop: true,
-    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false }
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true }
   })
   overlay.setAlwaysOnTop(true, 'screen-saver')
   overlay.setIgnoreMouseEvents(true)

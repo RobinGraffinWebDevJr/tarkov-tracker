@@ -1,9 +1,12 @@
+import { swr } from './swr'
 import { app } from 'electron'
 import { join } from 'path'
 import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
 import { gameToTile, isOnMap, tileToGame, type TileTransform } from '../shared/mapview.ts'
 import { NO_ITEMS, toFrench } from '../shared/questfr.ts'
+import { buildLootIndex } from '../shared/lootspawns.ts'
+import { buildMapKeys, type RawKeyItem, type RawKeyMap } from '../shared/mapkeys.ts'
 
 const BASE = 'https://json.tarkov.dev'
 const LANG = 'fr'
@@ -230,7 +233,7 @@ interface Pos {
   x: number
   z: number
 }
-interface RawMap {
+interface RawMap extends Partial<RawKeyMap> {
   id: string
   name: string
   normalizedName: string
@@ -244,7 +247,7 @@ interface RawMap {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `maps-cache-v5-${mode}.json`)
+  join(app.getPath('userData'), `maps-cache-v8-${mode}.json`)
 const svgDir = (): string => join(app.getPath('userData'), 'maps')
 
 async function getJson<T>(path: string): Promise<T> {
@@ -285,70 +288,112 @@ async function readCache(mode: GameMode): Promise<MapsData | null> {
   }
 }
 
-export async function getMaps(mode: GameMode, forceRefresh = false): Promise<MapsData> {
-  const cached = await readCache(mode)
-  if (cached && !forceRefresh && Date.now() - cached.fetchedAt < DATA_TTL_MS) {
-    return { ...cached, fromCache: true }
+async function fetchMaps(mode: GameMode): Promise<MapsData> {
+  type ItemsFile = { data: { items: Record<string, RawKeyItem & { basePrice?: number }> } }
+  const [raw, tr, itemsFile, itemsTrFile] = await Promise.all([
+    getJson<{ data: { maps: Record<string, RawMap> } }>(`${mode}/maps`),
+    getJson<{ data: Translations }>(`${mode}/maps_${LANG}`),
+    // Clés et loot sont un plus : sans les objets, la carte (extracts, transits, boss) reste utilisable
+    getJson<ItemsFile>(`${mode}/items`).catch(() => null),
+    getJson<{ data: Translations }>(`${mode}/items_${LANG}`).catch(() => null)
+  ])
+  const itemsOk = itemsFile !== null && itemsTrFile !== null
+  const items: ItemsFile = itemsFile ?? { data: { items: {} } }
+  const itemsTr = itemsTrFile ?? { data: {} }
+  const keyItems = new Map(
+    Object.values(items.data.items)
+      .filter((i) => i.types?.includes('keys'))
+      .map((i) => [i.id, i])
+  )
+  const keyNames = {
+    item: (id: string): string => itemsTr.data[`${id} Name`] ?? '',
+    shortName: (id: string): string => itemsTr.data[`${id} ShortName`] ?? '',
+    price: (id: string): number => items.data.items[id]?.basePrice ?? 0,
+    container: (id: string): string => tr.data[`${id} Name`] ?? ''
   }
-  try {
-    const [raw, tr] = await Promise.all([
-      getJson<{ data: { maps: Record<string, RawMap> } }>(`${mode}/maps`),
-      getJson<{ data: Translations }>(`${mode}/maps_${LANG}`)
-    ])
-    // Ce que maps_fr laisse en anglais (lieux récents, transits) est traduit en plus
-    const t: Translations = Object.fromEntries(
-      Object.entries(tr.data).map(([k, v]) => [k, toFrench(v, NO_ITEMS)])
-    )
-    const names = new Map(
-      Object.values(raw.data.maps).map((m) => [m.id, t[m.name] ?? m.normalizedName])
-    )
-    const maps: MapInfo[] = Object.values(raw.data.maps)
-      .filter((m) => !HIDDEN.has(m.normalizedName) && m.extracts.length + m.transits.length > 0)
-      .map((m) => {
-        const view = publicView(viewFor(m.normalizedName))
-        // Extracts et transits d'une autre map, placés loin hors de la carte : ignorés
-        const onMap = (p: Pos): boolean => isOnMap(view, p.x, p.z)
-        return {
-          id: m.id,
-          normalizedName: m.normalizedName,
-          name: names.get(m.id) ?? m.normalizedName,
-          raidDuration: m.raidDuration,
-          players: m.players,
-          wiki: m.wiki ?? null,
-          extracts: m.extracts
-            .filter((e) => onMap(e.position))
-            // tarkov.dev donne le même id aux versions PMC et Scav d'un extract (Usine, Bois) :
-            // on rend l'id unique, sinon React confond les deux dans la liste
-            .map((e, i) => ({
-              id: `${e.id}:${i}`,
-              name: t[e.name] ?? e.name,
-              faction: toFaction(e.faction),
-              ...xz(e.position)
-            }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
-          transits: m.transits
-            .filter((tt) => onMap(tt.position))
-            .map((tt) => ({
-              id: tt.id,
-              name: t[tt.description] ?? tt.description,
-              target: tt.map ? (names.get(tt.map) ?? null) : null,
-              ...xz(tt.position)
-            })),
-          bosses: toBosses(m.bosses, t),
-          view
-        }
-      })
-      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  // Ce que maps_fr laisse en anglais (lieux récents, transits) est traduit en plus
+  const t: Translations = Object.fromEntries(
+    Object.entries(tr.data).map(([k, v]) => [k, toFrench(v, NO_ITEMS)])
+  )
+  const names = new Map(
+    Object.values(raw.data.maps).map((m) => [m.id, t[m.name] ?? m.normalizedName])
+  )
+  const maps: MapInfo[] = Object.values(raw.data.maps)
+    .filter((m) => !HIDDEN.has(m.normalizedName) && m.extracts.length + m.transits.length > 0)
+    .map((m) => {
+      const view = publicView(viewFor(m.normalizedName))
+      // Extracts et transits d'une autre map, placés loin hors de la carte : ignorés
+      const onMap = (p: Pos): boolean => isOnMap(view, p.x, p.z)
+      return {
+        id: m.id,
+        normalizedName: m.normalizedName,
+        name: names.get(m.id) ?? m.normalizedName,
+        raidDuration: m.raidDuration,
+        players: m.players,
+        wiki: m.wiki ?? null,
+        extracts: m.extracts
+          .filter((e) => onMap(e.position))
+          // tarkov.dev donne le même id aux versions PMC et Scav d'un extract (Usine, Bois) :
+          // on rend l'id unique, sinon React confond les deux dans la liste
+          .map((e, i) => ({
+            id: `${e.id}:${i}`,
+            name: t[e.name] ?? e.name,
+            faction: toFaction(e.faction),
+            ...xz(e.position)
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+        transits: m.transits
+          .filter((tt) => onMap(tt.position))
+          .map((tt) => ({
+            id: tt.id,
+            name: t[tt.description] ?? tt.description,
+            target: tt.map ? (names.get(tt.map) ?? null) : null,
+            ...xz(tt.position)
+          })),
+        bosses: toBosses(m.bosses, t),
+        keys: buildMapKeys(
+          {
+            locks: m.locks ?? [],
+            lootLoose: m.lootLoose ?? [],
+            lootContainers: m.lootContainers ?? []
+          },
+          keyItems,
+          keyNames,
+          (p) => isOnMap(view, p.x, p.z)
+        ),
+        loot: buildLootIndex(
+          m.lootLoose ?? [],
+          (id) => ({
+            name: keyNames.item(id),
+            shortName: keyNames.shortName(id),
+            iconLink: items.data.items[id]?.iconLink ?? null,
+            price: keyNames.price(id),
+            markedOnly: items.data.items[id]?.types?.includes('markedOnly') ?? false
+          }),
+          (p) => isOnMap(view, p.x, p.z),
+          (m.locks ?? []).filter((l) => keyItems.has(l.key))
+        ),
+        view
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 
-    const data: MapsData = { mode, maps, fetchedAt: Date.now(), fromCache: false }
-    await writeFile(dataPath(mode), JSON.stringify(data))
-    return data
-  } catch (e) {
-    const error = e instanceof Error ? e.message : String(e)
-    if (cached) return { ...cached, fromCache: true, error }
-    return { mode, maps: [], fetchedAt: 0, fromCache: true, error }
-  }
+  const data: MapsData = { mode, maps, fetchedAt: Date.now(), fromCache: false }
+  // Sans les objets, pas de cache : le prochain appel réessaie au lieu de garder 6 h de clés vides
+  if (itemsOk) await writeFile(dataPath(mode), JSON.stringify(data))
+  return data
 }
+
+export const getMaps = (mode: GameMode, forceRefresh = false): Promise<MapsData> =>
+  swr({
+    kind: 'maps',
+    mode,
+    force: forceRefresh,
+    ttl: DATA_TTL_MS,
+    read: () => readCache(mode),
+    fetch: () => fetchMaps(mode),
+    empty: (error) => ({ mode, maps: [], fetchedAt: 0, fromCache: true, error })
+  })
 
 /** Seules les clés de VIEWS / ALT_VIEWS comptent : un nom venu du renderer ne peut pas viser autre chose. */
 const viewFor = (name: string): View | null => {

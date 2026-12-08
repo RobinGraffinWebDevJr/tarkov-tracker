@@ -17,18 +17,19 @@ interactives et prix, en français, avec séparation PvP / PvE.
 
 ## Ce que fait l'appli
 
-| Onglet              | À quoi il sert                                                                                                                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Planque**         | Ce qu'il manque pour monter chaque module, avec le coût estimé au prix moyen du marché aux puces.                                                                                                                    |
-| **Marché**          | Prix du flea, favoris, classement par prix par case.                                                                                                                                                                 |
-| **Maps**            | Cartes avec extracts, transits, boss, quêtes en cours ou prévues et étapes de l'histoire. Plusieurs quêtes peuvent être affichées ensemble. Plein écran disponible.                                                  |
-| **Quêtes**          | Suivi par marchand, filtre Kappa, disponibilité selon le niveau et les prérequis. Recherche par nom, prérequis cachés (clés, arme imposée, tenue, heure du raid…).                                                   |
-| **Parcours**        | Tes quêtes regroupées en raids : les maps reliées par un transit s'enchaînent dans le même raid, avec objectifs, prérequis et bouton vers la carte.                                                                  |
-| **Compétences**     | Toutes les compétences par catégorie (effets, niveau Élite, comment les monter, quêtes qui aident), maîtrise d'armes (EXP par arme) et règles de progression avec calculateur de points.                             |
-| **Histoire**        | Les 10 chapitres, l'arbre des choix du Ticket et les 4 fins (Sauveur, Débiteur, Survivant, Sombré), avec avancement éditable.                                                                                        |
-| **À garder**        | Les objets à ne pas vendre : quêtes, planque et histoire, avec filtres.                                                                                                                                              |
-| **Prix**            | Raccourci en jeu : survole un objet, appuie sur la touche, le prix s'affiche à côté de la souris. **Alertes** : une notification quand le prix d'un objet passe sous ton prix visé ou baisse d'un pourcentage donné. |
-| **Scan inventaire** | En préparation : capture la fenêtre du jeu pour calibrer la reconnaissance.                                                                                                                                          |
+| Onglet              | À quoi il sert                                                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Planque**         | Ce qu'il manque pour monter chaque module, avec l'icône de chaque zone, ses prérequis (autres zones, marchands, compétences) et le coût estimé au prix moyen du marché aux puces.                                        |
+| **Marché**          | Prix du flea, favoris, classement par prix par case.                                                                                                                                                                     |
+| **Maps**            | Cartes avec extracts, transits, boss, quêtes en cours ou prévues et étapes de l'histoire. À l'ouverture, seuls les extracts sont affichés : le reste se coche. Plein écran disponible.                                   |
+| **Loot**            | **Où trouver un objet** : cartes et points d'apparition, avec ce qu'il faut pour y accéder (accès libre ou clé nécessaire). **Clés** : prix au marché, portes ouvertes, loot possible à proximité, bouton vers la carte. |
+| **Quêtes**          | Suivi par marchand, filtre Kappa, disponibilité selon le niveau et les prérequis. Recherche par nom, prérequis cachés (clés, arme imposée, tenue, heure du raid…) et récompenses prévues (XP, objets, réputation…).      |
+| **Parcours**        | Tes quêtes regroupées en raids : les maps reliées par un transit s'enchaînent dans le même raid, avec objectifs, prérequis et bouton vers la carte.                                                                      |
+| **Compétences**     | Toutes les compétences par catégorie (effets, niveau Élite, comment les monter, quêtes qui aident), maîtrise d'armes (EXP par arme) et règles de progression avec calculateur de points.                                 |
+| **Histoire**        | Les 10 chapitres, l'arbre des choix du Ticket et les 4 fins (Sauveur, Débiteur, Survivant, Sombré), avec avancement éditable.                                                                                            |
+| **À garder**        | Les objets à ne pas vendre : quêtes, planque et histoire, avec filtres.                                                                                                                                                  |
+| **Prix**            | Raccourci en jeu : survole un objet, appuie sur la touche, le prix s'affiche à côté de la souris. **Alertes** : une notification quand le prix d'un objet passe sous ton prix visé ou baisse d'un pourcentage donné.     |
+| **Scan inventaire** | En préparation : capture la fenêtre du jeu pour calibrer la reconnaissance.                                                                                                                                              |
 
 Les objets affichent leur classe d'un coup d'œil : **Cl. 1 à 6** pour les gilets, casques et
 armures, **P1 à P6** pour la pénétration des munitions.

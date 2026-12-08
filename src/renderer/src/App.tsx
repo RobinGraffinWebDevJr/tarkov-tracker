@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
 import MarketPage from './pages/MarketPage'
 import ScanPage from './pages/ScanPage'
@@ -7,10 +7,15 @@ import QuestsPage from './pages/QuestsPage'
 import StoryPage from './pages/StoryPage'
 import PricePage from './pages/PricePage'
 import KeepPage from './pages/KeepPage'
+import LootPage from './pages/LootPage'
 import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
 import IconPicker from './components/IconPicker'
+import ErrorBoundary from './components/ErrorBoundary'
+import ProfileBar from './components/ProfileBar'
+import { useGameMode } from './gameMode'
+import { errorText } from './ipc'
 import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
 
@@ -24,18 +29,87 @@ type Tab =
   | 'skills'
   | 'story'
   | 'keep'
+  | 'loot'
   | 'price'
   | 'journal'
 
+/** Les 12 écrans, regroupés : tous restent à un clic */
+const NAV: { title: string; items: [Tab, string][] }[] = [
+  {
+    title: 'Progression',
+    items: [
+      ['quests', 'Quêtes'],
+      ['planner', 'Parcours'],
+      ['story', 'Histoire'],
+      ['skills', 'Compétences'],
+      ['hideout', 'Planque']
+    ]
+  },
+  {
+    title: 'Terrain',
+    items: [
+      ['maps', 'Maps'],
+      ['keep', 'À garder'],
+      ['loot', 'Loot'],
+      ['journal', 'Journal de jeu']
+    ]
+  },
+  {
+    title: 'Économie',
+    items: [
+      ['market', 'Marché'],
+      ['price', 'Prix'],
+      ['scan', 'Scan inventaire']
+    ]
+  }
+]
+
 function App(): React.JSX.Element {
+  const { setMode } = useGameMode()
   const [tab, setTab] = useState<Tab>('hideout')
   /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
+  /** Raid suivi : l'interface s'épure sur l'onglet Maps */
+  const [raidOn, setRaidOn] = useState(false)
   const [mapTarget, setMapTarget] = useState<MapTarget | undefined>()
-  const go = (t: Tab): void => {
-    setMapTarget(undefined)
-    setTab(t)
-  }
+  // Les pages déjà visitées restent en mémoire (Activity) : filtres, recherche, carte et défilement
+  // sont retrouvés au retour. Une page masquée n'a plus d'effets actifs (écoutes, timers).
+  const [visited, setVisited] = useState<Set<Tab>>(() => new Set([tab]))
+  if (!visited.has(tab)) setVisited(new Set(visited).add(tab))
+  const page = (id: Tab, node: React.ReactNode): React.ReactNode =>
+    visited.has(id) ? (
+      <Activity key={id} mode={tab === id ? 'visible' : 'hidden'}>
+        <ErrorBoundary resetKey={tab === id ? 'on' : 'off'}>{node}</ErrorBoundary>
+      </Activity>
+    ) : null
+  const main = useRef<HTMLElement>(null)
+  const scrollOf = useRef<Partial<Record<Tab, number>>>({})
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = scrollOf.current[tab] ?? 0
+  }, [tab])
+  const go = (t: Tab): void => setTab(t)
   const [update, setUpdate] = useState<UpdateState | null>(null)
+  // Avertissements du processus principal : progression restaurée, sauvegarde impossible…
+  const [warnings, setWarnings] = useState<string[]>([])
+  useEffect(() => {
+    let alive = true
+    void window.api
+      .getWarnings()
+      .then((l) => alive && setWarnings((cur) => [...new Set([...l, ...cur])]))
+    const off = window.api.onWarning((m) =>
+      setWarnings((cur) => (cur.includes(m) ? cur : [...cur, m]))
+    )
+    // Une promesse rejetée sans personne pour l'attraper (appel oublié) : on le dit au lieu de se taire
+    const onRejection = (e: PromiseRejectionEvent): void => {
+      const m = `Erreur inattendue : ${errorText(e.reason)}`
+      setWarnings((cur) => (cur.includes(m) ? cur : [...cur, m]))
+    }
+    window.addEventListener('unhandledrejection', onRejection)
+    return () => {
+      alive = false
+      off()
+      window.removeEventListener('unhandledrejection', onRejection)
+    }
+  }, [])
   // L'analyse des objets tourne en arrière-plan : on le signale dans le menu quand on est ailleurs
   const analysis = useAnalysis()
 
@@ -43,11 +117,11 @@ function App(): React.JSX.Element {
   useEffect(
     () =>
       window.api.onRaid(({ map, mode }) => {
-        if (mode) localStorage.setItem('gameMode', mode)
+        if (mode) setMode(mode)
         setMapTarget({ map, raid: true })
         setTab('maps')
       }),
-    []
+    [setMode]
   )
 
   useEffect(() => {
@@ -55,57 +129,33 @@ function App(): React.JSX.Element {
     return window.api.onUpdate(setUpdate)
   }, [])
   return (
-    <div className="app">
+    <div className={`app ${raidOn && tab === 'maps' ? 'raid-mode' : ''}`}>
       <aside className="sidebar">
         <h1>TARKOV TRACKER</h1>
-        <button
-          className={`nav ${tab === 'hideout' ? 'active' : ''}`}
-          onClick={() => go('hideout')}
-        >
-          Planque
-        </button>
-        <button className={`nav ${tab === 'market' ? 'active' : ''}`} onClick={() => go('market')}>
-          Marché
-        </button>
-        <button className={`nav ${tab === 'maps' ? 'active' : ''}`} onClick={() => go('maps')}>
-          Maps
-        </button>
-        <button className={`nav ${tab === 'scan' ? 'active' : ''}`} onClick={() => go('scan')}>
-          Scan inventaire
-          {analysis.busy && (
-            <span className="muted" style={{ display: 'block', fontSize: 11 }}>
-              analyse en cours…{' '}
-              {analysis.step ? `${analysis.step.done}/${analysis.step.total}` : ''}
-            </span>
-          )}
-        </button>
-        <button className={`nav ${tab === 'quests' ? 'active' : ''}`} onClick={() => go('quests')}>
-          Quêtes
-        </button>
-        <button
-          className={`nav ${tab === 'planner' ? 'active' : ''}`}
-          onClick={() => go('planner')}
-        >
-          Parcours
-        </button>
-        <button className={`nav ${tab === 'skills' ? 'active' : ''}`} onClick={() => go('skills')}>
-          Compétences
-        </button>
-        <button className={`nav ${tab === 'story' ? 'active' : ''}`} onClick={() => go('story')}>
-          Histoire
-        </button>
-        <button className={`nav ${tab === 'keep' ? 'active' : ''}`} onClick={() => go('keep')}>
-          À garder
-        </button>
-        <button className={`nav ${tab === 'price' ? 'active' : ''}`} onClick={() => go('price')}>
-          Prix
-        </button>
-        <button
-          className={`nav ${tab === 'journal' ? 'active' : ''}`}
-          onClick={() => go('journal')}
-        >
-          Journal de jeu
-        </button>
+        <ProfileBar />
+        <nav aria-label="Sections">
+          {NAV.map((g) => (
+            <div className="nav-group" key={g.title} role="group" aria-label={g.title}>
+              <div className="nav-title">{g.title}</div>
+              {g.items.map(([id, label]) => (
+                <button
+                  key={id}
+                  className={`nav ${tab === id ? 'active' : ''}`}
+                  aria-current={tab === id ? 'page' : undefined}
+                  onClick={() => go(id)}
+                >
+                  {label}
+                  {id === 'scan' && analysis.busy && (
+                    <span className="muted" style={{ display: 'block', fontSize: 11 }}>
+                      analyse en cours…{' '}
+                      {analysis.step ? `${analysis.step.done}/${analysis.step.total}` : ''}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
         <div className="sidebar-foot">
           <IconPicker />
           {update?.kind === 'available' && (
@@ -139,20 +189,37 @@ function App(): React.JSX.Element {
           </div>
         </div>
       </aside>
-      <main className="main">
-        {tab === 'hideout' && <HideoutPage />}
-        {tab === 'journal' && <JournalPage />}
-        {tab === 'maps' && (
+      <main
+        className="main"
+        ref={main}
+        onScroll={(e) => {
+          scrollOf.current[tab] = e.currentTarget.scrollTop
+        }}
+      >
+        {warnings.length > 0 && (
+          <div className="warn" role="alert">
+            {warnings.map((w) => (
+              <div key={w}>{w}</div>
+            ))}
+            <button onClick={() => setWarnings([])}>Fermer</button>
+          </div>
+        )}
+        {page('hideout', <HideoutPage />)}
+        {page('journal', <JournalPage />)}
+        {page(
+          'maps',
           <MapsPage
             key={
               mapTarget
-                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story}-${mapTarget.raid ? 'raid' : ''}`
+                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story ?? (mapTarget.key && `k:${mapTarget.key}`) ?? (mapTarget.loot && `l:${mapTarget.loot}`)}-${mapTarget.raid ? 'raid' : ''}`
                 : 'maps'
             }
             target={mapTarget}
+            onRaidChange={setRaidOn}
           />
         )}
-        {tab === 'quests' && (
+        {page(
+          'quests',
           <QuestsPage
             onShowOnMap={(t) => {
               setMapTarget(t)
@@ -160,7 +227,8 @@ function App(): React.JSX.Element {
             }}
           />
         )}
-        {tab === 'story' && (
+        {page(
+          'story',
           <StoryPage
             onShowOnMap={(t) => {
               setMapTarget(t)
@@ -168,7 +236,8 @@ function App(): React.JSX.Element {
             }}
           />
         )}
-        {tab === 'planner' && (
+        {page(
+          'planner',
           <PlannerPage
             onOpenMap={(map) => {
               setMapTarget({ map })
@@ -176,11 +245,20 @@ function App(): React.JSX.Element {
             }}
           />
         )}
-        {tab === 'skills' && <SkillsPage />}
-        {tab === 'market' && <MarketPage />}
-        {tab === 'scan' && <ScanPage />}
-        {tab === 'keep' && <KeepPage />}
-        {tab === 'price' && <PricePage />}
+        {page('skills', <SkillsPage />)}
+        {page('market', <MarketPage />)}
+        {page('scan', <ScanPage />)}
+        {page('keep', <KeepPage />)}
+        {page(
+          'loot',
+          <LootPage
+            onShowOnMap={(t) => {
+              setMapTarget(t)
+              setTab('maps')
+            }}
+          />
+        )}
+        {page('price', <PricePage />)}
       </main>
     </div>
   )

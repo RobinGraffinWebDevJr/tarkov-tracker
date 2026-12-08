@@ -44,7 +44,8 @@ export interface HideoutData {
   fetchedAt: number
   /** true si les données viennent du cache disque (API injoignable ou cache encore frais) */
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 /** done = terminée, active = commencée, failed = échouée. Une quête absente n'est pas commencée. */
@@ -182,7 +183,8 @@ export interface MarketData {
   items: MarketItem[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 /** Un objet demandé par un objectif de quête. */
@@ -239,7 +241,8 @@ export interface TasksData {
   tasks: QuestTask[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 export type QuestEventKind = 'start' | 'fail' | 'done'
@@ -317,6 +320,44 @@ export interface MapBoss {
   zones: string[]
 }
 
+export type KeyRarity = 'tres-rare' | 'rare' | 'peu-courante' | 'courante'
+
+/** Clé d'une carte : portes ouvertes et loot qui peut s'y trouver (estimation, voir mapkeys.ts) */
+export interface MapKey {
+  id: string
+  name: string
+  shortName: string
+  iconLink: string | null
+  /** Clé marquée : ouvre une pièce à fort loot */
+  marked: boolean
+  uses: number | null
+  /** Prix moyen sur 24 h au marché ; null si la clé n'y est pas vendue */
+  price: number | null
+  offers: number | null
+  rarity: KeyRarity
+  doors: { x: number; y: number; z: number; type: string }[]
+  loot: {
+    /** Points d'apparition de loot au sol à proximité d'une porte */
+    spots: number
+    items: { name: string; price: number; spots: number }[]
+    containers: { name: string; count: number }[]
+  }
+}
+
+/** Objet qui peut apparaître au sol sur une carte, avec ses points d'apparition (sans probabilité) */
+export interface MapLootItem {
+  id: string
+  name: string
+  shortName: string
+  iconLink: string | null
+  /** Prix de base */
+  price: number
+  /** tarkov.dev : n'apparaît que dans les pièces à clé marquée */
+  markedOnly: boolean
+  /** keys : clés des portes proches du point (estimation) ; absent = accès libre */
+  spots: { x: number; y: number; z: number; keys?: string[] }[]
+}
+
 export interface MapInfo {
   id: string
   normalizedName: string
@@ -327,6 +368,10 @@ export interface MapInfo {
   extracts: MapExtract[]
   transits: MapTransit[]
   bosses: MapBoss[]
+  /** Clés qui ouvrent une porte ou un conteneur sur cette carte */
+  keys: MapKey[]
+  /** Loot au sol qui peut apparaître sur cette carte, objets précieux d'abord */
+  loot: MapLootItem[]
   view: MapView | null
 }
 
@@ -335,7 +380,8 @@ export interface MapsData {
   maps: MapInfo[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 export interface MapPoint {
@@ -379,6 +425,16 @@ export interface QuestRequirement {
   status: string[]
 }
 
+export interface QuestRewards {
+  xp?: number
+  items: { name: string; count: number }[]
+  /** Réputation auprès des marchands (ex. +0,02) */
+  standing: { trader: string; value: number }[]
+  skills: { skill: string; level: number }[]
+  /** Objets débloqués chez un marchand, recettes, accès à un marchand */
+  unlocks: string[]
+}
+
 export interface Quest {
   id: string
   name: string
@@ -396,6 +452,8 @@ export interface Quest {
   /** Clés à avoir sur soi pour la quête, en français */
   needs?: string[]
   objectives: QuestObjective[]
+  /** Récompenses prévues à la fin de la quête (le jeu les affiche, pas les logs) */
+  rewards?: QuestRewards
 }
 
 export interface Trader {
@@ -419,7 +477,8 @@ export interface QuestsData {
   traders: Trader[]
   fetchedAt: number
   fromCache: boolean
-  error?: string
+  error?: string /** Données du cache en cours de mise à jour en arrière-plan (jamais écrit sur disque) */
+  stale?: boolean
 }
 
 export interface QuestProgress {

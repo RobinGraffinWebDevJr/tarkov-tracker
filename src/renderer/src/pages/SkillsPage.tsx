@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Seg } from '../components/ui'
 import {
   HIDEOUT_MODIFIERS,
   LEVELING_SPEED,
@@ -21,26 +22,16 @@ export default function SkillsPage(): React.JSX.Element {
     <div className="skills">
       <div className="toolbar">
         <h2>Compétences</h2>
-        <div className="seg">
-          <button
-            className={section === 'skills' ? 'active' : ''}
-            onClick={() => setSection('skills')}
-          >
-            Compétences
-          </button>
-          <button
-            className={section === 'mastery' ? 'active' : ''}
-            onClick={() => setSection('mastery')}
-          >
-            Maîtrise d&apos;armes
-          </button>
-          <button
-            className={section === 'leveling' ? 'active' : ''}
-            onClick={() => setSection('leveling')}
-          >
-            Progression
-          </button>
-        </div>
+        <Seg
+          label="Section"
+          value={section}
+          onChange={setSection}
+          options={[
+            ['skills', 'Compétences'],
+            ['mastery', "Maîtrise d'armes"],
+            ['leveling', 'Progression']
+          ]}
+        />
       </div>
       {section === 'skills' && <SkillList />}
       {section === 'mastery' && <Mastery />}
@@ -68,6 +59,7 @@ function SkillList(): React.JSX.Element {
           onChange={(e) => setText(e.target.value)}
         />
         <select
+          aria-label="Catégorie de compétences"
           value={category}
           onChange={(e) => setCategory(e.target.value as SkillCategory | 'all')}
         >

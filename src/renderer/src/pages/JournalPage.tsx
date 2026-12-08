@@ -1,7 +1,9 @@
+import { useGameMode } from '../gameMode'
 import { useEffect, useState } from 'react'
+import { Seg } from '../components/ui'
 import GameLogPanel from '../components/GameLogPanel'
 import { avgPing, mapLabel, type LogDataView, type NamedItem } from '../../../shared/logdata'
-import type { GameLogStatus, GameMode } from '../../../shared/types'
+import type { GameLogStatus } from '../../../shared/types'
 
 type Section = 'raids' | 'issues' | 'rewards' | 'flea'
 
@@ -65,16 +67,13 @@ function Sparkline({ values }: { values: number[] }): React.JSX.Element | null {
 
 /** Ce que les logs du jeu racontent : profil, réseau en direct, raids, problèmes, gains, flea */
 export default function JournalPage(): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [view, setView] = useState<LogDataView | null>(null)
   const [status, setStatus] = useState<GameLogStatus | null>(null)
   const [section, setSection] = useState<Section>('raids')
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let alive = true
     const load = (): void => {
       void window.api.getLogData(mode).then((v) => alive && setView(v))
@@ -108,12 +107,6 @@ export default function JournalPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Journal de jeu</h2>
-        <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-          PvP
-        </button>
-        <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-          PvE
-        </button>
       </div>
 
       <GameLogPanel />
@@ -162,20 +155,18 @@ export default function JournalPage(): React.JSX.Element {
         </div>
       )}
 
-      <div className="seg journal-tabs">
-        {(
-          [
-            ['raids', `Raids (${view?.raids.length ?? 0})`],
-            ['issues', `Problèmes (${view?.issues.length ?? 0})`],
-            ['rewards', `Gains de quêtes (${view?.rewards.length ?? 0})`],
-            ['flea', `Marché aux puces (${view?.sales.length ?? 0})`]
-          ] as const
-        ).map(([k, label]) => (
-          <button key={k} className={section === k ? 'active' : ''} onClick={() => setSection(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <Seg
+        className="journal-tabs"
+        label="Section du journal"
+        value={section}
+        onChange={setSection}
+        options={[
+          ['raids', `Raids (${view?.raids.length ?? 0})`],
+          ['issues', `Problèmes (${view?.issues.length ?? 0})`],
+          ['rewards', `Gains de quêtes (${view?.rewards.length ?? 0})`],
+          ['flea', `Marché aux puces (${view?.sales.length ?? 0})`]
+        ]}
+      />
 
       {!view && <div className="muted">Chargement…</div>}
       {view &&

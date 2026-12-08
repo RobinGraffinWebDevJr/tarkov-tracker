@@ -1,3 +1,4 @@
+import { Banner } from '../components/ui'
 import { useEffect, useState } from 'react'
 import PriceCard from '../components/PriceCard'
 import PriceAlerts from '../components/PriceAlerts'
@@ -52,11 +53,11 @@ export default function PricePage(): React.JSX.Element {
         </button>
       </div>
 
-      <div className="warn">
+      <Banner>
         Version de test : la zone lue autour de la souris n&apos;est pas encore recalée sur de
         vraies images du jeu. Chaque pression enregistre sa capture (les 20 dernières) pour la
         régler.
-      </div>
+      </Banner>
 
       <div className="price-settings">
         <label>
@@ -80,7 +81,7 @@ export default function PricePage(): React.JSX.Element {
         </label>
         <button onClick={() => void window.api.testPrice()}>Tester maintenant</button>
       </div>
-      {error && <div className="warn">{error}</div>}
+      {error && <Banner>{error}</Banner>}
 
       <p className="muted">
         En jeu (fenêtré sans bordure) : survole un objet jusqu&apos;à voir son infobulle, puis

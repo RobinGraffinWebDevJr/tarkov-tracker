@@ -1,3 +1,7 @@
+import { useGameMode } from '../gameMode'
+import { countLabel, mapsLabel } from '../../../shared/objectiveinfo'
+import { Card, ExpandHead } from '../components/ui'
+import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
 import {
   lockOf,
@@ -14,9 +18,11 @@ import {
   type MapsData,
   type Quest,
   type QuestProgress,
+  type QuestRewards,
   type QuestsData
 } from '../../../shared/types'
 import type { MapTarget } from './MapsPage'
+import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import GameLogPanel from '../components/GameLogPanel'
 import QuestMedia from '../components/QuestMedia'
 import type { NamedItem } from '../../../shared/logdata'
@@ -35,9 +41,7 @@ export default function QuestsPage({
 }: {
   onShowOnMap: (target: MapTarget) => void
 }): React.JSX.Element {
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [data, setData] = useState<QuestsData | null>(null)
   const [maps, setMaps] = useState<MapsData | null>(null)
   const [progress, setProgress] = useState<QuestProgress>(emptyQuestProgress())
@@ -50,12 +54,29 @@ export default function QuestsPage({
   const [mapFilter, setMapFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  // Filtres qui s'écartent de l'affichage par défaut (le statut « À faire » est le défaut)
+  const activeFilters =
+    (status !== 'todo' ? 1 : 0) +
+    (trader !== 'all' ? 1 : 0) +
+    (mapFilter !== 'all' ? 1 : 0) +
+    (kappaOnly ? 1 : 0) +
+    (search.trim() ? 1 : 0)
+  const resetFilters = (): void => {
+    setStatus('todo')
+    setTrader('all')
+    setMapFilter('all')
+    setKappaOnly(false)
+    setSearch('')
+  }
 
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     let alive = true
-    void window.api.getQuests(mode).then((d) => alive && setData(d))
-    void window.api.getMaps(mode).then((d) => alive && setMaps(d))
+    sharedQuests(mode)
+      .then((d) => alive && setData(d))
+      .catch((e) => alive && setData(emptyQuests(mode, errorText(e))))
+    sharedMaps(mode)
+      .then((d) => alive && setMaps(d))
+      .catch((e) => alive && setMaps(emptyMaps(mode, errorText(e))))
     void window.api.loadQuestProgress(mode).then((p) => {
       if (!alive) return
       setProgress(p)
@@ -65,6 +86,9 @@ export default function QuestsPage({
       alive = false
     }
   }, [mode])
+
+  useRefreshed('quests', mode, setData, () => sharedQuests(mode))
+  useRefreshed('maps', mode, setMaps, () => sharedMaps(mode))
 
   // Gains réels lus dans les logs du jeu (récompenses de quêtes terminées)
   const [received, setReceived] = useState<Map<string, NamedItem[]>>(new Map())
@@ -99,13 +123,22 @@ export default function QuestsPage({
     if (!ready) return
     const next = fn(progress)
     setProgress(next)
-    void window.api.saveQuestProgress(mode, next)
+    window.api.saveQuestProgress(mode, next).catch(() => undefined) // l'échec est signalé par la bannière
   }
 
   const forceRefresh = async (): Promise<void> => {
     setLoading(true)
-    setData(await window.api.getQuests(mode, true))
-    setLoading(false)
+    try {
+      {
+        const d = await window.api.getQuests(mode, true)
+        setSharedQuests(mode, d)
+        setData(d)
+      }
+    } catch (e) {
+      setData((d) => keepWithError(d, emptyQuests(mode, errorText(e))))
+    } finally {
+      setLoading(false)
+    }
   }
 
   const quests = useMemo(() => data?.quests ?? [], [data])
@@ -154,36 +187,9 @@ export default function QuestsPage({
     <>
       <div className="topbar">
         <h2>Quêtes</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
-        <label className="muted">
-          Niveau{' '}
-          <input
-            type="number"
-            min={1}
-            max={79}
-            value={progress.level}
-            onChange={(e) =>
-              update((p) => ({ ...p, level: Math.max(1, Number(e.target.value) || 1) }))
-            }
-          />
-        </label>
-        <select
-          value={progress.faction}
-          onChange={(e) => update((p) => ({ ...p, faction: e.target.value as 'BEAR' | 'USEC' }))}
-        >
-          <option value="USEC">USEC</option>
-          <option value="BEAR">BEAR</option>
-        </select>
         <span className="spacer" />
         <button onClick={() => void forceRefresh()} disabled={loading || !data}>
-          {loading || !data ? 'Chargement…' : 'Actualiser'}
+          {loading || !data ? 'Chargement…' : data.stale ? 'Mise à jour…' : 'Actualiser'}
         </button>
       </div>
 
@@ -205,7 +211,11 @@ export default function QuestsPage({
       </div>
 
       <div className="topbar">
-        <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
+        <select
+          aria-label="Statut des quêtes"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as StatusFilter)}
+        >
           <option value="todo">À faire (disponibles et en cours)</option>
           <option value="available">Disponibles</option>
           <option value="active">En cours</option>
@@ -213,7 +223,7 @@ export default function QuestsPage({
           <option value="done">Terminées</option>
           <option value="all">Toutes</option>
         </select>
-        <select value={trader} onChange={(e) => setTrader(e.target.value)}>
+        <select aria-label="Marchand" value={trader} onChange={(e) => setTrader(e.target.value)}>
           <option value="all">Tous les marchands</option>
           {traders.map((t) => (
             <option key={t.id} value={t.id}>
@@ -221,7 +231,7 @@ export default function QuestsPage({
             </option>
           ))}
         </select>
-        <select value={mapFilter} onChange={(e) => setMapFilter(e.target.value)}>
+        <select aria-label="Map" value={mapFilter} onChange={(e) => setMapFilter(e.target.value)}>
           <option value="all">Toutes les maps</option>
           {(maps?.maps ?? []).map((m) => (
             <option key={m.id} value={m.id}>
@@ -240,10 +250,14 @@ export default function QuestsPage({
         <input
           className="search"
           type="search"
+          aria-label="Rechercher une quête"
           placeholder="Rechercher une quête"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        {activeFilters > 0 && (
+          <button onClick={resetFilters}>Réinitialiser les filtres ({activeFilters})</button>
+        )}
       </div>
 
       {data && visible.length === 0 && <p className="muted">Aucune quête pour ces filtres.</p>}
@@ -285,13 +299,18 @@ export default function QuestsPage({
   )
 }
 
-function Card({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className="card">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </div>
-  )
+/** Récompenses prévues, sur une ligne : XP, objets, réputation, compétences, déblocages */
+function rewardText(r: QuestRewards): string {
+  const n = (v: number): string => v.toLocaleString('fr-FR')
+  return [
+    r.xp ? `${n(r.xp)} XP` : null,
+    ...r.items.map((i) => `${i.count > 1 ? `${n(i.count)} × ` : ''}${i.name}`),
+    ...r.standing.map((s) => `réputation ${s.trader} ${s.value > 0 ? '+' : ''}${n(s.value)}`),
+    ...r.skills.map((k) => `${k.skill} +${k.level}`),
+    ...r.unlocks.map((u) => `débloque : ${u}`)
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 function QuestRow({
@@ -323,12 +342,17 @@ function QuestRow({
   const onMaps = questMaps(q)
   return (
     <div className={`quest ${status} ${open ? 'open' : ''}`}>
-      <div className="quest-head" onClick={onToggle}>
-        <span className="grow">
-          <strong title={q.nameEn ? `En anglais : ${q.nameEn}` : undefined}>{q.name}</strong>
-          {q.kappa && <span className="badge currency">Kappa</span>}
-          {q.faction !== 'Any' && <span className="badge trader">{q.faction}</span>}
-        </span>
+      <ExpandHead
+        open={open}
+        onToggle={onToggle}
+        title={
+          <>
+            <strong title={q.nameEn ? `En anglais : ${q.nameEn}` : undefined}>{q.name}</strong>
+            {q.kappa && <span className="badge currency">Kappa</span>}
+            {q.faction !== 'Any' && <span className="badge trader">{q.faction}</span>}
+          </>
+        }
+      >
         <span className="muted">
           {mapName(q.map) || (onMaps.length > 1 ? 'Plusieurs maps' : '')}
         </span>
@@ -345,7 +369,7 @@ function QuestRow({
             <button onClick={() => onDone(false)}>Annuler</button>
           )}
         </span>
-      </div>
+      </ExpandHead>
       {open && (
         <div className="quest-body">
           {lock && (
@@ -370,6 +394,11 @@ function QuestRow({
                 .join(' · ')}
             </p>
           )}
+          {q.rewards && (
+            <p className="needs">
+              <strong>Récompenses :</strong> {rewardText(q.rewards)}
+            </p>
+          )}
           {q.needs && q.needs.length > 0 && (
             <p className="needs">
               <strong>À prévoir :</strong> {q.needs.join(' · ')}
@@ -379,10 +408,23 @@ function QuestRow({
             {q.objectives.map((o) => (
               <li key={o.id}>
                 <span className={o.zones.length || o.points.length ? 'pos' : 'nopos'}>
-                  {o.zones.length || o.points.length ? '📍' : '•'}
+                  {o.zones.length || o.points.length ? (
+                    <span role="img" aria-label="Position sur la carte">
+                      📍
+                    </span>
+                  ) : (
+                    '•'
+                  )}
                 </span>{' '}
                 {o.text}
+                {countLabel(o.count) && (
+                  <>
+                    {' '}
+                    <span className="tag">{countLabel(o.count)}</span>
+                  </>
+                )}
                 {o.optional && <span className="muted"> (facultatif)</span>}
+                {mapsLabel(o, mapName) && <div className="needs">{mapsLabel(o, mapName)}</div>}
                 {o.needs
                   ?.filter((n) => !q.needs?.includes(n))
                   .map((n) => (

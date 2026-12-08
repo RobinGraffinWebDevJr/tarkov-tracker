@@ -1,3 +1,7 @@
+import { useGameMode } from '../gameMode'
+import { levelPrereqs } from '../../../shared/prereqs'
+import { Card, Seg, StationIcon } from '../components/ui'
+import { emptyHideout, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   computeMissing,
@@ -7,13 +11,7 @@ import {
 } from '../../../shared/compute'
 import { computeUpgrades, type Upgrade } from '../../../shared/priorities'
 import { LevelsEditor, Priorities } from './HideoutPriorities'
-import {
-  emptyProgress,
-  type GameMode,
-  type HideoutData,
-  type Progress,
-  type ReqKind
-} from '../../../shared/types'
+import { emptyProgress, type HideoutData, type Progress, type ReqKind } from '../../../shared/types'
 
 type View = 'priorities' | 'items' | 'zones'
 type KindFilter = 'all' | ReqKind
@@ -22,7 +20,7 @@ const KIND_LABEL: Record<ReqKind, string> = {
   flea: 'Flea',
   trader: 'Marchand',
   currency: 'Argent',
-  fir: 'Raid (FIR)'
+  fir: 'Trouvé en raid'
 }
 
 export default function HideoutPage(): React.JSX.Element {
@@ -30,9 +28,7 @@ export default function HideoutPage(): React.JSX.Element {
   const [progress, setProgress] = useState<Progress>(emptyProgress())
   const [loaded, setLoaded] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [mode, setMode] = useState<GameMode>(
-    () => (localStorage.getItem('gameMode') as GameMode | null) ?? 'regular'
-  )
+  const { mode } = useGameMode()
   const [view, setView] = useState<View>('priorities')
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [nextOnly, setNextOnly] = useState(false)
@@ -41,15 +37,21 @@ export default function HideoutPage(): React.JSX.Element {
   const refresh = useCallback(
     async (force: boolean) => {
       setLoading(true)
-      setData(await window.api.getHideout(mode, force))
-      setLoading(false)
+      try {
+        setData(await window.api.getHideout(mode, force))
+      } catch (e) {
+        setData((d) => keepWithError(d, emptyHideout(mode, errorText(e))))
+      } finally {
+        setLoading(false)
+      }
     },
     [mode]
   )
 
+  useRefreshed('hideout', mode, setData, () => window.api.getHideout(mode))
+
   // Changement de mode : on recharge la progression de ce mode (fichier séparé) et ses prix
   useEffect(() => {
-    localStorage.setItem('gameMode', mode)
     setLoaded(false)
     void window.api.loadProgress(mode).then((p) => {
       setProgress(p)
@@ -60,7 +62,7 @@ export default function HideoutPage(): React.JSX.Element {
 
   // Sauvegarde auto (après chargement seulement, pour ne pas écraser le fichier du mode)
   useEffect(() => {
-    if (loaded) void window.api.saveProgress(mode, progress)
+    if (loaded) window.api.saveProgress(mode, progress).catch(() => undefined) // échec signalé par la bannière
   }, [progress, loaded, mode])
 
   const stations = data?.stations ?? []
@@ -106,14 +108,6 @@ export default function HideoutPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Planque</h2>
-        <div className="seg">
-          <button className={mode === 'regular' ? 'active' : ''} onClick={() => setMode('regular')}>
-            PvP
-          </button>
-          <button className={mode === 'pve' ? 'active' : ''} onClick={() => setMode('pve')}>
-            PvE
-          </button>
-        </div>
         <span className="muted">
           {data?.fetchedAt
             ? `Prix du ${new Date(data.fetchedAt).toLocaleString('fr-FR')}${data.fromCache ? ' (cache)' : ''}`
@@ -129,7 +123,7 @@ export default function HideoutPage(): React.JSX.Element {
           Prochain niveau seulement
         </label>
         <button onClick={() => void refresh(true)} disabled={loading}>
-          {loading ? 'Chargement…' : 'Actualiser les prix'}
+          {loading ? 'Chargement…' : data?.stale ? 'Mise à jour…' : 'Actualiser les prix'}
         </button>
       </div>
 
@@ -150,20 +144,16 @@ export default function HideoutPage(): React.JSX.Element {
       </div>
 
       <div className="topbar">
-        <div className="seg">
-          <button
-            className={view === 'priorities' ? 'active' : ''}
-            onClick={() => setView('priorities')}
-          >
-            Priorités
-          </button>
-          <button className={view === 'items' ? 'active' : ''} onClick={() => setView('items')}>
-            Par item
-          </button>
-          <button className={view === 'zones' ? 'active' : ''} onClick={() => setView('zones')}>
-            Par zone
-          </button>
-        </div>
+        <Seg
+          label="Vue"
+          value={view}
+          onChange={setView}
+          options={[
+            ['priorities', 'Priorités'],
+            ['items', 'Par item'],
+            ['zones', 'Par zone']
+          ]}
+        />
         {view === 'items' && (
           <>
             <select
@@ -214,7 +204,10 @@ export default function HideoutPage(): React.JSX.Element {
             return (
               <div className="zone" key={s.id}>
                 <header>
-                  <h3>{s.name}</h3>
+                  <h3>
+                    <StationIcon src={s.imageLink} />
+                    {s.name}
+                  </h3>
                   <select value={current} onChange={(e) => setLevel(s.id, Number(e.target.value))}>
                     <option value={0}>Niveau 0</option>
                     {s.levels.map((l) => (
@@ -227,25 +220,47 @@ export default function HideoutPage(): React.JSX.Element {
                 {rem.length === 0 ? (
                   <span className="muted">Niveau max atteint ✓</span>
                 ) : (
-                  <ul>
-                    {stationMissing
-                      .filter((m) => m.missing > 0)
-                      .map((m) => (
-                        <li key={m.itemId}>
-                          <span>
-                            {m.missing}× {m.shortName}{' '}
-                            <span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span>
-                          </span>
-                          <span className="muted">
-                            {m.kind === 'fir' ? 'FIR' : formatRub(m.cost)}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
+                  <>
+                    {(nextOnly ? rem.slice(0, 1) : rem).map((l) => {
+                      const reqs = levelPrereqs(l, stations, progress)
+                      if (reqs.length === 0) return null
+                      return (
+                        <div className="prereqs" key={l.level}>
+                          <span className="muted">Niveau {l.level} · prérequis :</span>
+                          {reqs.map((r) => (
+                            <span
+                              key={r.label}
+                              className={`tag ${r.met === true ? 'ok' : r.met === false ? 'ko' : ''}`.trim()}
+                            >
+                              {r.met === true ? '✓ ' : r.met === false ? '✗ ' : ''}
+                              {r.label}
+                            </span>
+                          ))}
+                        </div>
+                      )
+                    })}
+                    <ul>
+                      {stationMissing
+                        .filter((m) => m.missing > 0)
+                        .map((m) => (
+                          <li key={m.itemId}>
+                            <span>
+                              {m.missing}× {m.shortName}{' '}
+                              <span className={`badge ${m.kind}`}>{KIND_LABEL[m.kind]}</span>
+                            </span>
+                            <span className="muted">
+                              {m.kind === 'fir' ? 'en raid' : formatRub(m.cost)}
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                  </>
                 )}
                 {rem.length > 0 && (
                   <div className="foot">
-                    <span>{fir > 0 ? `${fir} item(s) FIR` : 'Aucun FIR'}</span>
+                    <span>
+                      {fir > 0 ? `${fir} objet(s) à trouver en raid` : 'Rien à trouver en raid'}
+                    </span>
                     <strong>{formatRub(cost)}</strong>
                   </div>
                 )}
@@ -255,15 +270,6 @@ export default function HideoutPage(): React.JSX.Element {
         </div>
       )}
     </>
-  )
-}
-
-function Card({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className="card">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </div>
   )
 }
 

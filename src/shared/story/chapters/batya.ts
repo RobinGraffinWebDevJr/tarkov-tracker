@@ -34,10 +34,12 @@ export const batya: StoryChapter = {
       }),
       step('batya.ryabina', "Trouver l'avant-poste Ryabina", {
         map: 'woods',
+        place: 'woods:ryabina',
         where: 'Au nord de la scierie.'
       }),
       step('batya.ryabina-info', "En apprendre plus sur l'escouade Bogatyr", {
         map: 'woods',
+        place: 'woods:ryabina',
         where:
           "Rapport d'évacuation d'otages sur une palette du camp ; amulette de Strelets sur une caisse verte au nid de sniper à côté.",
         tip: "Mets l'amulette de Strelets dans l'inventaire de quête : elle servira plus tard."
@@ -51,31 +53,38 @@ export const batya: StoryChapter = {
       }),
       step('batya.carousel-notes', "Trouver les notes personnelles de l'escouade", {
         map: 'interchange',
+        place: 'interchange:idea',
         where: 'Note de Strelets près des bouteilles, à côté du fauteuil du 2e étage.'
       }),
       step('batya.strelets', 'En apprendre plus sur Strelets', {
         map: 'interchange',
+        place: 'interchange:idea',
         where: 'Dossier personnel de Strelets sur un fauteuil du 2e étage.'
       }),
       step('batya.taran', 'En apprendre plus sur Taran', {
         map: 'interchange',
+        place: 'interchange:idea',
         where: 'Dossier personnel de Taran entre les lits.'
       }),
       step('batya.taran-postcard', "Récupérer un objet personnel d'un Bogatyr", {
         map: 'interchange',
+        place: 'interchange:idea',
         where: 'Carte postale de Taran par terre à côté des lits.',
         tip: "À garder dans l'inventaire de quête."
       }),
       step('batya.voevoda', 'En apprendre plus sur Voevoda', {
         map: 'interchange',
+        place: 'interchange:idea',
         where: 'Dossier personnel de Voevoda sur un bureau du 2e étage.'
       }),
       step('batya.voevoda-tape', 'Trouver les affaires personnelles de Voevoda', {
         map: 'interchange',
+        place: 'interchange:idea',
         where: 'Cassette « pensées de Voevoda » sur la table de la radio.'
       }),
       step('batya.voevoda-recorder', "Récupérer l'enregistreur du chef d'escouade", {
         map: 'interchange',
+        place: 'interchange:idea',
         where: 'Enregistreur audio de Voevoda sur la table de la radio.',
         tip: "À garder dans l'inventaire de quête."
       })
@@ -83,10 +92,12 @@ export const batya: StoryChapter = {
     steps('batya.gnezdo', "L'avant-poste Gnezdo (Échangeur)", [
       step('batya.gnezdo-find', "Trouver l'avant-poste Gnezdo", {
         map: 'interchange',
+        place: 'interchange:gnezdo',
         where: "À l'est du centre commercial ULTRA."
       }),
       step('batya.gnezdo-search', "Fouiller l'avant-poste Gnezdo", {
         map: 'interchange',
+        place: 'interchange:gnezdo',
         where:
           "Cassette avec rapport (table de la radio, tente), dossier de Moreman (lit de la tente), carte du signal triangulé (sac de couchage sous le rocher), rapport d'opérations (près de la guitare), 1er morceau du code (palette au tissu vert), note BEAR (chaise bleue près du baril)."
       }),

@@ -13,6 +13,11 @@ enregistrée séparément pour chaque mode.
 Liste, module par module, ce qu'il te manque pour monter la planque, avec le coût estimé au prix
 moyen du marché aux puces. Renseigne le niveau de tes modules et l'inventaire de ce que tu as déjà.
 
+Chaque zone affiche son icône. Sous chaque zone, ses **prérequis** : les autres zones (✓ si ton
+niveau suffit, ✗ sinon), les niveaux de marchand et les compétences (ces deux-là ne sont pas lisibles
+dans le jeu, ils s'affichent sans coche). Les objets à **trouver en raid** sont comptés à part : ils
+ne s'achètent pas et ne sont pas dans le coût estimé.
+
 ## Quêtes
 
 - Filtre par marchand, par statut, et option Kappa.
@@ -21,6 +26,8 @@ moyen du marché aux puces. Renseigne le niveau de tes modules et l'inventaire d
 - Chaque quête affiche ses objectifs et, sous **« À prévoir »**, les prérequis que le jeu n'indique
   pas toujours : clé, arme imposée, module d'arme, tenue exigée, distance, zone à toucher, heure du
   raid.
+- Sous **« Récompenses »** : l'expérience, les objets, la réputation, les compétences et ce que la
+  quête débloque (objets chez un marchand, recettes, accès à un marchand).
 - Passe une quête en **« en cours »** pour qu'elle apparaisse sur les cartes et dans « À garder ».
 - Quand une quête a des images de lieux, une galerie s'affiche (voir plus bas).
 
@@ -33,13 +40,17 @@ s'affichent ensuite dans l'onglet Quêtes.
 
 ## Maps
 
-- Choisis une carte : extracts PMC, Scav et co-op, transits, boss.
+- Choisis une carte : extracts PMC, Scav et co-op, transits, boss. **À l'ouverture, seuls les
+  extracts sont cochés** : coche toi-même les transits, les quêtes ou l'histoire. Ouverte depuis une
+  quête ou une étape, la carte affiche d'office ce calque.
 - **Quêtes sur cette map** : les quêtes « en cours » y sont affichées. Tu peux ajouter d'autres
   quêtes que tu comptes faire, elles sont mémorisées par mode de jeu.
 - **Histoire** : les étapes de l'histoire placées sur la carte. Les étapes dont la position n'est
   pas connue restent dans la liste avec leur description.
 - Molette pour zoomer, glisser pour déplacer, double-clic pour recentrer, bouton **Plein écran**.
 - Cliquer un repère de quête met en évidence tout l'objectif.
+- Les étapes de l'histoire sans coordonnée publiée peuvent avoir un repère **approximatif** (cercle
+  en pointillés) : il montre une zone estimée, pas l'emplacement exact.
 
 ### Mode raid
 
@@ -47,6 +58,24 @@ Quand le suivi par les logs est activé (voir plus bas) et qu'un raid se charge,
 s'ouvre toute seule : extracts PMC et co-op en avant, extracts Scav atténués (le camp n'apparaît pas
 dans les logs), quêtes affichées. Le bandeau « Raid en cours » se ferme avec le bouton ou à la fin
 du raid.
+
+## Loot
+
+Deux vues, au choix en haut de la page.
+
+- **Où trouver un objet** : cherche un objet par son nom (sans recherche, les 40 plus précieux sont
+  listés). Pour chaque carte : le nombre de points où il **peut** apparaître, et ce qu'il faut pour y
+  accéder : « accès libre », ou « derrière une porte à clé » avec le nom de la clé (signalée si c'est
+  une clé marquée). Le bouton **Voir les points sur la carte** ouvre la carte, points libres en
+  jaune et points derrière une clé en rouge. Les chances d'apparition ne sont pas publiées : la page
+  dit « peut apparaître », jamais « fréquence ».
+- **Clés** : les clés marquées d'abord, ou toutes les clés, par carte ou par nom. Chaque clé montre
+  son prix moyen au marché, sa rareté estimée (une clé marquée est toujours très rare), le nombre de
+  portes ou de conteneurs qu'elle ouvre, et le loot possible à proximité. Le bouton **Voir
+  l'emplacement sur la carte** repère ses portes.
+
+« Derrière une clé » et le loot proche d'une porte sont des **estimations** : un point est retenu
+s'il est à moins de 6 m d'une porte (±4 m de hauteur), ce qui ne garantit pas qu'il soit dans la pièce.
 
 ## Parcours
 
