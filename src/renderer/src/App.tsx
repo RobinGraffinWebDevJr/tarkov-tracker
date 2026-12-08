@@ -36,6 +36,21 @@ function App(): React.JSX.Element {
     setTab(t)
   }
   const [update, setUpdate] = useState<UpdateState | null>(null)
+  // Avertissements du processus principal : progression restaurée, sauvegarde impossible…
+  const [warnings, setWarnings] = useState<string[]>([])
+  useEffect(() => {
+    let alive = true
+    void window.api
+      .getWarnings()
+      .then((l) => alive && setWarnings((cur) => [...new Set([...l, ...cur])]))
+    const off = window.api.onWarning((m) =>
+      setWarnings((cur) => (cur.includes(m) ? cur : [...cur, m]))
+    )
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
   // L'analyse des objets tourne en arrière-plan : on le signale dans le menu quand on est ailleurs
   const analysis = useAnalysis()
 
@@ -140,6 +155,14 @@ function App(): React.JSX.Element {
         </div>
       </aside>
       <main className="main">
+        {warnings.length > 0 && (
+          <div className="warn" role="alert">
+            {warnings.map((w) => (
+              <div key={w}>{w}</div>
+            ))}
+            <button onClick={() => setWarnings([])}>Fermer</button>
+          </div>
+        )}
         {tab === 'hideout' && <HideoutPage />}
         {tab === 'journal' && <JournalPage />}
         {tab === 'maps' && (

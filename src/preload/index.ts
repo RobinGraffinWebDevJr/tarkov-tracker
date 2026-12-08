@@ -153,6 +153,13 @@ const api = {
     const handler = (_e: unknown, s: UpdateState): void => cb(s)
     ipcRenderer.on('update:changed', handler)
     return () => ipcRenderer.removeListener('update:changed', handler)
+  },
+  /** Avertissements du processus principal (progression restaurée, sauvegarde impossible…) */
+  getWarnings: (): Promise<string[]> => ipcRenderer.invoke('app:warnings'),
+  onWarning: (cb: (message: string) => void): (() => void) => {
+    const handler = (_e: unknown, m: string): void => cb(m)
+    ipcRenderer.on('app:warning', handler)
+    return () => ipcRenderer.removeListener('app:warning', handler)
   }
 }
 export type Api = typeof api

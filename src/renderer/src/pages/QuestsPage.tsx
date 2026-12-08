@@ -99,7 +99,7 @@ export default function QuestsPage({
     if (!ready) return
     const next = fn(progress)
     setProgress(next)
-    void window.api.saveQuestProgress(mode, next)
+    window.api.saveQuestProgress(mode, next).catch(() => undefined) // l'échec est signalé par la bannière
   }
 
   const forceRefresh = async (): Promise<void> => {

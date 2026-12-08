@@ -72,7 +72,7 @@ export default function StoryPage({
     if (!ready) return
     const next = fn(progress)
     setProgress(next)
-    void window.api.saveStoryProgress(mode, next)
+    window.api.saveStoryProgress(mode, next).catch(() => undefined) // l'échec est signalé par la bannière
   }
 
   const selectChapter = (id: string): void => {

@@ -347,7 +347,7 @@ export async function saveInventory(): Promise<void> {
       if (p.inventory[id] !== undefined) inventory[id] = p.inventory[id]
     } else inventory[id] = n
   }
-  await window.api.saveProgress(mode, { ...p, inventory })
+  await window.api.saveProgress(mode, { ...p, inventory }).catch(() => undefined) // échec signalé par la bannière
   const total = [...counts.values()].reduce((s, n) => s + n, 0)
   emit({
     saved: `Inventaire enregistré (${mode === 'pve' ? 'PvE' : 'PvP'}) : ${total} objets, ${counts.size} différents. L'ancien inventaire est remplacé.`

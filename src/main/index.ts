@@ -16,6 +16,7 @@ import {
   saveStoryProgress
 } from './progress'
 import { initUpdater } from './updater'
+import { initWarnings } from './warnings'
 import { initScan } from './scan'
 import { closeOverlay, initPriceCheck } from './pricecheck'
 import { getKeepList } from './keep'
@@ -124,6 +125,7 @@ app.whenReady().then(() => {
   ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(asMode(mode)))
   ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(asMode(mode), p))
 
+  initWarnings()
   initUpdater()
   initScan()
   void initPriceCheck()

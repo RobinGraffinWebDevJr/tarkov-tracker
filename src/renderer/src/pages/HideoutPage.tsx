@@ -60,7 +60,7 @@ export default function HideoutPage(): React.JSX.Element {
 
   // Sauvegarde auto (après chargement seulement, pour ne pas écraser le fichier du mode)
   useEffect(() => {
-    if (loaded) void window.api.saveProgress(mode, progress)
+    if (loaded) window.api.saveProgress(mode, progress).catch(() => undefined) // échec signalé par la bannière
   }, [progress, loaded, mode])
 
   const stations = data?.stations ?? []
