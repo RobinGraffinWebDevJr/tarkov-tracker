@@ -771,3 +771,5 @@
 {"id":771,"ts":"2026-12-09 15:35:57","action":"crew_ticket","ref":"pair-w77w.9","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
 {"id":772,"ts":"2026-12-09 15:35:57","action":"issue_created","ref":"pair-w77w.10","summary":"Changelog du jeu dans le tracker : grosses nouveautés et correctifs","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":773,"ts":"2026-12-09 15:35:57","action":"crew_ticket","ref":"pair-w77w.10","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
+{"id":774,"ts":"2026-12-09 15:35:58","action":"comment_added","ref":"pair-w77w.6","summary":"Source de la version de référence : titres de sections du Changelog wiki (ex ...","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":775,"ts":"2026-12-09 15:36:06","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":75.81094700000001,\"epoch\":1796827004024,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":1.032536}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
