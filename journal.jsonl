@@ -780,3 +780,5 @@
 {"id":780,"ts":"2026-12-09 15:40:59","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":76.00238900000001,\"epoch\":1796827004024,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":1.223978}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":781,"ts":"2026-12-09 15:42:19","action":"status_changed","ref":"pair-w77w.8","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":782,"ts":"2026-12-09 15:45:21","action":"status_changed","ref":"pair-w77w.8","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":783,"ts":"2026-12-09 15:45:21","action":"status_changed","ref":"pair-w77w.9","summary":"open → closed","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":784,"ts":"2026-12-09 15:45:22","action":"auto_commit","summary":"commit: feat(données): script d'audit des sources et registre des données fixes","tags":"auto-commit,sha:1d01c2f1dab1,ticket:pair-w77w.8,ticket:pair-w77w.9","session":"pty-59417afe","branch":"feat/navigation"}
