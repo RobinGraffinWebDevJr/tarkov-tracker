@@ -67,6 +67,14 @@ export function parseWikiRevisions(json: unknown): Record<string, string> {
   return out
 }
 
+/** Pages du registre que le wiki ne connaît plus (renommées ou supprimées) : la source est à retrouver. */
+export const missingWikiPages = (titles: string[], revisions: Record<string, string>): string[] =>
+  [...new Set(titles)].filter((t) => !revisions[t])
+
+/** Clés du dictionnaire absentes de tous les textes de tarkov.dev fournis : candidates à la suppression. */
+export const orphanKeys = (keys: string[], texts: Set<string>): string[] =>
+  keys.filter((k) => !texts.has(k))
+
 export const STATUS_LABEL: Record<ProbeStatus, string> = {
   ok: 'OK',
   blocked: 'BLOQUÉ (pare-feu anti-robots)',

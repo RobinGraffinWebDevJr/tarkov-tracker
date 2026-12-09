@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyHttp, looksBlocked, missingFields, parseWikiRevisions } from './datacheck.ts'
+import {
+  classifyHttp,
+  looksBlocked,
+  missingFields,
+  missingWikiPages,
+  orphanKeys,
+  parseWikiRevisions
+} from './datacheck.ts'
 
 const CF =
   '<html><title>Just a moment...</title><script src="/cdn-cgi/challenge-platform/x"></script>'
@@ -62,4 +69,19 @@ test('parseWikiRevisions : titres et horodatages, pages sans révision ignorées
   }
   assert.deepEqual(parseWikiRevisions(json), { 'Character skills': '2026-11-28T23:47:34Z' })
   assert.deepEqual(parseWikiRevisions(null), {})
+})
+
+test('missingWikiPages : pages renommées ou supprimées, doublons ignorés', () => {
+  assert.deepEqual(missingWikiPages(['A', 'B', 'A', 'C'], { A: '2026-12-01T00:00:00Z' }), [
+    'B',
+    'C'
+  ])
+  assert.deepEqual(missingWikiPages([], {}), [])
+})
+
+test('orphanKeys : clés du dictionnaire absentes des textes réels', () => {
+  assert.deepEqual(orphanKeys(['Hold the Lead', 'A Big Loss'], new Set(['A Big Loss'])), [
+    'Hold the Lead'
+  ])
+  assert.deepEqual(orphanKeys([], new Set(['x'])), [])
 })

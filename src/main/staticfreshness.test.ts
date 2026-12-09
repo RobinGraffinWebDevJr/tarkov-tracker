@@ -1,0 +1,44 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { FR_DICTIONARY } from '../shared/fr/dictionary.ts'
+import { STATIC_DATA } from '../shared/datasources.ts'
+import { missingWikiPages, orphanKeys, parseWikiRevisions } from '../shared/datacheck.ts'
+
+/**
+ * Compare les données écrites à la main aux sources réelles (tarkov.dev, wiki). Sans réseau, ou si
+ * le pare-feu répond, le test est ignoré plutôt que de casser la suite. Le même contrôle, avec
+ * le détail et les dates, est dans `npm run check-data`.
+ */
+const UA = { 'User-Agent': 'tarkov-tracker-datacheck/1.0' }
+
+async function json<T>(url: string): Promise<T | null> {
+  try {
+    const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(60_000) })
+    return res.ok ? ((await res.json()) as T) : null
+  } catch {
+    return null
+  }
+}
+
+test('dictionnaire FR : peu de clés orphelines (absentes des quêtes actuelles, PvP et PvE)', async (t) => {
+  const [pvp, pve] = await Promise.all([
+    json<{ data: Record<string, string> }>('https://json.tarkov.dev/regular/tasks_fr'),
+    json<{ data: Record<string, string> }>('https://json.tarkov.dev/pve/tasks_fr')
+  ])
+  if (!pvp || !pve) return t.skip('tarkov.dev injoignable')
+  const texts = new Set([...Object.values(pvp.data), ...Object.values(pve.data)])
+  const orphans = orphanKeys(Object.keys(FR_DICTIONARY), texts)
+  // Une quête retirée par BSG laisse une entrée orpheline : à nettoyer (ticket pair-w77w.2), pas une panne
+  assert.ok(
+    orphans.length <= Object.keys(FR_DICTIONARY).length * 0.05,
+    `${orphans.length} clés orphelines : ${orphans.slice(0, 10).join(' | ')}`
+  )
+})
+
+test('registre : toutes les pages du wiki citées existent encore', async (t) => {
+  const titles = [...new Set(STATIC_DATA.flatMap((d) => d.wikiPages))]
+  const url = `https://escapefromtarkov.fandom.com/api.php?action=query&prop=revisions&rvprop=timestamp&format=json&titles=${encodeURIComponent(titles.join('|'))}`
+  const res = await json<unknown>(url)
+  if (!res) return t.skip('wiki injoignable ou bloqué')
+  assert.deepEqual(missingWikiPages(titles, parseWikiRevisions(res)), [])
+})

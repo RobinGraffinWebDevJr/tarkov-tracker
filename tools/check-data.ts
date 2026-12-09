@@ -18,6 +18,7 @@ import {
 } from '../src/shared/datasources.ts'
 import {
   STATUS_LABEL,
+  missingWikiPages,
   classifyHttp,
   missingFields,
   parseWikiRevisions,
@@ -109,6 +110,12 @@ const stale = STATIC_DATA.map((d) => ({
   d,
   reasons: staleReasons(d, { today, wikiRevisions: revisions, latestBuild: build })
 }))
+const lostPages = revisions
+  ? missingWikiPages(
+      STATIC_DATA.flatMap((d) => d.wikiPages),
+      revisions
+    )
+  : []
 const sourceFailed = sources.filter((s) => s.required && s.status !== 'ok')
 const staleCount = stale.filter((s) => s.reasons.length > 0).length
 
@@ -134,6 +141,8 @@ if (args.has('--json')) {
     )
   console.log(`\nDernier build du jeu (changelog du wiki) : ${build ?? 'illisible'}`)
   if (!revisions) console.log('Horodatages du wiki : illisibles (source indisponible ou bloquée)')
+  if (lostPages.length > 0)
+    console.log(`Pages du wiki introuvables (renommées ?) : ${lostPages.join(', ')}`)
   console.log('\nDonnées écrites à la main')
   for (const { d, reasons } of stale) {
     const flag = reasons.length === 0 ? '✔' : '!'
@@ -145,4 +154,8 @@ if (args.has('--json')) {
   )
 }
 
-process.exit(sourceFailed.length > 0 || (args.has('--strict') && staleCount > 0) ? 1 : 0)
+process.exit(
+  sourceFailed.length > 0 || lostPages.length > 0 || (args.has('--strict') && staleCount > 0)
+    ? 1
+    : 0
+)
