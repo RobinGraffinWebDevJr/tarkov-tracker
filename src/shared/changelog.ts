@@ -56,6 +56,44 @@ export function isoDate(text: string): string | null {
   return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`
 }
 
+const MOIS_FR = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre'
+]
+
+/** « 2026-12-09 » → « 9 décembre 2026 » ; null si la date est illisible. */
+export function dateFr(iso: string | null): string | null {
+  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return null
+  const day = Number(m[3])
+  return `${day === 1 ? '1er' : day} ${MOIS_FR[Number(m[2]) - 1]} ${m[1]}`
+}
+
+/**
+ * Rubrique d'une puce écrite directement sous la version (correctifs rapides) d'après son premier mot :
+ * « Fixed… » = correctif, « Added… / Reworked… » = changement ; le reste reste en « divers ».
+ */
+export function kindOfBullet(text: string): ChangeKind {
+  if (/^fix(ed|es)?\b/i.test(text)) return 'fixes'
+  if (
+    /^(added|add|new|introduced|reworked|improved|changed|reverted|updated|increased|decreased|adjusted|optimi[sz]ed)\b/i.test(
+      text
+    )
+  )
+    return 'changes'
+  return 'other'
+}
+
 /** Retire le balisage wiki : liens, gras, italique, modèles, références, HTML. */
 export function cleanWiki(text: string): string {
   return text
@@ -119,7 +157,11 @@ export function parseVersionSection(wikitext: string): ChangelogEntry | null {
         const bullet = /^\*\s*(.+)$/.exec(line)
         if (bullet) {
           const title = cleanWiki(bullet[1])
+          const saved = kind
+          // Sous « Changes » / « Fixes » la rubrique est déjà donnée ; sinon on la déduit de la phrase
+          if (kind === 'other') kind = kindOfBullet(title)
           add({ title, text: '', highlight: isHighlight(title) })
+          kind = saved
         }
       }
       continue

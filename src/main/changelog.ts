@@ -22,7 +22,7 @@ const TTL_MS = 3 * 60 * 60 * 1000
 /** Versions gardées : de quoi couvrir un mois de correctifs sans télécharger l'historique entier. */
 const KEEP = 8
 
-const cachePath = (): string => join(app.getPath('userData'), 'changelog-cache-v1.json')
+const cachePath = (): string => join(app.getPath('userData'), 'changelog-cache-v2.json')
 
 async function api<T>(params: Record<string, string>): Promise<T> {
   const url = `${API}?${new URLSearchParams({ ...params, format: 'json' })}`

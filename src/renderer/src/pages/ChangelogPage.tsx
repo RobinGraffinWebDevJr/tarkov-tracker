@@ -4,6 +4,7 @@ import { isUnseen, markSeen, useSeenBuild } from '../changelogSeen'
 import {
   CHANGELOG_LICENSE,
   CHANGELOG_URL,
+  dateFr,
   OFFICIAL_NEWS_FR,
   emptyChangelog,
   type ChangeItem,
@@ -90,7 +91,7 @@ export default function ChangelogPage(): React.JSX.Element {
         return (
           <section className="card changelog-entry" key={`${e.build}-${e.date}`}>
             <h3>
-              {e.build} <span className="muted">— {e.date}</span>
+              {e.build} <span className="muted">— {dateFr(e.iso) ?? e.date}</span>
               {fresh && <span className="badge new">nouveau</span>}
             </h3>
             {big.length > 0 && (

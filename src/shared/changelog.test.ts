@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   OFFICIAL_NEWS_FR,
   cleanWiki,
+  dateFr,
+  kindOfBullet,
   isHighlight,
   isoDate,
   parseVersionSection,
@@ -118,4 +120,38 @@ test('lien des notes officielles : https, site du jeu, en français', () => {
   assert.equal(u.protocol, 'https:')
   assert.equal(u.hostname, 'www.escapefromtarkov.com')
   assert.equal(u.searchParams.get('lang'), 'fr')
+})
+
+test('dateFr : jour, mois en français, 1er, date illisible', () => {
+  assert.equal(dateFr('2026-12-09'), '9 décembre 2026')
+  assert.equal(dateFr('2026-02-01'), '1er février 2026')
+  assert.equal(dateFr('2026-13-01'), null)
+  assert.equal(dateFr(null), null)
+})
+
+test('kindOfBullet : correctifs, changements, divers', () => {
+  assert.equal(kindOfBullet('Fixed a crash'), 'fixes')
+  assert.equal(kindOfBullet('Added new loot spawns'), 'changes')
+  assert.equal(kindOfBullet('Reverted color saturation'), 'changes')
+  assert.equal(kindOfBullet('Technical update'), 'other')
+  assert.equal(kindOfBullet('Prefixed name'), 'other')
+})
+
+test('parseVersionSection : les puces d’un correctif rapide sont rangées par leur premier mot', () => {
+  const e = parseVersionSection(
+    '==1.3.5.1.48982 (27 November 2026)==\n* Fixed a crash\n* Added new loot spawns\n* Technical update\n'
+  )!
+  assert.deepEqual(
+    e.fixes.map((f) => f.title),
+    ['Fixed a crash']
+  )
+  assert.deepEqual(
+    e.changes.map((c) => c.title),
+    ['Added new loot spawns']
+  )
+  assert.deepEqual(
+    e.other.map((o) => o.title),
+    ['Technical update']
+  )
+  assert.equal(e.changes[0].highlight, true)
 })
