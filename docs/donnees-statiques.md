@@ -76,7 +76,7 @@ fiche du registre et `npm test`.
 
 ### `cartes` — bounds et rotation (`main/maps.ts`)
 
-1. Comparer avec les valeurs de la carte interactive tarkov.dev pour chaque carte, surtout les nouvelles.
+1. `npm run check-data` compare la pose (rotation, bounds, calque) à la carte interactive tarkov.dev ; reporter les écarts dans `src/shared/mapviews.ts`. Les écarts voulus (Brise-glace) sont dans `KNOWN_DEVIATIONS`.
 2. Vérifier visuellement un repère connu (extract) sur chaque carte modifiée.
 3. `npm test` (`mapview.test.ts`).
 

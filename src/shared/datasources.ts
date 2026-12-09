@@ -97,10 +97,10 @@ export const STATIC_DATA: StaticData[] = [
     id: 'map-views',
     label: 'Cartes : bounds et rotation en dur',
     files: ['src/main/maps.ts'],
-    source: 'Carte interactive tarkov.dev et json.tarkov.dev (maps)',
+    source: 'Carte interactive tarkov.dev (src/data/maps.json sur GitHub), comparée par check-data',
     wikiPages: [],
     method: 'auto',
-    verifiedAt: '2026-12-08',
+    verifiedAt: '2026-12-09',
     gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 30,
     campaign: 'cartes'
@@ -208,6 +208,10 @@ export interface RemoteSource {
   /** Indispensable : un échec fait échouer l'audit */
   required: boolean
 }
+
+/** Pose des cartes de la carte interactive tarkov.dev (tableau JSON), comparée à shared/mapviews.ts */
+export const MAPS_UPSTREAM_URL =
+  'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json'
 
 export const REMOTE_SOURCES: RemoteSource[] = [
   {

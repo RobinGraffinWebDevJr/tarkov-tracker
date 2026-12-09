@@ -11,6 +11,7 @@
  * avec --strict, aussi si une donnée fixe est à revérifier.
  */
 import {
+  MAPS_UPSTREAM_URL,
   STATIC_DATA,
   REMOTE_SOURCES,
   describeReason,
@@ -26,6 +27,13 @@ import {
   type ProbeStatus
 } from '../src/shared/datacheck.ts'
 import { NO_ITEMS, toFrench } from '../src/shared/questfr.ts'
+import {
+  ALT_VIEWS,
+  VIEWS,
+  compareViews,
+  type UpstreamMap,
+  type ViewDrift
+} from '../src/shared/mapviews.ts'
 import { CHANGELOG_PAGE, versionSections } from '../src/shared/changelog.ts'
 
 const USER_AGENT = 'tarkov-tracker-datacheck/1.0'
@@ -129,12 +137,26 @@ async function untranslated(): Promise<string[] | null> {
   }
 }
 
+/** Pose des cartes d'ici comparée à celle de la carte interactive tarkov.dev (null : source illisible). */
+async function mapDrift(): Promise<ViewDrift[] | null> {
+  const r = await get(MAPS_UPSTREAM_URL)
+  if (r.status !== 200) return null
+  try {
+    return compareViews(VIEWS, ALT_VIEWS, JSON.parse(r.body) as UpstreamMap[], [
+      'ground-zero-tutorial'
+    ])
+  } catch {
+    return null
+  }
+}
+
 const today = new Date().toISOString().slice(0, 10)
-const [sources, revisions, build, english] = await Promise.all([
+const [sources, revisions, build, english, drift] = await Promise.all([
   probe(),
   wikiRevisions(),
   latestBuild(),
-  untranslated()
+  untranslated(),
+  mapDrift()
 ])
 
 const stale = STATIC_DATA.map((d) => ({
@@ -158,6 +180,7 @@ if (args.has('--json')) {
         latestBuild: build,
         sources,
         untranslated: english,
+        mapDrift: drift,
         stale: stale.map((s) => ({ id: s.d.id, reasons: s.reasons }))
       },
       null,
@@ -179,6 +202,13 @@ if (args.has('--json')) {
     console.log(
       `Textes de quêtes restés en anglais, non traduits par le tracker : ${english.length}${args.has('--verbose') ? `\n${english.map((t) => `    ${t}`).join('\n')}` : ' (--verbose pour la liste)'}`
     )
+  if (drift)
+    console.log(
+      drift.length === 0
+        ? 'Pose des cartes : identique à la carte interactive tarkov.dev'
+        : `Pose des cartes : ${drift.length} écart(s) avec la carte interactive tarkov.dev\n${drift.map((d) => `    ${d.map}.${d.field} : ici ${JSON.stringify(d.ours)}, là-bas ${JSON.stringify(d.theirs)}`).join('\n')}`
+    )
+  else console.log('Pose des cartes : source GitHub illisible')
   console.log('\nDonnées écrites à la main')
   for (const { d, reasons } of stale) {
     const flag = reasons.length === 0 ? '✔' : '!'
@@ -191,7 +221,10 @@ if (args.has('--json')) {
 }
 
 process.exit(
-  sourceFailed.length > 0 || lostPages.length > 0 || (args.has('--strict') && staleCount > 0)
+  sourceFailed.length > 0 ||
+    lostPages.length > 0 ||
+    (drift?.length ?? 0) > 0 ||
+    (args.has('--strict') && staleCount > 0)
     ? 1
     : 0
 )

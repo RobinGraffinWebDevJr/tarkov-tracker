@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FR_DICTIONARY } from '../shared/fr/dictionary.ts'
-import { STATIC_DATA } from '../shared/datasources.ts'
+import { MAPS_UPSTREAM_URL, STATIC_DATA } from '../shared/datasources.ts'
+import { ALT_VIEWS, VIEWS, compareViews, type UpstreamMap } from '../shared/mapviews.ts'
 import { missingWikiPages, orphanKeys, parseWikiRevisions } from '../shared/datacheck.ts'
 
 /**
@@ -41,4 +42,11 @@ test('registre : toutes les pages du wiki citées existent encore', async (t) =>
   const res = await json<unknown>(url)
   if (!res) return t.skip('wiki injoignable ou bloqué')
   assert.deepEqual(missingWikiPages(titles, parseWikiRevisions(res)), [])
+})
+
+test('cartes : pose identique à la carte interactive tarkov.dev (hors écarts voulus)', async (t) => {
+  const upstream = await json<UpstreamMap[]>(MAPS_UPSTREAM_URL)
+  if (!upstream) return t.skip('GitHub injoignable')
+  const drift = compareViews(VIEWS, ALT_VIEWS, upstream, ['ground-zero-tutorial'])
+  assert.deepEqual(drift, [], 'pose des cartes à mettre à jour (shared/mapviews.ts)')
 })
