@@ -29,7 +29,11 @@ export default function PlannerPage({
   onOpenMap
 }: {
   /** map ; nextTransit = transit qui mène à la map suivante du raid (pour finir le tracé dessus) */
-  onOpenMap: (map: string, nextTransit?: string) => void
+  onOpenMap: (
+    map: string,
+    nextTransit?: string,
+    tasks?: { id: string; questId: string; quest: string; text: string }[]
+  ) => void
 }): React.JSX.Element {
   const { mode } = useGameMode()
   const [maps, setMaps] = useState<MapsData | null>(null)
@@ -183,7 +187,18 @@ export default function PlannerPage({
                 {leg.via && <span className="muted"> · arrivée par « {leg.via} »</span>}
                 <span className="spacer" />
                 <button
-                  onClick={() => onOpenMap(normalizedName(leg.mapId), raid.legs[li + 1]?.via)}
+                  onClick={() =>
+                    onOpenMap(
+                      normalizedName(leg.mapId),
+                      raid.legs[li + 1]?.via,
+                      leg.tasks.map((t) => ({
+                        id: t.objective.id,
+                        questId: t.quest.id,
+                        quest: t.quest.name,
+                        text: t.objective.text
+                      }))
+                    )
+                  }
                 >
                   Voir la carte
                 </button>

@@ -142,3 +142,22 @@ export function keysNear(point: RouteSpot, keys: MapKey[], reach = KEY_REACH): K
     )
     .map((k) => ({ name: k.name, marked: k.marked }))
 }
+
+/**
+ * Tracé complet d'une map : objectifs positionnés enchaînés, puis la sortie (transit vers la map
+ * suivante, sinon extract le plus proche du dernier objectif). Quand aucun objectif n'a de position
+ * (éliminations, objets à trouver), la sortie seule est tracée si le transit est connu : la carte
+ * montre au moins où quitter la map.
+ */
+export function planRoute(
+  stops: RouteStopInput[],
+  map: Pick<MapInfo, 'transits' | 'extracts'>,
+  nextTransit: string | undefined
+): RoutePoint[] {
+  const last = orderRoute(stops, null).at(-1) ?? null
+  const exit = exitFor(map, nextTransit, last)
+  const ordered = orderRoute(stops, exit)
+  if (ordered.length === 0 && exit)
+    return [{ kind: 'exit', id: 'exit', label: exit.label, x: exit.x, z: exit.z, order: 1 }]
+  return ordered
+}

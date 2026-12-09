@@ -1,7 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { MapKey } from './types.ts'
-import { exitFor, keysNear, orderRoute, routeLength, type RouteStopInput } from './route.ts'
+import {
+  exitFor,
+  keysNear,
+  orderRoute,
+  planRoute,
+  routeLength,
+  type RouteStopInput
+} from './route.ts'
 
 const stop = (id: string, x: number, z: number): RouteStopInput => ({
   id,
@@ -102,4 +109,23 @@ test('keysNear : porte proche et même étage ; clé marquée signalée ; hauteu
     ['Marquée', 'Autre étage']
   )
   assert.deepEqual(keysNear({ x: 0, z: 0, y: 1 }, []), [])
+})
+
+test('planRoute : objectifs puis sortie ; sans position, la sortie seule si le transit est connu', () => {
+  const full = planRoute([stop('a', 100, 0)], map, 'Transit vers les rues')
+  assert.deepEqual(
+    full.map((p) => [p.order, p.kind]),
+    [
+      [1, 'stop'],
+      [2, 'exit']
+    ]
+  )
+  const onlyExit = planRoute([], map, 'Transit vers les rues')
+  assert.deepEqual(
+    onlyExit.map((p) => [p.order, p.kind, p.x]),
+    [[1, 'exit', 200]]
+  )
+  // Aucun objectif positionné et pas de transit : rien à tracer (pas d'extract deviné sans repère)
+  assert.deepEqual(planRoute([], map, undefined), [])
+  assert.deepEqual(planRoute([{ id: 'x', label: 'x', spots: [] }], map, 'Inconnu'), [])
 })

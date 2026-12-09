@@ -8,9 +8,8 @@ import { aspectRatio, project } from '../../../shared/mapview'
 import { defaultLayers, type MapLayers as Layers } from '../../../shared/maplayers'
 import { keyMarkers, lootMarkers, type Marker } from '../../../shared/mapmarkers'
 import {
-  exitFor,
   keysNear,
-  orderRoute,
+  planRoute,
   routeLength,
   type KeyHit,
   type RoutePoint
@@ -63,7 +62,11 @@ export interface MapTarget {
   /** Ouverture automatique au lancement d'un raid : extracts mis en avant, bandeau */
   raid?: boolean
   /** Ouverte depuis la page Parcours : tracé du raid ; exit = transit qui mène à la map suivante */
-  route?: { exit?: string }
+  route?: {
+    exit?: string
+    /** Objectifs de l'étape, y compris ceux sans position connue (éliminations…) */
+    tasks?: { id: string; questId: string; quest: string; text: string }[]
+  }
 }
 
 /** Étape de l'histoire sur la map affichée, avec sa position si on en connaît une */
@@ -198,17 +201,27 @@ export default function MapsPage({
     [allQuests, candidates, mapId]
   )
   const questsHere = [...new Map(mapObjectives.map((o) => [o.quest.id, o.quest])).values()]
-  const shownObjectives = useMemo(
-    () =>
-      layers.quests
-        ? mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
-        : [],
-    [layers.quests, mapObjectives, questFilter]
-  )
+  // Étape du Parcours : ses objectifs s'affichent même si la quête n'est pas « en cours » ici
+  const legObjectives = useMemo(() => {
+    const tasks = target?.route?.tasks
+    if (!mapId || !tasks || target?.map !== map?.normalizedName) return []
+    const ids = new Set(tasks.map((t) => t.id))
+    return objectivesOnMap(
+      allQuests,
+      tasks.map((t) => t.questId),
+      mapId
+    ).filter((o) => ids.has(o.objective.id))
+  }, [target, allQuests, mapId, map?.normalizedName])
+  const shownObjectives = useMemo(() => {
+    if (!layers.quests) return []
+    const base = mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
+    const have = new Set(base.map((o) => o.objective.id))
+    return [...base, ...legObjectives.filter((o) => !have.has(o.objective.id))]
+  }, [layers.quests, mapObjectives, questFilter, legObjectives])
   // Tracé du raid : objectifs affichés enchaînés, sortie par le transit vers la map suivante (Parcours)
   const route = useMemo<RouteStep[]>(() => {
     if (!layers.route || !map) return []
-    const stops = shownObjectives.map((o) => ({
+    const stops = (legObjectives.length ? legObjectives : shownObjectives).map((o) => ({
       id: o.objective.id,
       label: `${o.quest.name} : ${o.objective.text}`,
       spots: [
@@ -216,11 +229,18 @@ export default function MapsPage({
         ...o.points.map((p) => ({ x: p.x, z: p.z, y: p.y }))
       ]
     }))
-    const last = orderRoute(stops, null).at(-1) ?? null
     const wanted = target?.map === map.normalizedName ? target.route?.exit : undefined
-    const ordered = orderRoute(stops, exitFor(map, wanted, last))
-    return ordered.map((p) => ({ point: p, keys: p.kind === 'stop' ? keysNear(p, map.keys) : [] }))
-  }, [layers.route, map, shownObjectives, target])
+    return planRoute(stops, map, wanted).map((p) => ({
+      point: p,
+      keys: p.kind === 'stop' ? keysNear(p, map.keys) : []
+    }))
+  }, [layers.route, map, shownObjectives, legObjectives, target])
+  /** Objectifs de l'étape sans position connue sur cette map : à faire où que l'on soit */
+  const unplaced = useMemo(() => {
+    if (target?.map !== map?.normalizedName) return []
+    const placed = new Set(route.map((r) => r.point.id))
+    return (target?.route?.tasks ?? []).filter((t) => !placed.has(t.id))
+  }, [target, map?.normalizedName, route])
   const toggle = (k: keyof Layers): void => setLayers((l) => ({ ...l, [k]: !l[k] }))
 
   // Plein écran : la zone carte (filtres au-dessus, carte, liste) prend tout l'écran
@@ -439,6 +459,7 @@ export default function MapsPage({
               layers={layers}
               objectives={shownObjectives}
               route={route}
+              unplaced={unplaced}
               hasActive={questProgress.active.length > 0}
               addable={addable}
               planned={planned.filter((id) => !activeQuests.includes(id))}
@@ -837,6 +858,7 @@ function MapSidebar({
   layers,
   objectives,
   route,
+  unplaced,
   hasActive,
   addable,
   planned,
@@ -850,6 +872,7 @@ function MapSidebar({
   layers: Layers
   objectives: MapObjective[]
   route: RouteStep[]
+  unplaced: { id: string; questId: string; quest: string; text: string }[]
   hasActive: boolean
   addable: Quest[]
   planned: string[]
@@ -926,14 +949,31 @@ function MapSidebar({
           </ul>
         </section>
       )}
-      {layers.route && route.length > 0 && (
+      {layers.route && (route.length > 0 || unplaced.length > 0) && (
         <section>
           <h3>Tracé du raid</h3>
-          <p className="muted">
+          {route.length === 0 && (
+            <p className="muted">
+              Aucun objectif de cette étape n’a de position connue : rien à tracer.
+            </p>
+          )}
+          <p className="muted" hidden={route.length < 2}>
             Chemin estimé (plus proche voisin), environ{' '}
             {Math.round(routeLength(route.map((r) => r.point)))} m. Le jeu ne publie pas
             d’itinéraire : à ajuster selon ton point d’arrivée.
           </p>
+          {unplaced.length > 0 && (
+            <>
+              <h4>Sans position connue (à faire où que tu sois)</h4>
+              <ul className="route-list">
+                {unplaced.map((t) => (
+                  <li key={t.id}>
+                    {t.quest} : {t.text}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <ol className="route-list">
             {route.map(({ point, keys }) => (
               <li key={point.order}>

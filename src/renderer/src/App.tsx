@@ -268,8 +268,8 @@ function App(): React.JSX.Element {
         {page(
           'planner',
           <PlannerPage
-            onOpenMap={(map, nextTransit) => {
-              setMapTarget({ map, route: { exit: nextTransit } })
+            onOpenMap={(map, nextTransit, tasks) => {
+              setMapTarget({ map, route: { exit: nextTransit, tasks } })
               setTab('maps')
             }}
           />
