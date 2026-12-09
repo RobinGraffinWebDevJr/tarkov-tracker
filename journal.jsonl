@@ -794,3 +794,4 @@
 {"id":794,"ts":"2026-12-09 15:48:47","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":77.54653700000001,\"epoch\":1796827004024,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":2.768126}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":795,"ts":"2026-12-09 15:51:36","action":"status_changed","ref":"pair-w77w.2","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":796,"ts":"2026-12-09 15:52:23","action":"comment_added","ref":"pair-w77w.2","summary":"Mesure sur les données réelles (PvP+PvE) : 359 entrées, 358 utilisées, 0 deve...","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":797,"ts":"2026-12-09 15:52:23","action":"status_changed","ref":"pair-w77w.2","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
