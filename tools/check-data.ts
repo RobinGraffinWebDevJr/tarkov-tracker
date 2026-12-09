@@ -1,0 +1,148 @@
+/**
+ * Audit des sources de données : `npm run check-data` (options : --strict, --json).
+ *
+ * 1. Sonde chaque source distante (joignable ? bloquée ? forme attendue ?).
+ * 2. Lit l'horodatage de révision des pages du wiki dont dépend une donnée écrite à la main.
+ * 3. Lit le dernier build du jeu dans le changelog du wiki.
+ * 4. Dit quelles données fixes sont à revérifier (voir docs/donnees-statiques.md).
+ *
+ * Le script s'annonce par un User-Agent honnête : un faux navigateur est bloqué (403) par le
+ * pare-feu de tarkov.dev et du wiki. Code retour 1 si une source indispensable est en échec ;
+ * avec --strict, aussi si une donnée fixe est à revérifier.
+ */
+import {
+  STATIC_DATA,
+  REMOTE_SOURCES,
+  describeReason,
+  staleReasons
+} from '../src/shared/datasources.ts'
+import {
+  STATUS_LABEL,
+  classifyHttp,
+  missingFields,
+  parseWikiRevisions,
+  type ProbeStatus
+} from '../src/shared/datacheck.ts'
+import { CHANGELOG_PAGE, versionSections } from '../src/shared/changelog.ts'
+
+const USER_AGENT = 'tarkov-tracker-datacheck/1.0'
+const WIKI_API = 'https://escapefromtarkov.fandom.com/api.php'
+const args = new Set(process.argv.slice(2))
+
+async function get(url: string): Promise<{ status: number; contentType: string; body: string }> {
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(60_000)
+    })
+    return {
+      status: res.status,
+      contentType: res.headers.get('content-type') ?? '',
+      body: res.headers.get('content-type')?.startsWith('image/') ? '' : await res.text()
+    }
+  } catch (e) {
+    return { status: 0, contentType: '', body: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+interface SourceResult {
+  id: string
+  url: string
+  status: ProbeStatus
+  detail: string
+  required: boolean
+}
+
+async function probe(): Promise<SourceResult[]> {
+  return Promise.all(
+    REMOTE_SOURCES.map(async (s): Promise<SourceResult> => {
+      const r = await get(s.url)
+      let status = classifyHttp(r, s.kind)
+      let detail = `HTTP ${r.status}`
+      if (status === 'ok' && s.kind === 'json' && s.fields) {
+        try {
+          const missing = missingFields(JSON.parse(r.body), s.fields, s.collection)
+          if (missing.length > 0) {
+            status = 'badshape'
+            detail = `champs absents : ${missing.join(', ')}`
+          }
+        } catch {
+          status = 'badshape'
+          detail = 'JSON illisible'
+        }
+      }
+      return { id: s.id, url: s.url, status, detail, required: s.required }
+    })
+  )
+}
+
+async function wikiRevisions(): Promise<Record<string, string> | null> {
+  const titles = [...new Set(STATIC_DATA.flatMap((d) => d.wikiPages))]
+  if (titles.length === 0) return {}
+  const url = `${WIKI_API}?action=query&prop=revisions&rvprop=timestamp&format=json&titles=${encodeURIComponent(titles.join('|'))}`
+  const r = await get(url)
+  if (r.status !== 200) return null
+  try {
+    return parseWikiRevisions(JSON.parse(r.body))
+  } catch {
+    return null
+  }
+}
+
+async function latestBuild(): Promise<string | null> {
+  const r = await get(
+    `${WIKI_API}?action=parse&page=${encodeURIComponent(CHANGELOG_PAGE)}&prop=sections&format=json`
+  )
+  if (r.status !== 200) return null
+  try {
+    const sections = (JSON.parse(r.body) as { parse?: { sections?: never[] } }).parse?.sections
+    return versionSections(sections ?? [])[0]?.build ?? null
+  } catch {
+    return null
+  }
+}
+
+const today = new Date().toISOString().slice(0, 10)
+const [sources, revisions, build] = await Promise.all([probe(), wikiRevisions(), latestBuild()])
+
+const stale = STATIC_DATA.map((d) => ({
+  d,
+  reasons: staleReasons(d, { today, wikiRevisions: revisions, latestBuild: build })
+}))
+const sourceFailed = sources.filter((s) => s.required && s.status !== 'ok')
+const staleCount = stale.filter((s) => s.reasons.length > 0).length
+
+if (args.has('--json')) {
+  console.log(
+    JSON.stringify(
+      {
+        today,
+        latestBuild: build,
+        sources,
+        stale: stale.map((s) => ({ id: s.d.id, reasons: s.reasons }))
+      },
+      null,
+      2
+    )
+  )
+} else {
+  console.log(`Audit des données — ${today}\n`)
+  console.log('Sources distantes')
+  for (const s of sources)
+    console.log(
+      `  ${s.status === 'ok' ? '✔' : s.required ? '✖' : '!'} ${s.id.padEnd(12)} ${STATUS_LABEL[s.status]}${s.status === 'ok' ? '' : ` — ${s.detail}`}`
+    )
+  console.log(`\nDernier build du jeu (changelog du wiki) : ${build ?? 'illisible'}`)
+  if (!revisions) console.log('Horodatages du wiki : illisibles (source indisponible ou bloquée)')
+  console.log('\nDonnées écrites à la main')
+  for (const { d, reasons } of stale) {
+    const flag = reasons.length === 0 ? '✔' : '!'
+    console.log(`  ${flag} ${d.label} (vérifiée le ${d.verifiedAt}, campagne « ${d.campaign} »)`)
+    for (const r of reasons) console.log(`      → ${describeReason(r)}`)
+  }
+  console.log(
+    `\n${sourceFailed.length} source(s) indispensable(s) en échec, ${staleCount} donnée(s) à revérifier.`
+  )
+}
+
+process.exit(sourceFailed.length > 0 || (args.has('--strict') && staleCount > 0) ? 1 : 0)
