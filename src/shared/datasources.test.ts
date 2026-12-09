@@ -7,6 +7,7 @@ import {
   daysBetween,
   describeReason,
   staleReasons,
+  staticNotice,
   type StaticData
 } from './datasources.ts'
 
@@ -88,4 +89,27 @@ test('sources distantes : identifiants uniques, https, json avec champs', () => 
     assert.ok(s.url.startsWith('https://'), s.id)
     if (s.kind === 'json') assert.ok(s.fields && s.fields.length > 0, s.id)
   }
+})
+
+test('staticNotice : rien quand la donnée est à jour ou inconnue', () => {
+  assert.equal(staticNotice('skills', { today: '2026-12-09', latestBuild: '1.3.5.1.48982' }), null)
+  assert.equal(staticNotice('skills', { today: '2026-12-09', latestBuild: null }), null)
+  assert.equal(
+    staticNotice('n-existe-pas', { today: '2030-01-01', latestBuild: '9.9.9.9.9' }),
+    null
+  )
+})
+
+test('staticNotice : un nouveau build du jeu déclenche l’avertissement', () => {
+  const msg = staticNotice('skills', { today: '2026-12-09', latestBuild: '1.3.6.0.50000' })
+  assert.match(msg ?? '', /nouveau build du jeu 1\.3\.6\.0\.50000/)
+  assert.match(msg ?? '', /vérifiées le 2026-12-06/)
+})
+
+test('staticNotice : la cadence dépassée aussi', () => {
+  assert.match(staticNotice('skills', { today: '2027-03-01', latestBuild: null }) ?? '', /jours/)
+})
+
+test('registre : chaque donnée vérifiée a un build noté (sinon l’alerte de build ne peut pas jouer)', () => {
+  for (const d of STATIC_DATA) assert.match(d.gameBuild ?? '', /^\d+(\.\d+){4}$/, d.id)
 })

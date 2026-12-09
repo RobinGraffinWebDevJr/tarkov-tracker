@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Seg } from '../components/ui'
+import StaticDataNotice from '../components/StaticDataNotice'
 import {
   HIDEOUT_MODIFIERS,
   LEVELING_SPEED,
@@ -33,6 +34,7 @@ export default function SkillsPage(): React.JSX.Element {
           ]}
         />
       </div>
+      <StaticDataNotice ids={['skills']} />
       {section === 'skills' && <SkillList />}
       {section === 'mastery' && <Mastery />}
       {section === 'leveling' && <Leveling />}

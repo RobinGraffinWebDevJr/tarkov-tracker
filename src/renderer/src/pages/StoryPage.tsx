@@ -26,6 +26,7 @@ import {
 } from '../../../shared/story/index.ts'
 import type { GameMode, MapsData } from '../../../shared/types'
 import type { MapTarget } from './MapsPage'
+import StaticDataNotice from '../components/StaticDataNotice'
 
 type ChoiceBlock = Extract<StoryBlock, { kind: 'choice' }>
 
@@ -125,6 +126,7 @@ export default function StoryPage({
           Coche ce que tu as fait en jeu : tout reste modifiable à tout moment.
         </span>
       </div>
+      <StaticDataNotice ids={['story', 'story-places']} />
 
       <div className="cards">
         <div className="card">

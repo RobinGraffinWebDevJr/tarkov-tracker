@@ -26,6 +26,13 @@ export interface StaticData {
   campaign: string
 }
 
+/**
+ * Build du jeu en vigueur lors des dernières vérifications (6 au 8 décembre 2026) : le changelog du
+ * wiki le place du 27 novembre au 9 décembre. À remplacer par le build affiché par
+ * `npm run check-data` à la fin de chaque campagne.
+ */
+const BUILD_AT_VERIFICATION = '1.3.5.1.48982'
+
 export const STATIC_DATA: StaticData[] = [
   {
     id: 'skills',
@@ -35,7 +42,7 @@ export const STATIC_DATA: StaticData[] = [
     wikiPages: ['Character skills', 'Weapon mastery'],
     method: 'manual',
     verifiedAt: '2026-12-06',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 45,
     campaign: 'competences'
   },
@@ -58,7 +65,7 @@ export const STATIC_DATA: StaticData[] = [
     ],
     method: 'manual',
     verifiedAt: '2026-12-06',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 45,
     campaign: 'histoire'
   },
@@ -70,7 +77,7 @@ export const STATIC_DATA: StaticData[] = [
     wikiPages: [],
     method: 'manual',
     verifiedAt: '2026-12-08',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 30,
     campaign: 'positions'
   },
@@ -82,7 +89,7 @@ export const STATIC_DATA: StaticData[] = [
     wikiPages: [],
     method: 'auto',
     verifiedAt: '2026-12-07',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 30,
     campaign: 'traductions'
   },
@@ -94,7 +101,7 @@ export const STATIC_DATA: StaticData[] = [
     wikiPages: [],
     method: 'auto',
     verifiedAt: '2026-12-08',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 30,
     campaign: 'cartes'
   },
@@ -106,7 +113,7 @@ export const STATIC_DATA: StaticData[] = [
     wikiPages: ['Armor vests'],
     method: 'manual',
     verifiedAt: '2026-12-06',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 90,
     campaign: 'objets'
   },
@@ -118,7 +125,7 @@ export const STATIC_DATA: StaticData[] = [
     wikiPages: [],
     method: 'manual',
     verifiedAt: '2026-12-06',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 90,
     campaign: 'images-quetes'
   },
@@ -130,7 +137,7 @@ export const STATIC_DATA: StaticData[] = [
     wikiPages: [],
     method: 'auto',
     verifiedAt: '2026-12-07',
-    gameBuild: null,
+    gameBuild: BUILD_AT_VERIFICATION,
     cadenceDays: 60,
     campaign: 'objets'
   }
@@ -257,3 +264,20 @@ export const REMOTE_SOURCES: RemoteSource[] = [
     required: false
   }
 ]
+
+/**
+ * Avertissement à afficher sur une page qui s'appuie sur une donnée écrite à la main, ou null si
+ * elle est à jour. Dans l'appli on ne connaît ni les révisions du wiki (réservées au script) ni la
+ * date par un test réseau : cadence et build du jeu suffisent.
+ */
+export function staticNotice(
+  id: string,
+  ctx: { today: string; latestBuild: string | null }
+): string | null {
+  const d = STATIC_DATA.find((x) => x.id === id)
+  if (!d) return null
+  const reasons = staleReasons(d, { today: ctx.today, latestBuild: ctx.latestBuild })
+  if (reasons.length === 0) return null
+  const why = reasons.map(describeReason).join(' ; ')
+  return `Données écrites à la main, vérifiées le ${d.verifiedAt} : ${why}. Certaines valeurs ont pu changer.`
+}

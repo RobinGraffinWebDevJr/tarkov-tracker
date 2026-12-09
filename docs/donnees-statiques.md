@@ -35,6 +35,13 @@ jours et la campagne à suivre. Une donnée est « à revérifier » quand :
 **À la fin d'une campagne**, mettre à jour `verifiedAt` (et `gameBuild`, le dernier build affiché
 par `npm run check-data`) dans la fiche, puis relancer le script.
 
+## Dans l'appli
+
+Les pages Compétences et Histoire affichent un bandeau quand leur donnée écrite à la main est à
+revérifier : un build du jeu plus récent que celui noté dans le registre (build lu dans le changelog
+du wiki, onglet « Nouveautés du jeu »), ou la cadence dépassée. Les révisions des pages du wiki ne
+sont lues que par le script. Rien n'est affiché tant que tout est à jour.
+
 ## Campagnes
 
 Déclenchement commun : le script signale la donnée, ou un nouveau build majeur est annoncé dans

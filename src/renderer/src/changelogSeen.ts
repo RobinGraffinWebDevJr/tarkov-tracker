@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { isNewer } from '../../shared/version'
 
 /** Dernier build du changelog que le joueur a vu : sert au repère « nouveau ». */
@@ -22,4 +22,22 @@ export function useSeenBuild(): string {
     listeners.add(cb)
     return () => listeners.delete(cb)
   }, read)
+}
+
+/** Dernier build connu du jeu (changelog du wiki, en cache) ; null tant qu'il n'est pas lu. */
+export function useLatestBuild(): string | null {
+  const [build, setBuild] = useState<string | null>(null)
+  useEffect(() => {
+    const load = (): void => {
+      window.api
+        .getChangelog(false)
+        .then((d) => setBuild(d.latestBuild))
+        .catch(() => undefined)
+    }
+    load()
+    return window.api.onDataUpdated((u) => {
+      if (u.kind === 'changelog' && !u.error) load()
+    })
+  }, [])
+  return build
 }
