@@ -786,3 +786,4 @@
 {"id":786,"ts":"2026-12-09 15:46:55","action":"status_changed","ref":"pair-w77w.10","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":787,"ts":"2026-12-09 15:46:56","action":"status_changed","ref":"pair-w77w.6","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":788,"ts":"2026-12-09 15:46:56","action":"auto_commit","summary":"commit: feat(nouveautés): changelog du jeu dans le tracker","tags":"auto-commit,sha:3704fdb0364d,ticket:pair-w77w.10","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":789,"ts":"2026-12-09 15:47:42","action":"status_changed","ref":"pair-w77w.1","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
