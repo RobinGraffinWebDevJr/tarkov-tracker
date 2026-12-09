@@ -6,6 +6,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
 import { getChangelog } from './changelog'
+import { getTrackerLog } from './trackerlog'
 import { getMapImage, getMaps } from './maps'
 import { getQuests } from './quests'
 import {
@@ -113,6 +114,7 @@ app.whenReady().then(() => {
     getHideout(asMode(mode), !!force)
   )
   ipcMain.handle('changelog:get', (_e, force?: boolean) => getChangelog(!!force))
+  ipcMain.handle('trackerlog:get', (_e, force?: boolean) => getTrackerLog(!!force))
   ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) =>
     getMaps(asMode(mode), !!force)
   )

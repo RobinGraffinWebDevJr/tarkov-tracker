@@ -177,9 +177,9 @@ raid.
 
 La position du joueur sur la carte n'est pas disponible : elle ne figure pas dans les logs.
 
-## Nouveautés du jeu
+## Nouveautés
 
-L'onglet **Nouveautés du jeu** (groupe Terrain) reprend le changelog du jeu depuis le wiki Escape
+L'onglet **Nouveautés** (groupe Terrain) a deux vues. **Du tracker** : l'historique des versions de l'appli, en français, avec la version installée repérée. **Du jeu** : reprend le changelog du jeu depuis le wiki Escape
 from Tarkov : pour chaque version, les **gros ajouts** (quêtes, cartes, planque, événements…), les
 autres changements et les correctifs repliés. Le texte est en anglais, tel qu'écrit sur le wiki, avec
 un lien vers la source et un lien vers les notes de patch officielles en français. L'appli vérifie au lancement puis toutes les 3 heures ; un repère

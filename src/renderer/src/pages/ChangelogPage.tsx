@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Seg } from '../components/ui'
 import { useRefreshed, errorText } from '../ipc'
 import { isUnseen, markSeen, useSeenBuild } from '../changelogSeen'
+import { emptyTrackerLog, RELEASES_URL, type TrackerLogData } from '../../../shared/trackerlog'
 import {
   CHANGELOG_LICENSE,
   CHANGELOG_URL,
@@ -25,7 +27,7 @@ function Items({ items }: { items: ChangeItem[] }): React.JSX.Element {
 }
 
 /** Changelog du jeu (wiki) : gros ajouts d'abord, correctifs repliés. Texte en anglais, source du wiki. */
-export default function ChangelogPage(): React.JSX.Element {
+function GameChangelog(): React.JSX.Element {
   const [data, setData] = useState<ChangelogData | null>(null)
   const [loading, setLoading] = useState(false)
   const seen = useSeenBuild()
@@ -52,7 +54,6 @@ export default function ChangelogPage(): React.JSX.Element {
   return (
     <>
       <div className="topbar">
-        <h2>Nouveautés du jeu</h2>
         <span className="muted">
           {data?.latestBuild ? `Dernier build : ${data.latestBuild}` : 'Aucune donnée'}
           {data?.fetchedAt
@@ -134,6 +135,116 @@ export default function ChangelogPage(): React.JSX.Element {
         </a>
         .
       </p>
+    </>
+  )
+}
+
+/** Historique des versions du tracker (Releases GitHub), en français ; la version installée est repérée. */
+function TrackerChangelog(): React.JSX.Element {
+  const [data, setData] = useState<TrackerLogData | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [current, setCurrent] = useState<string | null>(null)
+  const [latest, setLatest] = useState<string | null>(null)
+
+  const refresh = useCallback(async (force: boolean) => {
+    setLoading(true)
+    try {
+      setData(await window.api.getTrackerLog(force))
+    } catch (e) {
+      setData((d) => (d ? { ...d, error: errorText(e) } : emptyTrackerLog(errorText(e))))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refresh(false)
+    void window.api.getUpdateState().then((u) => {
+      setCurrent(u.version)
+      setLatest(u.latest ?? null)
+    })
+  }, [refresh])
+  useRefreshed('trackerlog', 'regular', setData, () => window.api.getTrackerLog(false))
+
+  const releases = data?.releases ?? []
+  return (
+    <>
+      <div className="topbar">
+        <span className="muted">
+          {current ? `Version installée : ${current}` : ''}
+          {latest && current && latest !== current ? ` — ${latest} disponible` : ''}
+          {data?.fetchedAt
+            ? ` — vérifié le ${new Date(data.fetchedAt).toLocaleString('fr-FR')}${data.fromCache ? ' (cache)' : ''}`
+            : ''}
+        </span>
+        <span className="spacer" />
+        <button onClick={() => void refresh(true)} disabled={loading}>
+          {loading ? 'Chargement…' : 'Actualiser'}
+        </button>
+      </div>
+
+      {data?.error && (
+        <div className="warn">
+          GitHub injoignable
+          {releases.length > 0 ? ', affichage des dernières données en cache' : ''}.{' '}
+          <span className="muted">{data.error.slice(0, 160)}</span>
+        </div>
+      )}
+      {releases.length === 0 && !data?.error && <p className="muted">Chargement…</p>}
+
+      {releases.map((r) => (
+        <section className="card changelog-entry" key={r.tag}>
+          <h3>
+            {r.tag}
+            {r.date && <span className="muted"> — {dateFr(r.date) ?? r.date}</span>}
+            {r.version === current && <span className="badge new">installée</span>}
+          </h3>
+          {r.items.length > 0 ? (
+            <ul className="changelog-items">
+              {r.items.map((it, i) => (
+                <li key={`${i}-${it.text}`}>{it.text}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Pas de notes détaillées pour cette version.</p>
+          )}
+          <a className="muted" href={r.url} target="_blank" rel="noreferrer">
+            Voir la version sur GitHub
+          </a>
+        </section>
+      ))}
+
+      <p className="muted">
+        Source :{' '}
+        <a href={RELEASES_URL} target="_blank" rel="noreferrer">
+          versions publiées du tracker sur GitHub
+        </a>
+        .
+      </p>
+    </>
+  )
+}
+
+type Section = 'tracker' | 'game'
+
+/** Nouveautés : celles du tracker (en français) et celles du jeu (wiki, en anglais). */
+export default function ChangelogPage(): React.JSX.Element {
+  const [section, setSection] = useState<Section>('tracker')
+  return (
+    <>
+      <div className="topbar">
+        <h2>Nouveautés</h2>
+        <Seg
+          label="Source"
+          value={section}
+          onChange={setSection}
+          options={[
+            ['tracker', 'Du tracker'],
+            ['game', 'Du jeu']
+          ]}
+        />
+      </div>
+      {section === 'tracker' ? <TrackerChangelog /> : <GameChangelog />}
     </>
   )
 }

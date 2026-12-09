@@ -25,6 +25,7 @@ import type { KeepEntry, KeepFilters } from '../shared/keep'
 import type { LogDataView } from '../shared/logdata'
 import type { BossIcon } from '../shared/bossicons'
 import type { ChangelogData } from '../shared/changelog'
+import type { TrackerLogData } from '../shared/trackerlog'
 
 // Custom APIs for renderer
 const api = {
@@ -32,6 +33,8 @@ const api = {
     ipcRenderer.invoke('hideout:get', mode, force),
   getChangelog: (force = false): Promise<ChangelogData> =>
     ipcRenderer.invoke('changelog:get', force),
+  getTrackerLog: (force = false): Promise<TrackerLogData> =>
+    ipcRenderer.invoke('trackerlog:get', force),
   getMaps: (mode: GameMode, force = false): Promise<MapsData> =>
     ipcRenderer.invoke('maps:get', mode, force),
   getMapImage: (name: string, level = 0): Promise<string | null> =>

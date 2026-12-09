@@ -58,7 +58,7 @@ const NAV: { title: string; color: GameColorName; items: [Tab, string][] }[] = [
       ['keep', 'À garder'],
       ['loot', 'Loot'],
       ['journal', 'Journal de jeu'],
-      ['changelog', 'Nouveautés du jeu']
+      ['changelog', 'Nouveautés']
     ]
   },
   {
