@@ -6,6 +6,8 @@
 
 export const CHANGELOG_PAGE = 'Changelog'
 export const CHANGELOG_URL = 'https://escapefromtarkov.fandom.com/wiki/Changelog'
+/** Notes de patch officielles, en français (liste des actualités : pas d'adresse stable par patch) */
+export const OFFICIAL_NEWS_FR = 'https://www.escapefromtarkov.com/news?lang=fr'
 export const CHANGELOG_LICENSE = 'CC BY-NC-SA'
 
 export type ChangeKind = 'changes' | 'fixes' | 'other'

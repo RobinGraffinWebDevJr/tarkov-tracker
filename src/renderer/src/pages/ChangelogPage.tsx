@@ -4,6 +4,7 @@ import { isUnseen, markSeen, useSeenBuild } from '../changelogSeen'
 import {
   CHANGELOG_LICENSE,
   CHANGELOG_URL,
+  OFFICIAL_NEWS_FR,
   emptyChangelog,
   type ChangeItem,
   type ChangelogData
@@ -66,6 +67,13 @@ export default function ChangelogPage(): React.JSX.Element {
         </button>
       </div>
 
+      <p className="muted">
+        Texte en anglais (wiki).{' '}
+        <a href={OFFICIAL_NEWS_FR} target="_blank" rel="noreferrer">
+          Notes de patch officielles en français
+        </a>
+      </p>
+
       {data?.error && (
         <div className="warn">
           Wiki injoignable{entries.length > 0 ? ', affichage des dernières données en cache' : ''}.{' '}
@@ -118,7 +126,12 @@ export default function ChangelogPage(): React.JSX.Element {
         <a href={CHANGELOG_URL} target="_blank" rel="noreferrer">
           wiki Escape from Tarkov, page Changelog
         </a>{' '}
-        ({CHANGELOG_LICENSE}). Texte en anglais, repris tel quel.
+        ({CHANGELOG_LICENSE}). Texte en anglais, repris tel quel : les notes officielles en français
+        sont{' '}
+        <a href={OFFICIAL_NEWS_FR} target="_blank" rel="noreferrer">
+          sur le site du jeu
+        </a>
+        .
       </p>
     </>
   )

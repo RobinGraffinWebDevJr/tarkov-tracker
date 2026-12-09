@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  OFFICIAL_NEWS_FR,
   cleanWiki,
   isHighlight,
   isoDate,
@@ -110,4 +111,11 @@ test('parseVersionSection : les correctifs ne sont jamais « gros ajouts », le 
   )!
   assert.equal(e.fixes[0].highlight, false)
   assert.equal(e.fixes[0].title, 'Fixed a raid crash')
+})
+
+test('lien des notes officielles : https, site du jeu, en français', () => {
+  const u = new URL(OFFICIAL_NEWS_FR)
+  assert.equal(u.protocol, 'https:')
+  assert.equal(u.hostname, 'www.escapefromtarkov.com')
+  assert.equal(u.searchParams.get('lang'), 'fr')
 })
