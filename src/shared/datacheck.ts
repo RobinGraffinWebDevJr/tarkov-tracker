@@ -92,6 +92,36 @@ export function untranslatedTexts(
   return [...out]
 }
 
+/** Sections connues de l'API tarkov.dev : tout ce qui s'ajoute mérite un coup d'œil (l'histoire, par exemple). */
+export const KNOWN_ENDPOINTS = [
+  'barters',
+  'crafts',
+  'hideout',
+  'items',
+  'maps',
+  'price history',
+  'status',
+  'tasks',
+  'traders',
+  'season'
+]
+export const KNOWN_TASK_SECTIONS = ['tasks', 'questItems', 'achievements', 'prestige']
+
+/** Noms qui annoncent des chapitres d'histoire. */
+export const STORY_WORDS = /stor(y|ies)|chapter|campaign|ending/i
+
+export interface NewSections {
+  added: string[]
+  /** Parmi les ajouts, ceux dont le nom évoque l'histoire */
+  story: string[]
+}
+
+/** Sections apparues dans l'API depuis la dernière revue (absentes de `known`). */
+export function newSections(known: string[], actual: string[]): NewSections {
+  const added = actual.filter((n) => !known.includes(n))
+  return { added, story: added.filter((n) => STORY_WORDS.test(n)) }
+}
+
 export const STATUS_LABEL: Record<ProbeStatus, string> = {
   ok: 'OK',
   blocked: 'BLOQUÉ (pare-feu anti-robots)',

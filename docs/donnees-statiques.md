@@ -59,7 +59,7 @@ fiche du registre et `npm test`.
 
 1. Pour chaque chapitre, ouvrir sa page wiki et comparer les étapes et les noms (noms français officiels : tarkov.dev).
 2. Ajouter les étapes nouvelles, corriger celles qui ont changé, signaler un chapitre ajouté par BSG.
-3. Si tarkov.dev publie les chapitres, comparer et préférer l'API.
+3. `npm run check-data` signale toute section nouvelle de l'API tarkov.dev (« HISTOIRE PUBLIÉE ? » si le nom évoque l'histoire) : dans ce cas, comparer étapes et noms avec l'API et préférer l'API.
 4. `npm test` (`story.test.ts`).
 
 ### `positions` — lieux d'histoire (`story/places.ts`)

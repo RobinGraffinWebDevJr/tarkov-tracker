@@ -19,7 +19,10 @@ import {
 } from '../src/shared/datasources.ts'
 import {
   STATUS_LABEL,
+  KNOWN_ENDPOINTS,
+  KNOWN_TASK_SECTIONS,
   missingWikiPages,
+  newSections,
   classifyHttp,
   missingFields,
   parseWikiRevisions,
@@ -150,13 +153,31 @@ async function mapDrift(): Promise<ViewDrift[] | null> {
   }
 }
 
+/** Sections publiées par tarkov.dev que nous ne connaissons pas encore (null : illisible). */
+async function apiSections(): Promise<{ endpoints: string[]; tasks: string[] } | null> {
+  const [ep, tk] = await Promise.all([
+    get('https://json.tarkov.dev/endpoints'),
+    get('https://json.tarkov.dev/regular/tasks')
+  ])
+  if (ep.status !== 200 || tk.status !== 200) return null
+  try {
+    const endpoints = (JSON.parse(ep.body) as { data: { endpoints: { name: string }[] } }).data
+      .endpoints
+    const tasks = (JSON.parse(tk.body) as { data: Record<string, unknown> }).data
+    return { endpoints: endpoints.map((e) => e.name), tasks: Object.keys(tasks) }
+  } catch {
+    return null
+  }
+}
+
 const today = new Date().toISOString().slice(0, 10)
-const [sources, revisions, build, english, drift] = await Promise.all([
+const [sources, revisions, build, english, drift, sections] = await Promise.all([
   probe(),
   wikiRevisions(),
   latestBuild(),
   untranslated(),
-  mapDrift()
+  mapDrift(),
+  apiSections()
 ])
 
 const stale = STATIC_DATA.map((d) => ({
@@ -181,6 +202,7 @@ if (args.has('--json')) {
         sources,
         untranslated: english,
         mapDrift: drift,
+        apiSections: sections,
         stale: stale.map((s) => ({ id: s.d.id, reasons: s.reasons }))
       },
       null,
@@ -209,6 +231,17 @@ if (args.has('--json')) {
         : `Pose des cartes : ${drift.length} écart(s) avec la carte interactive tarkov.dev\n${drift.map((d) => `    ${d.map}.${d.field} : ici ${JSON.stringify(d.ours)}, là-bas ${JSON.stringify(d.theirs)}`).join('\n')}`
     )
   else console.log('Pose des cartes : source GitHub illisible')
+  if (sections) {
+    const a = newSections(KNOWN_ENDPOINTS, sections.endpoints)
+    const b = newSections(KNOWN_TASK_SECTIONS, sections.tasks)
+    const all = [...a.added, ...b.added]
+    const story = [...a.story, ...b.story]
+    console.log(
+      all.length === 0
+        ? 'API tarkov.dev : aucune section nouvelle (pas encore d’histoire publiée)'
+        : `API tarkov.dev : section(s) nouvelle(s) : ${all.join(', ')}${story.length ? ` — HISTOIRE PUBLIÉE ? ${story.join(', ')} (comparer avec src/shared/story, ticket pair-w77w.5)` : ''}`
+    )
+  }
   console.log('\nDonnées écrites à la main')
   for (const { d, reasons } of stale) {
     const flag = reasons.length === 0 ? '✔' : '!'

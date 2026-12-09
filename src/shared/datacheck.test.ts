@@ -5,6 +5,7 @@ import {
   looksBlocked,
   missingFields,
   missingWikiPages,
+  newSections,
   orphanKeys,
   parseWikiRevisions,
   untranslatedTexts
@@ -99,4 +100,13 @@ test('untranslatedTexts : anglais resté tel quel et non couvert, une seule fois
     untranslatedTexts(en, fr, (s) => `FR ${s}`),
     []
   )
+})
+
+test('newSections : sections ajoutées, dont celles qui évoquent l’histoire', () => {
+  assert.deepEqual(newSections(['a', 'b'], ['a', 'b']), { added: [], story: [] })
+  assert.deepEqual(newSections(['a'], ['a', 'storyChapters', 'quizz']), {
+    added: ['storyChapters', 'quizz'],
+    story: ['storyChapters']
+  })
+  assert.deepEqual(newSections(['a'], []), { added: [], story: [] })
 })
