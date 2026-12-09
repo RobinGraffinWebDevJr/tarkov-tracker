@@ -775,3 +775,4 @@
 {"id":775,"ts":"2026-12-09 15:36:06","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":75.81094700000001,\"epoch\":1796827004024,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":1.032536}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":776,"ts":"2026-12-09 15:40:54","action":"comment_added","ref":"pair-w77w.7","summary":"Rétrogradé P1→P3 : doublon de pair-j9hu et pair-xu71.1, déjà implémentés. Pré...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":777,"ts":"2026-12-09 15:40:54","action":"comment_added","ref":"pair-w77w.3","summary":"Rétrogradé P3 : l'API tarkov.dev n'a pas d'endpoint skills (404). Le volet « ...","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":778,"ts":"2026-12-09 15:40:55","action":"comment_added","ref":"pair-w77w.1","summary":"À factoriser avec pair-w77w.8 : mêmes vérifications, exposées aussi en node -...","session":"pty-59417afe","branch":"feat/navigation"}
