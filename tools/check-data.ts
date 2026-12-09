@@ -37,6 +37,15 @@ import {
   type UpstreamMap,
   type ViewDrift
 } from '../src/shared/mapviews.ts'
+import { MASTERY_CATEGORIES, SKILLS } from '../src/shared/skills.ts'
+import {
+  compareMastery,
+  compareSkills,
+  type ApiMastery,
+  type ApiSkill,
+  type MasteryDrift,
+  type SkillDrift
+} from '../src/shared/skillcheck.ts'
 import { CHANGELOG_PAGE, versionSections } from '../src/shared/changelog.ts'
 
 const USER_AGENT = 'tarkov-tracker-datacheck/1.0'
@@ -170,14 +179,43 @@ async function apiSections(): Promise<{ endpoints: string[]; tasks: string[] } |
   }
 }
 
+/** Compétences et maîtrise d'armes d'ici comparées à l'endpoint items de tarkov.dev (null : illisible). */
+async function skillDrift(): Promise<{ skills: SkillDrift; mastery: MasteryDrift } | null> {
+  const [items, names] = await Promise.all([
+    get('https://json.tarkov.dev/regular/items'),
+    get('https://json.tarkov.dev/regular/items_en')
+  ])
+  if (items.status !== 200 || names.status !== 200) return null
+  try {
+    const data = (
+      JSON.parse(items.body) as { data: { skills: ApiSkill[]; mastering: ApiMastery[] } }
+    ).data
+    const en = (JSON.parse(names.body) as { data: Record<string, string> }).data
+    return {
+      skills: compareSkills(
+        SKILLS.map((s) => s.id),
+        data.skills
+      ),
+      mastery: compareMastery(
+        MASTERY_CATEGORIES.flatMap((c) => c.weapons),
+        data.mastering,
+        en
+      )
+    }
+  } catch {
+    return null
+  }
+}
+
 const today = new Date().toISOString().slice(0, 10)
-const [sources, revisions, build, english, drift, sections] = await Promise.all([
+const [sources, revisions, build, english, drift, sections, skillsDrift] = await Promise.all([
   probe(),
   wikiRevisions(),
   latestBuild(),
   untranslated(),
   mapDrift(),
-  apiSections()
+  apiSections(),
+  skillDrift()
 ])
 
 const stale = STATIC_DATA.map((d) => ({
@@ -203,6 +241,7 @@ if (args.has('--json')) {
         untranslated: english,
         mapDrift: drift,
         apiSections: sections,
+        skills: skillsDrift,
         stale: stale.map((s) => ({ id: s.d.id, reasons: s.reasons }))
       },
       null,
@@ -242,6 +281,19 @@ if (args.has('--json')) {
         : `API tarkov.dev : section(s) nouvelle(s) : ${all.join(', ')}${story.length ? ` — HISTOIRE PUBLIÉE ? ${story.join(', ')} (comparer avec src/shared/story, ticket pair-w77w.5)` : ''}`
     )
   }
+  if (skillsDrift) {
+    const { skills, mastery } = skillsDrift
+    console.log(
+      skills.newInApi.length + skills.goneFromApi.length === 0
+        ? 'Compétences : concordent avec l’API'
+        : `Compétences : nouvelles dans l’API [${skills.newInApi.join(', ')}], disparues [${skills.goneFromApi.join(', ')}]`
+    )
+    console.log(
+      mastery.diffs.length === 0
+        ? `Maîtrise d’armes : seuils concordants (${mastery.unmatched.length} arme(s) non associées, non comparées)`
+        : `Maîtrise d’armes : ${mastery.diffs.length} écart(s)\n${mastery.diffs.map((d) => `    ${d}`).join('\n')}`
+    )
+  } else console.log('Compétences et maîtrise : API illisible')
   console.log('\nDonnées écrites à la main')
   for (const { d, reasons } of stale) {
     const flag = reasons.length === 0 ? '✔' : '!'
@@ -257,6 +309,9 @@ process.exit(
   sourceFailed.length > 0 ||
     lostPages.length > 0 ||
     (drift?.length ?? 0) > 0 ||
+    (skillsDrift
+      ? skillsDrift.skills.newInApi.length + skillsDrift.mastery.diffs.length > 0
+      : false) ||
     (args.has('--strict') && staleCount > 0)
     ? 1
     : 0

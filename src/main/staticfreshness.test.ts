@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 import { FR_DICTIONARY } from '../shared/fr/dictionary.ts'
 import { MAPS_UPSTREAM_URL, STATIC_DATA } from '../shared/datasources.ts'
 import { ALT_VIEWS, VIEWS, compareViews, type UpstreamMap } from '../shared/mapviews.ts'
+import { MASTERY_CATEGORIES, SKILLS } from '../shared/skills.ts'
+import {
+  compareMastery,
+  compareSkills,
+  type ApiMastery,
+  type ApiSkill
+} from '../shared/skillcheck.ts'
 import { missingWikiPages, orphanKeys, parseWikiRevisions } from '../shared/datacheck.ts'
 
 /**
@@ -49,4 +56,25 @@ test('cartes : pose identique à la carte interactive tarkov.dev (hors écarts v
   if (!upstream) return t.skip('GitHub injoignable')
   const drift = compareViews(VIEWS, ALT_VIEWS, upstream, ['ground-zero-tutorial'])
   assert.deepEqual(drift, [], 'pose des cartes à mettre à jour (shared/mapviews.ts)')
+})
+
+test('compétences et maîtrise d’armes : concordent avec l’endpoint items de tarkov.dev', async (t) => {
+  const [items, names] = await Promise.all([
+    json<{ data: { skills: ApiSkill[]; mastering: ApiMastery[] } }>(
+      'https://json.tarkov.dev/regular/items'
+    ),
+    json<{ data: Record<string, string> }>('https://json.tarkov.dev/regular/items_en')
+  ])
+  if (!items || !names) return t.skip('tarkov.dev injoignable')
+  const skills = compareSkills(
+    SKILLS.map((s) => s.id),
+    items.data.skills
+  )
+  assert.deepEqual(skills, { newInApi: [], goneFromApi: [] })
+  const mastery = compareMastery(
+    MASTERY_CATEGORIES.flatMap((c) => c.weapons),
+    items.data.mastering,
+    names.data
+  )
+  assert.deepEqual(mastery.diffs, [])
 })

@@ -51,7 +51,7 @@ fiche du registre et `npm test`.
 ### `competences` — compétences et maîtrise d'armes (`skills.ts`, `skillnames.ts`)
 
 1. Ouvrir « Character skills » et « Weapon mastery » sur le wiki ; relever les pages modifiées depuis `verifiedAt`.
-2. Comparer les effets au niveau Élite, les quêtes qui donnent des points et les armes de maîtrise.
+2. `npm run check-data` compare déjà la liste des compétences et les seuils de maîtrise d'armes à l'API tarkov.dev (endpoint items) : corriger les écarts, et classer toute compétence nouvelle (à afficher, ou à ajouter à `SKILLS_NOT_LISTED` de `shared/skillcheck.ts`). Le reste ne se vérifie qu'au wiki : comparer les effets au niveau Élite, les quêtes qui donnent des points et les armes de maîtrise.
 3. Corriger `skills.ts` (français), ajouter les nouvelles compétences à `skillnames.ts` (clé = identifiant tarkov.dev).
 4. `npm test` (`skillnames.test.ts`, `skills.test.ts`).
 
