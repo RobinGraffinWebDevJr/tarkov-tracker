@@ -1,9 +1,27 @@
-/** Couleurs d'accent : une teinte stable par zone de la planque, utilisée pour distinguer les icônes. */
+/** Couleurs reprises des fonds d'objets de l'inventaire de Tarkov (bleu, vert, orange…). */
 
-/** Teintes choisies pour rester lisibles sur le fond sombre (luminosité et saturation fixes). */
-export const STATION_HUES = [
-  4, 24, 42, 62, 88, 120, 152, 174, 196, 218, 246, 270, 296, 322
-] as const
+export interface GameColor {
+  /** Fond de tuile, comme la case d'un objet dans l'inventaire */
+  bg: string
+  /** Liseré, plus clair */
+  edge: string
+}
+
+export const GAME_COLORS = {
+  blue: { bg: '#1f4a66', edge: '#3f87b5' },
+  green: { bg: '#2f5a2b', edge: '#5f9e56' },
+  orange: { bg: '#7a4b14', edge: '#c07a2a' },
+  violet: { bg: '#4b2f6b', edge: '#8a5fc0' },
+  red: { bg: '#6b2420', edge: '#b8483f' },
+  yellow: { bg: '#6b5a14', edge: '#b8a22e' },
+  tan: { bg: '#5a4b33', edge: '#9a8660' },
+  grey: { bg: '#4a4d52', edge: '#848890' }
+} as const satisfies Record<string, GameColor>
+
+export type GameColorName = keyof typeof GAME_COLORS
+
+/** Ordre fixe : l'affectation par hash en dépend. */
+export const GAME_COLOR_NAMES = Object.keys(GAME_COLORS) as GameColorName[]
 
 /** Hash FNV-1a 32 bits : déterministe et sans dépendance, pour ne pas lier la couleur à l'ordre de l'API. */
 function hash(text: string): number {
@@ -15,17 +33,11 @@ function hash(text: string): number {
   return h >>> 0
 }
 
-/** Teinte (0-359) d'une zone : toujours la même pour un même identifiant. */
-export function stationHue(stationId: string): number {
-  return STATION_HUES[hash(stationId) % STATION_HUES.length]
+/** Couleur de jeu d'une zone : toujours la même pour un même identifiant. */
+export function stationColorName(stationId: string): GameColorName {
+  return GAME_COLOR_NAMES[hash(stationId) % GAME_COLOR_NAMES.length]
 }
 
-/** Couleur CSS du glyphe d'une zone (claire, pour contraster avec la tuile sombre). */
-export function stationColor(stationId: string): string {
-  return `hsl(${stationHue(stationId)} 70% 66%)`
-}
-
-/** Couleur CSS du fond de la tuile d'une zone (même teinte, très sombre). */
-export function stationTint(stationId: string): string {
-  return `hsl(${stationHue(stationId)} 45% 22%)`
+export function stationColors(stationId: string): GameColor {
+  return GAME_COLORS[stationColorName(stationId)]
 }

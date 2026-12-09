@@ -1,9 +1,9 @@
 import { keyActivate, pressable } from '../a11y'
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { stationColor, stationTint } from '../../../shared/colors'
+import { stationColors } from '../../../shared/colors'
 
 /**
- * Icône hexagonale d'une zone de la planque. Le glyphe (blanc) est recoloré selon la zone (ombre portée décalée : pas de CORS requis) ;
+ * Icône hexagonale d'une zone de la planque, sur une tuile aux couleurs des fonds d'objets du jeu ;
  * un cadre vide la remplace si l'image manque ou ne charge pas (hors-ligne).
  */
 export function StationIcon({
@@ -16,19 +16,19 @@ export function StationIcon({
   stationId: string
 }): ReactNode {
   const [failed, setFailed] = useState(false)
-  const style = {
-    width: size,
-    height: size,
-    '--size': size,
-    '--station-color': stationColor(stationId),
-    '--station-tint': stationTint(stationId)
-  } as CSSProperties
+  const { bg, edge } = stationColors(stationId)
+  const style = { width: size, height: size, '--tile-bg': bg, '--tile-edge': edge } as CSSProperties
   if (!src || failed)
     return <span className="station-icon station-icon-empty" style={style} aria-hidden />
   return (
-    <span className="station-icon" style={style} aria-hidden>
-      <img className="station-glyph" src={src} alt="" onError={() => setFailed(true)} />
-    </span>
+    <img
+      className="station-icon"
+      src={src}
+      alt=""
+      style={style}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
   )
 }
 

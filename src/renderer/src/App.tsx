@@ -1,3 +1,4 @@
+import { GAME_COLORS, type GameColorName } from '../../shared/colors'
 import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
 import MarketPage from './pages/MarketPage'
@@ -34,10 +35,10 @@ type Tab =
   | 'journal'
 
 /** Les 12 écrans, regroupés : tous restent à un clic */
-const NAV: { title: string; hue: number; items: [Tab, string][] }[] = [
+const NAV: { title: string; color: GameColorName; items: [Tab, string][] }[] = [
   {
     title: 'Progression',
-    hue: 42,
+    color: 'orange',
     items: [
       ['quests', 'Quêtes'],
       ['planner', 'Parcours'],
@@ -48,7 +49,7 @@ const NAV: { title: string; hue: number; items: [Tab, string][] }[] = [
   },
   {
     title: 'Terrain',
-    hue: 120,
+    color: 'green',
     items: [
       ['maps', 'Maps'],
       ['keep', 'À garder'],
@@ -58,7 +59,7 @@ const NAV: { title: string; hue: number; items: [Tab, string][] }[] = [
   },
   {
     title: 'Économie',
-    hue: 196,
+    color: 'blue',
     items: [
       ['market', 'Marché'],
       ['price', 'Prix'],
@@ -143,7 +144,12 @@ function App(): React.JSX.Element {
               key={g.title}
               role="group"
               aria-label={g.title}
-              style={{ '--group-hue': g.hue } as React.CSSProperties}
+              style={
+                {
+                  '--group-bg': GAME_COLORS[g.color].bg,
+                  '--group-edge': GAME_COLORS[g.color].edge
+                } as React.CSSProperties
+              }
             >
               <div className="nav-title">{g.title}</div>
               {g.items.map(([id, label]) => (
