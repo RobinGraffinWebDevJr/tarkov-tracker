@@ -747,3 +747,5 @@
 {"id":747,"ts":"2026-12-09 15:06:28","action":"status_changed","ref":"pair-00sz","summary":"open → closed","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":748,"ts":"2026-12-09 15:06:31","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":75.40715400000002,\"epoch\":1796827004024,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":0.628743}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":749,"ts":"2026-12-09 15:32:00","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":75.49245600000002,\"epoch\":1796827004024,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":0.714045}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":750,"ts":"2026-12-09 15:33:03","action":"issue_created","ref":"pair-w77w","summary":"Données statiques : inventaire et passage au dynamique","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":751,"ts":"2026-12-09 15:33:03","action":"crew_ticket","ref":"pair-w77w","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
