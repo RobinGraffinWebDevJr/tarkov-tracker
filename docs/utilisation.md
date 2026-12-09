@@ -85,10 +85,23 @@ reliées par un **transit** sont enchaînées dans le même raid, pour en faire 
 
 - Le résumé compare le nombre de raids obtenu à celui qu'il faudrait en faisant une map par raid.
 - Chaque étape donne les objectifs, les prérequis (clés, tenue, heure du raid) et l'arrivée par le
-  transit ; « Voir la carte » ouvre la map concernée.
+  transit ; « Voir la carte » ouvre la map concernée **avec le tracé du raid** (voir ci-dessous).
 - Les objectifs sans map précise sont listés à part : ils se font dans n'importe quel raid.
 - Les quêtes terminées et les objectifs facultatifs ne comptent pas. Une quête verrouillée est
   signalée.
+
+### Tracé sur la carte
+
+« Voir la carte » dessine sur la map un **chemin en pointillés** qui enchaîne les objectifs de la
+quête, numérotés dans l'ordre, jusqu'au **transit vers la map suivante** du raid (ou, à défaut,
+l'extract le plus proche). Le calque « Tracé du raid » se coche ou se décoche dans les filtres de
+la carte, et le panneau de droite liste les étapes avec la longueur estimée.
+
+- Une étape près d'une **porte à clé** est signalée (pastille orange) ; si la clé est **marquée**,
+  elle est en doré, avec le nom de la clé.
+- Le chemin est une **estimation** (on part de l'objectif le plus éloigné de la sortie, puis on va
+  au plus proche) : le jeu ne publie ni point d'arrivée ni itinéraire, ajuste selon ton spawn.
+- Seuls les objectifs qui ont une position connue sont tracés ; les autres restent dans la liste.
 
 Le parcours est une suggestion : il suit les transits des données publiques et ne tient pas compte
 de ton équipement ni de l'ordre idéal dans chaque map.

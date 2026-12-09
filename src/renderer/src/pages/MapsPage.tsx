@@ -7,6 +7,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { aspectRatio, project } from '../../../shared/mapview'
 import { defaultLayers, type MapLayers as Layers } from '../../../shared/maplayers'
 import { keyMarkers, lootMarkers, type Marker } from '../../../shared/mapmarkers'
+import {
+  exitFor,
+  keysNear,
+  orderRoute,
+  routeLength,
+  type KeyHit,
+  type RoutePoint
+} from '../../../shared/route'
 import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
 import {
   emptyQuestProgress,
@@ -54,6 +62,8 @@ export interface MapTarget {
   loot?: string
   /** Ouverture automatique au lancement d'un raid : extracts mis en avant, bandeau */
   raid?: boolean
+  /** Ouverte depuis la page Parcours : tracé du raid ; exit = transit qui mène à la map suivante */
+  route?: { exit?: string }
 }
 
 /** Étape de l'histoire sur la map affichée, avec sa position si on en connaît une */
@@ -87,7 +97,9 @@ export default function MapsPage({
   const planned = plannedAll[mode]
   /** 'all' = toutes les quêtes en cours, sinon l'id d'une quête */
   const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
-  const [layers, setLayers] = useState<Layers>(() => defaultLayers(target))
+  const [layers, setLayers] = useState<Layers>(() =>
+    defaultLayers(target && { ...target, route: target.route !== undefined })
+  )
   /** Raid en cours détecté par les logs : extracts mis en avant */
   const [raid, setRaid] = useState(target?.raid === true)
   // La fin du raid (logs) quitte le mode raid
@@ -186,9 +198,29 @@ export default function MapsPage({
     [allQuests, candidates, mapId]
   )
   const questsHere = [...new Map(mapObjectives.map((o) => [o.quest.id, o.quest])).values()]
-  const shownObjectives = layers.quests
-    ? mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
-    : []
+  const shownObjectives = useMemo(
+    () =>
+      layers.quests
+        ? mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
+        : [],
+    [layers.quests, mapObjectives, questFilter]
+  )
+  // Tracé du raid : objectifs affichés enchaînés, sortie par le transit vers la map suivante (Parcours)
+  const route = useMemo<RouteStep[]>(() => {
+    if (!layers.route || !map) return []
+    const stops = shownObjectives.map((o) => ({
+      id: o.objective.id,
+      label: `${o.quest.name} : ${o.objective.text}`,
+      spots: [
+        ...o.zones.map((z) => ({ x: z.x, z: z.z, y: z.y })),
+        ...o.points.map((p) => ({ x: p.x, z: p.z, y: p.y }))
+      ]
+    }))
+    const last = orderRoute(stops, null).at(-1) ?? null
+    const wanted = target?.map === map.normalizedName ? target.route?.exit : undefined
+    const ordered = orderRoute(stops, exitFor(map, wanted, last))
+    return ordered.map((p) => ({ point: p, keys: p.kind === 'stop' ? keysNear(p, map.keys) : [] }))
+  }, [layers.route, map, shownObjectives, target])
   const toggle = (k: keyof Layers): void => setLayers((l) => ({ ...l, [k]: !l[k] }))
 
   // Plein écran : la zone carte (filtres au-dessus, carte, liste) prend tout l'écran
@@ -314,6 +346,9 @@ export default function MapsPage({
             <Toggle on={layers.story} cls="story" onClick={() => toggle('story')}>
               Histoire{storyShown.length ? ` (${storyShown.length})` : ''}
             </Toggle>
+            <Toggle on={layers.route} cls="route" onClick={() => toggle('route')}>
+              Tracé du raid
+            </Toggle>
             <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
               Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
             </Toggle>
@@ -392,6 +427,7 @@ export default function MapsPage({
               layers={layers}
               raid={raid}
               objectives={shownObjectives}
+              route={route}
               story={storyShown}
               keyId={target?.key}
               lootId={target?.loot}
@@ -402,6 +438,7 @@ export default function MapsPage({
               map={map}
               layers={layers}
               objectives={shownObjectives}
+              route={route}
               hasActive={questProgress.active.length > 0}
               addable={addable}
               planned={planned.filter((id) => !activeQuests.includes(id))}
@@ -440,6 +477,17 @@ function Toggle({
   )
 }
 
+/** Étape du tracé avec les clés dont une porte est proche */
+interface RouteStep {
+  point: RoutePoint
+  keys: KeyHit[]
+}
+
+const keyText = (keys: KeyHit[]): string =>
+  keys.length === 0
+    ? ''
+    : ` — pièce à clé${keys.some((k) => k.marked) ? ' marquée' : ''} : ${keys.map((k) => k.name).join(', ')}`
+
 const visibleExtracts = (map: MapInfo, layers: Layers): MapInfo['extracts'] =>
   map.extracts.filter((e) =>
     e.faction === 'unknown' ? layers.pmc || layers.scav : layers[e.faction]
@@ -450,6 +498,7 @@ function MapCanvas({
   layers,
   raid,
   objectives,
+  route,
   level,
   story,
   keyId,
@@ -462,6 +511,7 @@ function MapCanvas({
   layers: Layers
   raid: boolean
   objectives: MapObjective[]
+  route: RouteStep[]
   story: StoryHere[]
   /** Clé dont on repère les portes (ouverte depuis la page Clés) */
   keyId?: string
@@ -581,6 +631,15 @@ function MapCanvas({
         z: pt.z
       }))
     ]),
+    ...route.map(({ point, keys }) => ({
+      id: `route:${point.order}`,
+      name: `${point.order}. ${point.label}`,
+      detail: `${point.order}. ${point.label}${keyText(keys)}`,
+      cls: `route ${point.kind === 'exit' ? 'exit' : ''} ${keys.some((k) => k.marked) ? 'marked' : keys.length ? 'locked' : ''}`,
+      badge: String(point.order),
+      x: point.x,
+      z: point.z
+    })),
     ...keyLootMarkers,
     // Histoire : position exacte ou secteur (zone approximative)
     ...story.flatMap((s) =>
@@ -615,6 +674,7 @@ function MapCanvas({
         .join(' ')
     }))
   )
+  const routeLine = route.map(({ point }) => project(view, point.x, point.z))
   const groupOf = (m: Marker): string => m.group ?? m.id
 
   return (
@@ -698,6 +758,14 @@ function MapCanvas({
               ))}
             </svg>
           )}
+          {routeLine.length > 1 && (
+            <svg className="route-line" viewBox="0 0 1 1" preserveAspectRatio="none">
+              <polyline
+                points={routeLine.map(({ u, v }) => `${u},${v}`).join(' ')}
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          )}
           {markers.map((m) => {
             const { u, v } = project(view, m.x, m.z)
             const g = groupOf(m)
@@ -716,7 +784,7 @@ function MapCanvas({
                 // Des centaines de points de loot : pas un arrêt de tabulation chacun (liste de la page Loot)
                 {...(m.cls.startsWith('loot') ? { tabIndex: -1 } : {})}
               >
-                <span className="pin" />
+                <span className="pin">{m.badge}</span>
                 {((layers.labels && first && !m.quiet) || focus === g) && (
                   <span className="label">{focus === g && m.detail ? m.detail : m.name}</span>
                 )}
@@ -768,6 +836,7 @@ function MapSidebar({
   map,
   layers,
   objectives,
+  route,
   hasActive,
   addable,
   planned,
@@ -780,6 +849,7 @@ function MapSidebar({
   map: MapInfo
   layers: Layers
   objectives: MapObjective[]
+  route: RouteStep[]
   hasActive: boolean
   addable: Quest[]
   planned: string[]
@@ -854,6 +924,32 @@ function MapSidebar({
               )
             })}
           </ul>
+        </section>
+      )}
+      {layers.route && route.length > 0 && (
+        <section>
+          <h3>Tracé du raid</h3>
+          <p className="muted">
+            Chemin estimé (plus proche voisin), environ{' '}
+            {Math.round(routeLength(route.map((r) => r.point)))} m. Le jeu ne publie pas
+            d’itinéraire : à ajuster selon ton point d’arrivée.
+          </p>
+          <ol className="route-list">
+            {route.map(({ point, keys }) => (
+              <li key={point.order}>
+                <button className="link" onClick={() => onFocus(`route:${point.order}`)}>
+                  {point.label}
+                </button>
+                {keys.length > 0 && (
+                  <span className={keys.some((k) => k.marked) ? 'route-key marked' : 'route-key'}>
+                    {' '}
+                    🔑 {keys.some((k) => k.marked) ? 'clé marquée' : 'clé'} :{' '}
+                    {keys.map((k) => k.name).join(', ')}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
         </section>
       )}
       {layers.quests && (

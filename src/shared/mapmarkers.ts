@@ -11,6 +11,8 @@ export interface Marker {
   /** Libellé affiché seulement quand le repère est sélectionné (loot : des centaines de points) */
   quiet?: boolean
   cls: string
+  /** Texte court dans le repère (numéro d'étape du tracé) */
+  badge?: string
   x: number
   z: number
 }

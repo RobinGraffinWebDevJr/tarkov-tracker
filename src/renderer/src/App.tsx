@@ -240,7 +240,7 @@ function App(): React.JSX.Element {
           <MapsPage
             key={
               mapTarget
-                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story ?? (mapTarget.key && `k:${mapTarget.key}`) ?? (mapTarget.loot && `l:${mapTarget.loot}`)}-${mapTarget.raid ? 'raid' : ''}`
+                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story ?? (mapTarget.key && `k:${mapTarget.key}`) ?? (mapTarget.loot && `l:${mapTarget.loot}`)}-${mapTarget.raid ? 'raid' : ''}${mapTarget.route ? '-route' : ''}`
                 : 'maps'
             }
             target={mapTarget}
@@ -268,8 +268,8 @@ function App(): React.JSX.Element {
         {page(
           'planner',
           <PlannerPage
-            onOpenMap={(map) => {
-              setMapTarget({ map })
+            onOpenMap={(map, nextTransit) => {
+              setMapTarget({ map, route: { exit: nextTransit } })
               setTab('maps')
             }}
           />
