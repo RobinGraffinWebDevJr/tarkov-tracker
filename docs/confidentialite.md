@@ -19,10 +19,20 @@ Cette page dit précisément ce que l'appli fait et ne fait pas avec ton jeu et 
 | Scan inventaire                               | Capture de la fenêtre du jeu, enregistrée sur ton disque                                           | Quand tu lances une session de scan                           |
 | Suivi par les logs                            | **Fichiers de logs que le jeu écrit**, en lecture seule (`application…log` et `notifications…log`) | Seulement si tu l'actives, après avoir choisi le dossier      |
 | Alertes de prix                               | Mêmes prix publics que le raccourci prix ; notification du système en local                        | Seulement s'il existe une alerte, toutes les 5 minutes        |
+| Nouveautés du tracker et du jeu               | API GitHub Releases (tracker) et API MediaWiki du wiki Escape from Tarkov (jeu)                    | Au lancement, puis toutes les 3 heures                        |
+| Traduction du changelog (facultative)         | **Texte public du changelog** envoyé à DeepL avec **ta** clé d'API                                 | Seulement si tu colles une clé, une seule fois par texte      |
 | Mises à jour                                  | API GitHub Releases                                                                                | Vérification régulière, téléchargement seulement sur ton clic |
 
 Tout le traitement (OCR, progression, listes) se fait **sur ton ordinateur**. Rien de ce que tu
 renseignes n'est envoyé ailleurs.
+
+## À propos de la traduction DeepL
+
+Elle est **désactivée tant que tu n'as pas collé ta propre clé** DeepL (onglet Nouveautés, vue « Du
+jeu »). Seul le texte public du changelog du wiki est envoyé, jamais tes données de jeu ni ta
+progression. Chaque texte n'est traduit qu'une fois (cache sur ton disque) et l'appli vérifie le
+quota restant avant chaque envoi pour rester sous le plafond gratuit. La clé est chiffrée avec le
+système quand c'est possible, et n'est jamais montrée à l'interface. « Retirer la clé » la supprime.
 
 ## À propos des logs
 

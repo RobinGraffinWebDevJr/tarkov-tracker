@@ -2191,3 +2191,16 @@ button,
   padding-left: 18px;
   line-height: 1.45;
 }
+.deepl-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+.deepl-panel details {
+  flex: 1 1 100%;
+}
+.deepl-panel .warn {
+  flex: 1 1 100%;
+}

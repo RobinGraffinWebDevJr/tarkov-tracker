@@ -7,6 +7,7 @@ import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
 import { getChangelog } from './changelog'
 import { getTrackerLog } from './trackerlog'
+import { clearDeeplKey, deeplStatus, setDeeplKey, translateChangelog } from './deepl'
 import { getMapImage, getMaps } from './maps'
 import { getQuests } from './quests'
 import {
@@ -115,6 +116,10 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('changelog:get', (_e, force?: boolean) => getChangelog(!!force))
   ipcMain.handle('trackerlog:get', (_e, force?: boolean) => getTrackerLog(!!force))
+  ipcMain.handle('deepl:status', () => deeplStatus())
+  ipcMain.handle('deepl:set-key', (_e, key: unknown) => setDeeplKey(key))
+  ipcMain.handle('deepl:clear-key', () => clearDeeplKey())
+  ipcMain.handle('changelog:translate', () => translateChangelog())
   ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) =>
     getMaps(asMode(mode), !!force)
   )

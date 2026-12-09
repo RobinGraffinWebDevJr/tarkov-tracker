@@ -26,6 +26,7 @@ import type { LogDataView } from '../shared/logdata'
 import type { BossIcon } from '../shared/bossicons'
 import type { ChangelogData } from '../shared/changelog'
 import type { TrackerLogData } from '../shared/trackerlog'
+import type { DeeplResult, DeeplStatus } from '../shared/deepl'
 
 // Custom APIs for renderer
 const api = {
@@ -35,6 +36,10 @@ const api = {
     ipcRenderer.invoke('changelog:get', force),
   getTrackerLog: (force = false): Promise<TrackerLogData> =>
     ipcRenderer.invoke('trackerlog:get', force),
+  getDeeplStatus: (): Promise<DeeplStatus> => ipcRenderer.invoke('deepl:status'),
+  setDeeplKey: (key: string): Promise<DeeplStatus> => ipcRenderer.invoke('deepl:set-key', key),
+  clearDeeplKey: (): Promise<void> => ipcRenderer.invoke('deepl:clear-key'),
+  translateChangelog: (): Promise<DeeplResult> => ipcRenderer.invoke('changelog:translate'),
   getMaps: (mode: GameMode, force = false): Promise<MapsData> =>
     ipcRenderer.invoke('maps:get', mode, force),
   getMapImage: (name: string, level = 0): Promise<string | null> =>

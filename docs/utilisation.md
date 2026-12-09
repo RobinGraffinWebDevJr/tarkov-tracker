@@ -186,6 +186,10 @@ un lien vers la source et un lien vers les notes de patch officielles en frança
 « nouveau » apparaît dans le menu quand un build plus récent que le dernier vu est publié, jusqu'à
 « Tout marquer comme lu ». Hors ligne, la dernière version connue reste affichée.
 
+**Traduction en français (facultative)** : dans la vue « Du jeu », colle une clé d'API DeepL (compte
+gratuit : 500 000 caractères par mois, très au-dessus du besoin). Le changelog est alors traduit une
+fois par texte puis gardé en cache ; le bouton « Original » rend l'anglais. Sans clé, rien ne change.
+
 ## Scan inventaire
 
 Fonction en préparation : elle capture la fenêtre du jeu et enregistre les images qui changent dans

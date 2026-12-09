@@ -11,6 +11,7 @@
 | Compétences, maîtrise d'armes             | Wiki Escape from Tarkov (page de chaque compétence et « Weapon mastery »), traduit |
 | Chapitres d'histoire                      | Rédigés à partir du wiki Escape from Tarkov (liens vers chaque page)               |
 | Positions des étapes d'histoire           | Portes verrouillées des cartes tarkov.dev (exactes) ou secteur approximatif        |
+| Traduction du changelog (facultative)     | API DeepL, avec la clé du joueur (quota gratuit contrôlé avant chaque envoi)       |
 | Changelog du jeu                          | API MediaWiki du wiki Escape from Tarkov, page Changelog (CC BY-NC-SA)             |
 | Mises à jour                              | Releases GitHub du dépôt                                                           |
 

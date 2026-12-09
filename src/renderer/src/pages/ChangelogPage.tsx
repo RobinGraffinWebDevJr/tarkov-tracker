@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { applyTranslations, FREE_MONTHLY_CHARS, type DeeplStatus } from '../../../shared/deepl'
 import { Seg } from '../components/ui'
 import { useRefreshed, errorText } from '../ipc'
 import { isUnseen, markSeen, useSeenBuild } from '../changelogSeen'
@@ -31,6 +32,55 @@ function GameChangelog(): React.JSX.Element {
   const [data, setData] = useState<ChangelogData | null>(null)
   const [loading, setLoading] = useState(false)
   const seen = useSeenBuild()
+  const [deepl, setDeepl] = useState<DeeplStatus | null>(null)
+  const [fr, setFr] = useState<Record<string, string>>({})
+  const [frError, setFrError] = useState<string | null>(null)
+  const [translating, setTranslating] = useState(false)
+  const [keyInput, setKeyInput] = useState('')
+  const [showFr, setShowFr] = useState(() => localStorage.getItem('changelogFr') !== '0')
+
+  const translate = useCallback(async () => {
+    setTranslating(true)
+    try {
+      const r = await window.api.translateChangelog()
+      setFr(r.translations)
+      setFrError(r.error ?? null)
+      if (r.usage) setDeepl((d) => (d ? { ...d, usage: r.usage } : d))
+    } catch (e) {
+      setFrError(errorText(e))
+    } finally {
+      setTranslating(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void window.api.getDeeplStatus().then(setDeepl)
+  }, [])
+  // Une clé est enregistrée : on traduit ce qui est affiché (le cache disque évite de payer deux fois)
+  const fetchedAt = data?.fetchedAt
+  useEffect(() => {
+    if (deepl?.hasKey && showFr && fetchedAt) void translate()
+  }, [deepl?.hasKey, showFr, fetchedAt, translate])
+
+  const saveKey = async (): Promise<void> => {
+    try {
+      setDeepl(await window.api.setDeeplKey(keyInput))
+      setKeyInput('')
+      setFrError(null)
+    } catch (e) {
+      setFrError(errorText(e))
+    }
+  }
+  const removeKey = async (): Promise<void> => {
+    await window.api.clearDeeplKey()
+    setFr({})
+    setFrError(null)
+    setDeepl(await window.api.getDeeplStatus())
+  }
+  const changeFr = (v: boolean): void => {
+    setShowFr(v)
+    localStorage.setItem('changelogFr', v ? '1' : '0')
+  }
 
   const refresh = useCallback(async (force: boolean) => {
     setLoading(true)
@@ -48,7 +98,8 @@ function GameChangelog(): React.JSX.Element {
   }, [refresh])
   useRefreshed('changelog', 'regular', setData, () => window.api.getChangelog(false))
 
-  const entries = data?.entries ?? []
+  const original = data?.entries ?? []
+  const entries = showFr && Object.keys(fr).length > 0 ? applyTranslations(original, fr) : original
   const unseenCount = entries.filter((e) => isUnseen(e.build, seen)).length
 
   return (
@@ -70,11 +121,64 @@ function GameChangelog(): React.JSX.Element {
       </div>
 
       <p className="muted">
-        Texte en anglais (wiki).{' '}
+        {showFr && Object.keys(fr).length > 0
+          ? 'Traduit par DeepL à partir du wiki.'
+          : 'Texte en anglais (wiki).'}{' '}
         <a href={OFFICIAL_NEWS_FR} target="_blank" rel="noreferrer">
           Notes de patch officielles en français
         </a>
       </p>
+
+      <div className="deepl-panel">
+        {deepl?.hasKey ? (
+          <>
+            <Seg
+              label="Langue"
+              value={showFr ? 'fr' : 'en'}
+              onChange={(v) => changeFr(v === 'fr')}
+              options={[
+                ['fr', 'Français (DeepL)'],
+                ['en', 'Original']
+              ]}
+            />
+            <span className="muted">
+              {translating
+                ? 'Traduction…'
+                : deepl.usage
+                  ? `Quota DeepL : ${deepl.usage.used.toLocaleString('fr-FR')} / ${(deepl.usage.limit || FREE_MONTHLY_CHARS).toLocaleString('fr-FR')} caractères ce mois-ci`
+                  : ''}
+            </span>
+            <button onClick={() => void removeKey()}>Retirer la clé</button>
+          </>
+        ) : (
+          <details>
+            <summary>Traduire en français avec DeepL</summary>
+            <p className="muted">
+              Colle ta clé d’API DeepL (compte gratuit : 500 000 caractères par mois, largement
+              assez pour le changelog). Seul le texte public du changelog est envoyé, une seule fois
+              par texte, et jamais si le quota restant est insuffisant. La clé reste sur cet
+              ordinateur
+              {deepl?.plainStorage
+                ? ' (stockée en clair : le chiffrement du système est indisponible)'
+                : ' (chiffrée)'}
+              .
+            </p>
+            <input
+              type="password"
+              value={keyInput}
+              onChange={(e) => setKeyInput(e.target.value)}
+              placeholder="Clé DeepL (xxxxxxxx-…:fx)"
+              aria-label="Clé d’API DeepL"
+              autoComplete="off"
+              spellCheck={false}
+            />{' '}
+            <button onClick={() => void saveKey()} disabled={keyInput.trim() === ''}>
+              Enregistrer
+            </button>
+          </details>
+        )}
+        {(frError || deepl?.error) && <div className="warn">{frError ?? deepl?.error}</div>}
+      </div>
 
       {data?.error && (
         <div className="warn">
