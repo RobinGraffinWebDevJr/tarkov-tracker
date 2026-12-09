@@ -757,3 +757,5 @@
 {"id":757,"ts":"2026-12-09 15:33:05","action":"crew_ticket","ref":"pair-w77w.3","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
 {"id":758,"ts":"2026-12-09 15:33:06","action":"issue_created","ref":"pair-w77w.4","summary":"Cartes : bounds et rotation depuis l'API plutôt qu'en dur","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":759,"ts":"2026-12-09 15:33:06","action":"crew_ticket","ref":"pair-w77w.4","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
+{"id":760,"ts":"2026-12-09 15:33:06","action":"issue_created","ref":"pair-w77w.5","summary":"Histoire : détecter les chapitres publiés par tarkov.dev et signaler les écarts","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":761,"ts":"2026-12-09 15:33:07","action":"crew_ticket","ref":"pair-w77w.5","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
