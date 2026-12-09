@@ -798,3 +798,4 @@
 {"id":798,"ts":"2026-12-09 15:52:23","action":"status_changed","ref":"pair-w77w.4","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":799,"ts":"2026-12-09 15:52:24","action":"auto_commit","summary":"commit: feat(données): compteur des textes de quêtes non traduits dans check-data","tags":"auto-commit,sha:c2a3a7913b1b,ticket:pair-w77w.2","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":800,"ts":"2026-12-09 15:53:59","action":"comment_added","ref":"pair-w77w.4","summary":"json.tarkov.dev n'expose ni bounds ni rotation : la source est src/data/maps....","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":801,"ts":"2026-12-09 15:53:59","action":"status_changed","ref":"pair-w77w.4","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
