@@ -177,6 +177,15 @@ raid.
 
 La position du joueur sur la carte n'est pas disponible : elle ne figure pas dans les logs.
 
+## Nouveautés du jeu
+
+L'onglet **Nouveautés du jeu** (groupe Terrain) reprend le changelog du jeu depuis le wiki Escape
+from Tarkov : pour chaque version, les **gros ajouts** (quêtes, cartes, planque, événements…), les
+autres changements et les correctifs repliés. Le texte est en anglais, tel qu'écrit sur le wiki, avec
+un lien vers la source. L'appli vérifie au lancement puis toutes les 3 heures ; un repère
+« nouveau » apparaît dans le menu quand un build plus récent que le dernier vu est publié, jusqu'à
+« Tout marquer comme lu ». Hors ligne, la dernière version connue reste affichée.
+
 ## Scan inventaire
 
 Fonction en préparation : elle capture la fenêtre du jeu et enregistre les images qui changent dans

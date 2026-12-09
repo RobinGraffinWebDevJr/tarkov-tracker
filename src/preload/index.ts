@@ -24,11 +24,14 @@ import type { StoryProgress } from '../shared/story/model.ts'
 import type { KeepEntry, KeepFilters } from '../shared/keep'
 import type { LogDataView } from '../shared/logdata'
 import type { BossIcon } from '../shared/bossicons'
+import type { ChangelogData } from '../shared/changelog'
 
 // Custom APIs for renderer
 const api = {
   getHideout: (mode: GameMode, force = false): Promise<HideoutData> =>
     ipcRenderer.invoke('hideout:get', mode, force),
+  getChangelog: (force = false): Promise<ChangelogData> =>
+    ipcRenderer.invoke('changelog:get', force),
   getMaps: (mode: GameMode, force = false): Promise<MapsData> =>
     ipcRenderer.invoke('maps:get', mode, force),
   getMapImage: (name: string, level = 0): Promise<string | null> =>

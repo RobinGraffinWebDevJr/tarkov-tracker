@@ -12,6 +12,8 @@ import LootPage from './pages/LootPage'
 import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
+import ChangelogPage from './pages/ChangelogPage'
+import { isUnseen, markSeen, useSeenBuild } from './changelogSeen'
 import IconPicker from './components/IconPicker'
 import ErrorBoundary from './components/ErrorBoundary'
 import ProfileBar from './components/ProfileBar'
@@ -33,6 +35,7 @@ type Tab =
   | 'loot'
   | 'price'
   | 'journal'
+  | 'changelog'
 
 /** Les 12 écrans, regroupés : tous restent à un clic */
 const NAV: { title: string; color: GameColorName; items: [Tab, string][] }[] = [
@@ -54,7 +57,8 @@ const NAV: { title: string; color: GameColorName; items: [Tab, string][] }[] = [
       ['maps', 'Maps'],
       ['keep', 'À garder'],
       ['loot', 'Loot'],
-      ['journal', 'Journal de jeu']
+      ['journal', 'Journal de jeu'],
+      ['changelog', 'Nouveautés du jeu']
     ]
   },
   {
@@ -71,6 +75,10 @@ const NAV: { title: string; color: GameColorName; items: [Tab, string][] }[] = [
 function App(): React.JSX.Element {
   const { setMode } = useGameMode()
   const [tab, setTab] = useState<Tab>('hideout')
+  /** Dernier build du changelog : un build plus récent que le dernier vu allume le repère « nouveau » */
+  const [latestBuild, setLatestBuild] = useState<string | null>(null)
+  const seenBuild = useSeenBuild()
+  const newBuild = latestBuild !== null && isUnseen(latestBuild, seenBuild)
   /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
   /** Raid suivi : l'interface s'épure sur l'onglet Maps */
   const [raidOn, setRaidOn] = useState(false)
@@ -94,6 +102,23 @@ function App(): React.JSX.Element {
   const [update, setUpdate] = useState<UpdateState | null>(null)
   // Avertissements du processus principal : progression restaurée, sauvegarde impossible…
   const [warnings, setWarnings] = useState<string[]>([])
+  useEffect(() => {
+    const load = (): void => {
+      window.api
+        .getChangelog(false)
+        .then((d) => {
+          setLatestBuild(d.latestBuild)
+          // Premier lancement : rien n'est « nouveau », on part du build actuel
+          if (d.latestBuild && localStorage.getItem('changelogSeen') === null)
+            markSeen(d.latestBuild)
+        })
+        .catch(() => undefined)
+    }
+    load()
+    return window.api.onDataUpdated((u) => {
+      if (u.kind === 'changelog' && !u.error) load()
+    })
+  }, [])
   useEffect(() => {
     let alive = true
     void window.api
@@ -160,6 +185,7 @@ function App(): React.JSX.Element {
                   onClick={() => go(id)}
                 >
                   {label}
+                  {id === 'changelog' && newBuild && <span className="badge new">nouveau</span>}
                   {id === 'scan' && analysis.busy && (
                     <span className="muted" style={{ display: 'block', fontSize: 11 }}>
                       analyse en cours…{' '}
@@ -221,6 +247,7 @@ function App(): React.JSX.Element {
         )}
         {page('hideout', <HideoutPage />)}
         {page('journal', <JournalPage />)}
+        {page('changelog', <ChangelogPage />)}
         {page(
           'maps',
           <MapsPage

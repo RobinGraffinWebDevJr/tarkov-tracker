@@ -2161,3 +2161,33 @@ button,
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Nouveautés du jeu */
+.badge.new {
+  margin-left: var(--space-3);
+  color: #1a1a1a;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.changelog-entry {
+  margin-bottom: var(--space-4);
+}
+.changelog-entry h3 {
+  margin: 0 0 var(--space-3);
+}
+.changelog-entry h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--accent);
+  font-size: var(--fs-md);
+}
+.changelog-entry summary {
+  cursor: pointer;
+  margin: var(--space-3) 0 var(--space-2);
+  color: var(--muted);
+}
+.changelog-items {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.45;
+}

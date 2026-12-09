@@ -11,6 +11,7 @@
 | Compétences, maîtrise d'armes             | Wiki Escape from Tarkov (page de chaque compétence et « Weapon mastery »), traduit |
 | Chapitres d'histoire                      | Rédigés à partir du wiki Escape from Tarkov (liens vers chaque page)               |
 | Positions des étapes d'histoire           | Portes verrouillées des cartes tarkov.dev (exactes) ou secteur approximatif        |
+| Changelog du jeu                          | API MediaWiki du wiki Escape from Tarkov, page Changelog (CC BY-NC-SA)             |
 | Mises à jour                              | Releases GitHub du dépôt                                                           |
 
 Le loot et les clés viennent des points d'apparition de tarkov.dev : il n'y a **ni probabilité ni
@@ -41,3 +42,6 @@ Tu peux supprimer ces dossiers à tout moment : ils sont recréés au besoin.
 Les images du wiki sont protégées par leurs auteurs : elles ne sont pas incluses dans le dépôt ni
 dans l'appli. L'appli affiche seulement celles que tu enregistres toi-même dans
 `images-quetes`.
+
+Les données écrites à la main (compétences, histoire, positions…) et leur contrôle sont décrites
+dans [donnees-statiques.md](donnees-statiques.md).
