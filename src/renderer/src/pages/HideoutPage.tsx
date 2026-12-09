@@ -205,7 +205,7 @@ export default function HideoutPage(): React.JSX.Element {
               <div className="zone" key={s.id}>
                 <header>
                   <h3>
-                    <StationIcon src={s.imageLink} />
+                    <StationIcon src={s.imageLink} stationId={s.id} />
                     {s.name}
                   </h3>
                   <select value={current} onChange={(e) => setLevel(s.id, Number(e.target.value))}>

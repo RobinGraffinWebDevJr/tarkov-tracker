@@ -1,21 +1,34 @@
 import { keyActivate, pressable } from '../a11y'
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { stationColor, stationTint } from '../../../shared/colors'
 
-/** Icône hexagonale d'une zone de la planque ; un cadre vide la remplace si l'image manque ou ne charge pas (hors-ligne) */
-export function StationIcon({ src, size = 32 }: { src: string | null; size?: number }): ReactNode {
+/**
+ * Icône hexagonale d'une zone de la planque. Le glyphe (blanc) est recoloré selon la zone (ombre portée décalée : pas de CORS requis) ;
+ * un cadre vide la remplace si l'image manque ou ne charge pas (hors-ligne).
+ */
+export function StationIcon({
+  src,
+  size = 32,
+  stationId
+}: {
+  src: string | null
+  size?: number
+  stationId: string
+}): ReactNode {
   const [failed, setFailed] = useState(false)
-  const style = { width: size, height: size }
+  const style = {
+    width: size,
+    height: size,
+    '--size': size,
+    '--station-color': stationColor(stationId),
+    '--station-tint': stationTint(stationId)
+  } as CSSProperties
   if (!src || failed)
     return <span className="station-icon station-icon-empty" style={style} aria-hidden />
   return (
-    <img
-      className="station-icon"
-      src={src}
-      alt=""
-      style={style}
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
+    <span className="station-icon" style={style} aria-hidden>
+      <img className="station-glyph" src={src} alt="" onError={() => setFailed(true)} />
+    </span>
   )
 }
 
@@ -162,17 +175,19 @@ export function Stepper({
 
 /** Ligne de zone de la planque : icône, nom (qui revient à la ligne sans rien décaler), puis les contrôles */
 export function StationRow({
+  stationId,
   icon,
   name,
   children
 }: {
+  stationId: string
   icon: string | null
   name: string
   children: ReactNode
 }): React.JSX.Element {
   return (
     <div className="card station-row">
-      <StationIcon src={icon} size={28} />
+      <StationIcon src={icon} size={28} stationId={stationId} />
       <span className="station-name">{name}</span>
       {children}
     </div>

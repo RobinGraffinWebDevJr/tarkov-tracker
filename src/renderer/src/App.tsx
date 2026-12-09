@@ -34,9 +34,10 @@ type Tab =
   | 'journal'
 
 /** Les 12 écrans, regroupés : tous restent à un clic */
-const NAV: { title: string; items: [Tab, string][] }[] = [
+const NAV: { title: string; hue: number; items: [Tab, string][] }[] = [
   {
     title: 'Progression',
+    hue: 42,
     items: [
       ['quests', 'Quêtes'],
       ['planner', 'Parcours'],
@@ -47,6 +48,7 @@ const NAV: { title: string; items: [Tab, string][] }[] = [
   },
   {
     title: 'Terrain',
+    hue: 120,
     items: [
       ['maps', 'Maps'],
       ['keep', 'À garder'],
@@ -56,6 +58,7 @@ const NAV: { title: string; items: [Tab, string][] }[] = [
   },
   {
     title: 'Économie',
+    hue: 196,
     items: [
       ['market', 'Marché'],
       ['price', 'Prix'],
@@ -135,7 +138,13 @@ function App(): React.JSX.Element {
         <ProfileBar />
         <nav aria-label="Sections">
           {NAV.map((g) => (
-            <div className="nav-group" key={g.title} role="group" aria-label={g.title}>
+            <div
+              className="nav-group"
+              key={g.title}
+              role="group"
+              aria-label={g.title}
+              style={{ '--group-hue': g.hue } as React.CSSProperties}
+            >
               <div className="nav-title">{g.title}</div>
               {g.items.map(([id, label]) => (
                 <button
