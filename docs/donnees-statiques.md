@@ -70,7 +70,7 @@ fiche du registre et `npm test`.
 
 ### `traductions` — dictionnaire FR (`fr/dictionary.ts`, `questfr.ts`)
 
-1. Lister les textes de quêtes encore en anglais dans les données françaises de tarkov.dev.
+1. `npm run check-data -- --verbose` liste les textes de quêtes encore en anglais chez tarkov.dev et non traduits par le tracker.
 2. Retirer les entrées que tarkov.dev traduit maintenant ; ajouter les nouvelles.
 3. `npm test` (`questfr.test.ts`).
 

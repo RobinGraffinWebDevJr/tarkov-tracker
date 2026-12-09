@@ -6,7 +6,8 @@ import {
   missingFields,
   missingWikiPages,
   orphanKeys,
-  parseWikiRevisions
+  parseWikiRevisions,
+  untranslatedTexts
 } from './datacheck.ts'
 
 const CF =
@@ -84,4 +85,18 @@ test('orphanKeys : clés du dictionnaire absentes des textes réels', () => {
     'Hold the Lead'
   ])
   assert.deepEqual(orphanKeys([], new Set(['x'])), [])
+})
+
+test('untranslatedTexts : anglais resté tel quel et non couvert, une seule fois', () => {
+  const en = { a: 'Kill 5 scavs', b: 'Customs', c: 'Hand over the key', d: 'Kill 5 scavs', e: 'Go' }
+  const fr = { a: 'Kill 5 scavs', b: 'Customs', c: 'Rendez la clé', d: 'Kill 5 scavs', e: 'Go' }
+  assert.deepEqual(
+    untranslatedTexts(en, fr, (s) => s),
+    ['Kill 5 scavs']
+  )
+  // Notre traduction le couvre : plus rien à signaler
+  assert.deepEqual(
+    untranslatedTexts(en, fr, (s) => `FR ${s}`),
+    []
+  )
 })

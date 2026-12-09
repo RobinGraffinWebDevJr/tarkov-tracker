@@ -1,5 +1,5 @@
 /**
- * Audit des sources de données : `npm run check-data` (options : --strict, --json).
+ * Audit des sources de données : `npm run check-data` (options : --strict, --json, --verbose).
  *
  * 1. Sonde chaque source distante (joignable ? bloquée ? forme attendue ?).
  * 2. Lit l'horodatage de révision des pages du wiki dont dépend une donnée écrite à la main.
@@ -22,8 +22,10 @@ import {
   classifyHttp,
   missingFields,
   parseWikiRevisions,
+  untranslatedTexts,
   type ProbeStatus
 } from '../src/shared/datacheck.ts'
+import { NO_ITEMS, toFrench } from '../src/shared/questfr.ts'
 import { CHANGELOG_PAGE, versionSections } from '../src/shared/changelog.ts'
 
 const USER_AGENT = 'tarkov-tracker-datacheck/1.0'
@@ -103,8 +105,37 @@ async function latestBuild(): Promise<string | null> {
   }
 }
 
+/** Phrases de quêtes encore en anglais chez tarkov.dev et non traduites par le tracker (PvP et PvE). */
+async function untranslated(): Promise<string[] | null> {
+  const base = 'https://json.tarkov.dev'
+  const files = await Promise.all(
+    ['regular', 'pve']
+      .flatMap((m) => [`${m}/tasks_en`, `${m}/tasks_fr`])
+      .map((p) => get(`${base}/${p}`))
+  )
+  if (files.some((r) => r.status !== 200)) return null
+  try {
+    const [en1, fr1, en2, fr2] = files.map(
+      (r) => (JSON.parse(r.body) as { data: Record<string, string> }).data
+    )
+    return [
+      ...new Set([
+        ...untranslatedTexts(en1, fr1, (t) => toFrench(t, NO_ITEMS)),
+        ...untranslatedTexts(en2, fr2, (t) => toFrench(t, NO_ITEMS))
+      ])
+    ]
+  } catch {
+    return null
+  }
+}
+
 const today = new Date().toISOString().slice(0, 10)
-const [sources, revisions, build] = await Promise.all([probe(), wikiRevisions(), latestBuild()])
+const [sources, revisions, build, english] = await Promise.all([
+  probe(),
+  wikiRevisions(),
+  latestBuild(),
+  untranslated()
+])
 
 const stale = STATIC_DATA.map((d) => ({
   d,
@@ -126,6 +157,7 @@ if (args.has('--json')) {
         today,
         latestBuild: build,
         sources,
+        untranslated: english,
         stale: stale.map((s) => ({ id: s.d.id, reasons: s.reasons }))
       },
       null,
@@ -143,6 +175,10 @@ if (args.has('--json')) {
   if (!revisions) console.log('Horodatages du wiki : illisibles (source indisponible ou bloquée)')
   if (lostPages.length > 0)
     console.log(`Pages du wiki introuvables (renommées ?) : ${lostPages.join(', ')}`)
+  if (english)
+    console.log(
+      `Textes de quêtes restés en anglais, non traduits par le tracker : ${english.length}${args.has('--verbose') ? `\n${english.map((t) => `    ${t}`).join('\n')}` : ' (--verbose pour la liste)'}`
+    )
   console.log('\nDonnées écrites à la main')
   for (const { d, reasons } of stale) {
     const flag = reasons.length === 0 ? '✔' : '!'

@@ -75,6 +75,23 @@ export const missingWikiPages = (titles: string[], revisions: Record<string, str
 export const orphanKeys = (keys: string[], texts: Set<string>): string[] =>
   keys.filter((k) => !texts.has(k))
 
+/**
+ * Textes que tarkov.dev renvoie encore en anglais (identiques en français) et que notre traduction
+ * ne change pas non plus. Phrases seulement (un mot seul est souvent un nom propre).
+ */
+export function untranslatedTexts(
+  en: Record<string, string>,
+  fr: Record<string, string>,
+  translate: (text: string) => string
+): string[] {
+  const out = new Set<string>()
+  for (const [key, text] of Object.entries(en)) {
+    if (fr[key] !== text || !/\s/.test(text.trim()) || text.trim().length <= 3) continue
+    if (translate(text) === text) out.add(text)
+  }
+  return [...out]
+}
+
 export const STATUS_LABEL: Record<ProbeStatus, string> = {
   ok: 'OK',
   blocked: 'BLOQUÉ (pare-feu anti-robots)',
