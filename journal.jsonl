@@ -803,3 +803,4 @@
 {"id":803,"ts":"2026-12-09 15:54:01","action":"auto_commit","summary":"commit: feat(cartes): comparaison de la pose des cartes à la carte interactive tarkov.dev","tags":"auto-commit,sha:83d6b7faf7bf,ticket:pair-w77w.4","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":804,"ts":"2026-12-09 15:54:36","action":"comment_added","ref":"pair-w77w.5","summary":"Relevé (2026-12-09) : json.tarkov.dev/endpoints = barters, crafts, hideout, i...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":805,"ts":"2026-12-09 15:54:36","action":"status_changed","ref":"pair-w77w.5","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":806,"ts":"2026-12-09 15:54:37","action":"status_changed","ref":"pair-w77w.3","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
