@@ -806,3 +806,4 @@
 {"id":806,"ts":"2026-12-09 15:54:37","action":"status_changed","ref":"pair-w77w.3","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":807,"ts":"2026-12-09 15:54:37","action":"comment_added","ref":"pair-w77w.3","summary":"CORRECTION de l'audit initial : json.tarkov.dev/regular/skills est bien 404, ...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":808,"ts":"2026-12-09 15:54:37","action":"auto_commit","summary":"commit: feat(histoire): détection d'une histoire publiée par tarkov.dev","tags":"auto-commit,sha:d2d3579f58f9,ticket:pair-w77w.5","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":809,"ts":"2026-12-09 15:56:19","action":"comment_added","ref":"pair-w77w.3","summary":"Fait : shared/skillcheck.ts (compareSkills, compareMastery), check-data et te...","session":"pty-59417afe","branch":"feat/navigation"}
