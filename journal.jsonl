@@ -767,3 +767,5 @@
 {"id":767,"ts":"2026-12-09 15:35:56","action":"comment_added","ref":"pair-w77w","summary":"AUDIT DES SOURCES (2026-12-09, curl) :\n- json.tarkov.dev + assets.tarkov.dev ...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":768,"ts":"2026-12-09 15:35:56","action":"issue_created","ref":"pair-w77w.8","summary":"Script d'audit des sources (tools/check-data) : joignabilité, forme, fraîcheur","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":769,"ts":"2026-12-09 15:35:56","action":"crew_ticket","ref":"pair-w77w.8","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
+{"id":770,"ts":"2026-12-09 15:35:57","action":"issue_created","ref":"pair-w77w.9","summary":"Registre des données fixes + campagnes de mise à jour","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":771,"ts":"2026-12-09 15:35:57","action":"crew_ticket","ref":"pair-w77w.9","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/navigation"}
