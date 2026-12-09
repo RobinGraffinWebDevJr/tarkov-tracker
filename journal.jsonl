@@ -795,3 +795,5 @@
 {"id":795,"ts":"2026-12-09 15:51:36","action":"status_changed","ref":"pair-w77w.2","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":796,"ts":"2026-12-09 15:52:23","action":"comment_added","ref":"pair-w77w.2","summary":"Mesure sur les données réelles (PvP+PvE) : 359 entrées, 358 utilisées, 0 deve...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":797,"ts":"2026-12-09 15:52:23","action":"status_changed","ref":"pair-w77w.2","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":798,"ts":"2026-12-09 15:52:23","action":"status_changed","ref":"pair-w77w.4","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":799,"ts":"2026-12-09 15:52:24","action":"auto_commit","summary":"commit: feat(données): compteur des textes de quêtes non traduits dans check-data","tags":"auto-commit,sha:c2a3a7913b1b,ticket:pair-w77w.2","session":"pty-59417afe","branch":"feat/navigation"}
