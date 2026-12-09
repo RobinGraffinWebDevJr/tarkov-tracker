@@ -779,3 +779,4 @@
 {"id":779,"ts":"2026-12-09 15:40:55","action":"comment_added","ref":"pair-w77w","summary":"ORDRE VALIDÉ (plan 2026-12-09). Vague 1 : .8 (script d'audit) puis .9 (regist...","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":780,"ts":"2026-12-09 15:40:59","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":76.00238900000001,\"epoch\":1796827004024,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":1.223978}","tags":"cost","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":781,"ts":"2026-12-09 15:42:19","action":"status_changed","ref":"pair-w77w.8","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":782,"ts":"2026-12-09 15:45:21","action":"status_changed","ref":"pair-w77w.8","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
