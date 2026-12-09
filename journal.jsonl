@@ -782,3 +782,4 @@
 {"id":782,"ts":"2026-12-09 15:45:21","action":"status_changed","ref":"pair-w77w.8","summary":"in_progress → closed","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":783,"ts":"2026-12-09 15:45:21","action":"status_changed","ref":"pair-w77w.9","summary":"open → closed","session":"pty-59417afe","branch":"feat/navigation"}
 {"id":784,"ts":"2026-12-09 15:45:22","action":"auto_commit","summary":"commit: feat(données): script d'audit des sources et registre des données fixes","tags":"auto-commit,sha:1d01c2f1dab1,ticket:pair-w77w.8,ticket:pair-w77w.9","session":"pty-59417afe","branch":"feat/navigation"}
+{"id":785,"ts":"2026-12-09 15:45:26","action":"status_changed","ref":"pair-w77w.10","summary":"open → in_progress","session":"pty-59417afe","branch":"feat/navigation"}
