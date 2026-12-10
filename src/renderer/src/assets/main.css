@@ -24,6 +24,26 @@
   --space-5: 14px;
   --warn: #e0b050;
   --ok: #5fbf6a;
+  /* Valeurs d'origine (thème « classique ») ; assets/themes.css les remplace selon data-theme */
+  --accent-2: var(--accent);
+  --on-accent: #1a1a1a;
+  --num: var(--text);
+  --bg-deep: #0f1114;
+  --sunk: #15181c;
+  --sunk-2: #1a1d22;
+  --line-soft: #2a2f36;
+  --line-faint: #22262c;
+  --overlay-bg: rgba(20, 22, 26, 0.94);
+  --warn-bg: #3b2a1c;
+  --warn-border: #6b4a2a;
+  --ok-bg: #1f3324;
+  --ok-border: #35613f;
+  --sidebar-bg: var(--panel);
+  --radius-xl: 10px;
+  --font-body: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --glow: none;
 }
 * {
   box-sizing: border-box;
@@ -35,9 +55,10 @@ body,
   margin: 0;
 }
 body {
-  background: var(--bg);
+  background: var(--bg-image, none), var(--bg);
+  background-attachment: fixed;
   color: var(--text);
-  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: var(--fs-base);
 }
 button,
@@ -58,7 +79,7 @@ button:hover {
 }
 button.active {
   background: var(--accent);
-  color: #1a1a1a;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 input[type='number'],
@@ -79,9 +100,11 @@ input[type='number'] {
   height: 100%;
 }
 .sidebar {
-  background: var(--panel);
+  background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
   padding: 16px 12px;
+  position: relative;
+  z-index: 1;
 }
 .sidebar {
   display: flex;
@@ -96,7 +119,7 @@ input[type='number'] {
 }
 button.update {
   background: var(--accent);
-  color: #1a1a1a;
+  color: var(--on-accent);
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -135,6 +158,8 @@ button.update {
 .main {
   overflow: auto;
   padding: 20px 24px;
+  position: relative;
+  z-index: 1;
 }
 
 .topbar {
@@ -155,8 +180,8 @@ button.update {
   color: var(--muted);
 }
 .warn {
-  background: #3b2a1c;
-  border: 1px solid #6b4a2a;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
   border-radius: var(--radius);
   padding: 8px 12px;
   margin-bottom: 14px;
@@ -171,7 +196,7 @@ button.update {
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 14px 16px;
 }
 .card .label {
@@ -195,7 +220,7 @@ table {
   width: 100%;
   border-collapse: collapse;
   background: var(--panel);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
 }
 th,
@@ -234,7 +259,7 @@ tr.done td {
 .badge {
   font-size: var(--fs-xs);
   padding: 2px 7px;
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   border: 1px solid currentColor;
 }
 .badge.flea {
@@ -262,7 +287,7 @@ tr.done td {
 .zone {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 .zone header {
@@ -336,7 +361,7 @@ a:hover {
 .quest {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   margin-bottom: 8px;
 }
 .quest-head {
@@ -348,7 +373,7 @@ a:hover {
 }
 .quest-head:hover {
   background: var(--panel-2);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
 }
 .quest-head .name {
   flex: 1;
@@ -380,7 +405,7 @@ a:hover {
   display: inline-block;
   font-size: var(--fs-xs);
   padding: 1px 7px;
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--border);
   color: var(--muted);
   margin-left: 6px;
@@ -447,9 +472,9 @@ button.link {
   overflow: hidden;
   height: calc(100vh - 190px);
   min-height: 360px;
-  background: #0f1114;
+  background: var(--bg-deep);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -519,7 +544,7 @@ button.link {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid #0f1114;
+  border: 2px solid var(--bg-deep);
   background: var(--c);
   box-shadow: 0 0 0 1px var(--c);
 }
@@ -556,7 +581,7 @@ button.link {
   font-size: var(--fs-md);
   top: -10px;
   left: 14px;
-  background: #0f1114e0;
+  background: color-mix(in srgb, var(--bg-deep) 88%, transparent);
   padding: 1px 5px;
   border-radius: var(--radius-sm);
 }
@@ -640,7 +665,7 @@ button.link {
 .map-side section {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 12px;
 }
 .map-side h3 {
@@ -758,7 +783,7 @@ section.trader h3 img {
 .quest-list {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
 }
 .quest + .quest {
@@ -801,7 +826,7 @@ section.trader h3 img {
 .pill {
   font-size: var(--fs-xs);
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   width: 82px;
   text-align: center;
   background: var(--panel-2);
@@ -939,7 +964,7 @@ section.trader h3 img {
 .ending {
   font-size: var(--fs-xs);
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--e, var(--muted));
   color: var(--e, var(--muted));
   white-space: nowrap;
@@ -1008,7 +1033,7 @@ button.link.next {
 .chapter-detail header {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 14px 16px;
   margin-bottom: 14px;
 }
@@ -1034,7 +1059,7 @@ button.link.next {
 section.steps {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 12px 14px;
   margin-bottom: 12px;
 }
@@ -1129,7 +1154,7 @@ details.when.off {
   opacity: 0.5;
   background: var(--panel);
   border: 1px dashed var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 8px 12px;
   margin-bottom: 12px;
 }
@@ -1140,7 +1165,7 @@ details.when.off summary {
 
 section.choice {
   border: 1px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 12px 14px;
   margin-bottom: 12px;
   background: #2a2618;
@@ -1246,7 +1271,7 @@ details.preview summary {
 .etree-wrap {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 12px 14px;
   margin-bottom: 12px;
 }
@@ -1336,7 +1361,7 @@ button.node.q {
 }
 .node.opt.picked {
   background: var(--accent);
-  color: #1a1a1a;
+  color: var(--on-accent);
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -1372,7 +1397,7 @@ body.is-overlay #root {
   padding: 4px;
 }
 .price-card {
-  background: rgba(20, 22, 26, 0.94);
+  background: var(--overlay-bg);
   border: 1px solid var(--accent);
   border-radius: var(--radius-lg);
   padding: 10px 12px;
@@ -1529,7 +1554,7 @@ body.is-overlay #root {
 .gamelog {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   padding: 10px 14px;
   margin-bottom: 14px;
 }
@@ -1738,7 +1763,7 @@ body.is-overlay #root {
   font-size: var(--fs-md);
   left: 14px;
   top: -10px;
-  background: #0f1114e0;
+  background: color-mix(in srgb, var(--bg-deep) 88%, transparent);
   padding: 1px 5px;
   border-radius: var(--radius-sm);
 }
@@ -1762,7 +1787,7 @@ body.is-overlay #root {
 .tier-badge.l5,
 .tier-badge.l6 {
   background: var(--tier);
-  color: #0f1114;
+  color: var(--bg-deep);
 }
 .tier-legend {
   margin-bottom: 8px;
@@ -1782,9 +1807,9 @@ body.is-overlay #root {
 }
 .planner-quests .chip {
   padding: 2px 8px;
-  border: 1px solid #2a2f36;
+  border: 1px solid var(--line-soft);
   border-radius: 12px;
-  background: #1a1d22;
+  background: var(--sunk-2);
   font-size: var(--fs-sm);
 }
 .planner-summary {
@@ -1794,9 +1819,9 @@ body.is-overlay #root {
 .raid-card {
   margin-bottom: 14px;
   padding: 10px 14px;
-  border: 1px solid #2a2f36;
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius-lg);
-  background: #15181c;
+  background: var(--sunk);
 }
 .raid-card h3 {
   margin: 0 0 8px;
@@ -1850,9 +1875,9 @@ body.is-overlay #root {
   margin: 2px 0 0;
   padding: 4px;
   list-style: none;
-  border: 1px solid #2a2f36;
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  background: #15181c;
+  background: var(--sunk);
 }
 .alert-results button {
   display: flex;
@@ -1872,7 +1897,7 @@ body.is-overlay #root {
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  border-bottom: 1px solid #22262c;
+  border-bottom: 1px solid var(--line-faint);
 }
 .alert-row.fired .alert-price {
   color: var(--pmc);
@@ -1888,9 +1913,9 @@ body.is-overlay #root {
 }
 .skill-card {
   margin-bottom: 4px;
-  border: 1px solid #2a2f36;
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  background: #15181c;
+  background: var(--sunk);
 }
 .skill-head {
   display: flex;
@@ -1922,7 +1947,7 @@ body.is-overlay #root {
 .mastery-table td {
   padding: 3px 18px 3px 0;
   text-align: left;
-  border-bottom: 1px solid #22262c;
+  border-bottom: 1px solid var(--line-faint);
 }
 
 /* ---------------------------------------------------------------- accessibilité */
@@ -2027,8 +2052,8 @@ button,
 
 /* Bannière de succès */
 .warn.ok {
-  background: #1f3324;
-  border-color: #35613f;
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
 }
 
 /* ---- Design system : briques de layout (voir components/ui.tsx) ---- */
@@ -2165,7 +2190,7 @@ button,
 /* Nouveautés du jeu */
 .badge.new {
   margin-left: var(--space-3);
-  color: #1a1a1a;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
   font-weight: 600;

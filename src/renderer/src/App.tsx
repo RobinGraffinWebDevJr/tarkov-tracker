@@ -14,6 +14,8 @@ import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
 import ChangelogPage from './pages/ChangelogPage'
 import { isUnseen, markSeen, useLatestBuild, useSeenBuild } from './changelogSeen'
+import ThemePicker from './components/ThemePicker'
+import PageArt from './components/PageArt'
 import IconPicker from './components/IconPicker'
 import ErrorBoundary from './components/ErrorBoundary'
 import ProfileBar from './components/ProfileBar'
@@ -146,6 +148,7 @@ function App(): React.JSX.Element {
   }, [])
   return (
     <div className={`app ${raidOn && tab === 'maps' ? 'raid-mode' : ''}`}>
+      <PageArt page={tab} />
       <aside className="sidebar">
         <h1>TARKOV TRACKER</h1>
         <ProfileBar />
@@ -185,6 +188,7 @@ function App(): React.JSX.Element {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <ThemePicker />
           <IconPicker />
           {update?.kind === 'available' && (
             <button className="update" onClick={() => void window.api.installUpdate()}>

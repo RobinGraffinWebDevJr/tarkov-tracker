@@ -6,3 +6,9 @@ out
 *.log*
 scans
 scans-anciens
+.pair/
+
+# Fan arts de fond : droits des artistes, non versionnés
+src/renderer/src/assets/art/*
+!src/renderer/src/assets/art/README.md
+!src/renderer/src/assets/art/.gitkeep
