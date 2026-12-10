@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tarkov Tracker — propositions d'identité visuelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Share+Tech+Mono&family=Special+Elite&family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600&family=Rajdhani:wght@500;600;700&family=Courier+Prime&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0b0c0e;color:#ddd;font-family:Inter,system-ui,sans-serif;font-size:14px}
+.switcher{position:sticky;top:0;z-index:50;display:flex;gap:8px;padding:12px 16px;background:#0b0c0ef0;border-bottom:1px solid #2a2d33;flex-wrap:wrap;align-items:center}
+.switcher b{margin-right:8px;color:#fff}
+.switcher button{background:#1c1f24;border:1px solid #333;color:#ccc;padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+.switcher button.on{background:#c8a64b;color:#111;border-color:#c8a64b;font-weight:600}
+.desc{padding:12px 16px;color:#9aa;font-size:13px;max-width:1100px;line-height:1.5;border-bottom:1px solid #1d2026}
+.desc b{color:#fff}
+.stage{padding:16px}
+.frame{height:640px;border:1px solid #333;border-radius:8px;overflow:hidden;display:grid;grid-template-columns:210px 1fr;position:relative}
+.side{padding:16px 12px;display:flex;flex-direction:column;gap:10px}
+.main{position:relative;overflow:hidden;padding:22px 26px}
+.main>*{position:relative;z-index:2}
+.art{position:absolute!important;z-index:1!important;pointer-events:none}
+.grp{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.nav{display:block;padding:7px 10px;font-size:13px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px;max-width:760px}
+.card{padding:12px 14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar{height:6px;margin-top:10px}
+.bar i{display:block;height:100%;width:60%}
+.btn{display:inline-block;padding:6px 12px;font-size:12px;cursor:pointer}
+
+/* ============ 1. RAID TERMINAL ============ */
+.t1{--bg:#101210;--p:#181b17;--acc:#c8a64b;--acc2:#7d8f4f;--txt:#e4e1d3;--mut:#868b7c;background:var(--bg);color:var(--txt);font-family:'Rajdhani',sans-serif;font-size:15px}
+.t1 .main{background:
+ linear-gradient(rgba(16,18,16,.92),rgba(16,18,16,.92)),
+ repeating-linear-gradient(60deg,transparent 0 28px,#ffffff06 28px 29px),
+ repeating-linear-gradient(-60deg,transparent 0 28px,#ffffff06 28px 29px)}
+.t1 .side{background:#0c0e0b;border-right:2px solid var(--acc)}
+.t1 .logo{font-family:'Saira Condensed';font-weight:800;font-size:26px;line-height:.95;letter-spacing:2px;color:var(--acc);text-transform:uppercase}
+.t1 .logo small{display:block;font-family:'Share Tech Mono';font-size:10px;letter-spacing:3px;color:var(--mut);margin-top:4px;font-weight:400}
+.t1 .gt{font-family:'Share Tech Mono';font-size:10px;letter-spacing:2px;color:var(--acc2);text-transform:uppercase;padding:4px 0;border-bottom:1px dashed #333;margin-bottom:4px}
+.t1 .nav{color:var(--mut);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);border-left:3px solid transparent;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.t1 .nav:hover{color:var(--txt);background:#ffffff08}
+.t1 .nav.on{background:linear-gradient(90deg,#c8a64b30,transparent);color:var(--acc);border-left-color:var(--acc)}
+.t1 h2{font-family:'Saira Condensed';font-weight:800;font-size:42px;text-transform:uppercase;letter-spacing:2px;line-height:1}
+.t1 h2:before{content:'// 01';display:block;font-family:'Share Tech Mono';font-size:12px;color:var(--acc);letter-spacing:3px;margin-bottom:4px}
+.t1 .sub{color:var(--mut);margin-top:6px}
+.t1 .card{background:var(--p);border:1px solid #2c3029;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));position:relative}
+.t1 .card:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.t1 .card h4{font-family:'Saira Condensed';font-size:19px;letter-spacing:1px;text-transform:uppercase}
+.t1 .num{font-family:'Share Tech Mono';color:var(--acc)}
+.t1 .bar{background:#0007}.t1 .bar i{background:repeating-linear-gradient(90deg,var(--acc) 0 8px,transparent 8px 10px)}
+.t1 .btn{background:var(--acc);color:#111;font-weight:700;text-transform:uppercase;letter-spacing:1px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+.t1 .art{right:-20px;bottom:-30px;width:300px;height:420px;opacity:.16;filter:grayscale(1)}
+
+/* ============ 2. DOSSIER PRAPOR ============ */
+.t2{--bg:#1d1812;--paper:#d9ccaa;--ink:#2a2217;--red:#b3342b;background:var(--bg);color:#e9dfc6;font-family:'Courier Prime',monospace}
+.t2 .main{background:radial-gradient(ellipse at 30% 0,#2b2419,#17130e 70%)}
+.t2 .side{background:#14100b;border-right:1px solid #3a3022}
+.t2 .logo{font-family:'Special Elite';font-size:22px;color:var(--paper);border:2px solid var(--paper);padding:8px;text-align:center;transform:rotate(-2deg);line-height:1.1}
+.t2 .logo small{display:block;font-size:10px;color:var(--red);letter-spacing:3px;margin-top:3px}
+.t2 .gt{font-family:'Special Elite';font-size:11px;color:#8c7b58;text-transform:uppercase;letter-spacing:2px;padding:3px 0}
+.t2 .nav{color:#b9ab88;border-bottom:1px dotted #3a3022}
+.t2 .nav:hover{color:#fff}
+.t2 .nav.on{background:var(--paper);color:var(--ink);transform:rotate(-.6deg);box-shadow:2px 2px 0 #0008;font-weight:700}
+.t2 h2{font-family:'Special Elite';font-weight:400;font-size:36px;color:var(--paper)}
+.t2 h2:after{content:'CONFIDENTIEL';display:inline-block;margin-left:16px;font-size:13px;color:var(--red);border:2px solid var(--red);padding:1px 8px;transform:rotate(-6deg);letter-spacing:3px;vertical-align:middle;opacity:.85}
+.t2 .sub{color:#9c8d6a;margin-top:6px}
+.t2 .card{background:var(--paper);color:var(--ink);box-shadow:3px 4px 0 #0009;position:relative;background-image:repeating-linear-gradient(transparent 0 23px,#00000012 23px 24px)}
+.t2 .card:nth-child(odd){transform:rotate(-.7deg)}.t2 .card:nth-child(even){transform:rotate(.6deg)}
+.t2 .card:before{content:'';position:absolute;top:-7px;left:50%;width:44px;height:14px;background:#cfc08a99;transform:translateX(-50%) rotate(2deg)}
+.t2 .card h4{font-family:'Special Elite';font-size:17px;font-weight:400}
+.t2 .num{font-weight:700;color:var(--red)}
+.t2 .bar{background:#0002;border:1px solid #0005}.t2 .bar i{background:var(--ink)}
+.t2 .btn{background:transparent;color:var(--red);border:2px solid var(--red);font-weight:700;text-transform:uppercase;transform:rotate(-2deg)}
+.t2 .art{right:10px;bottom:-10px;width:280px;height:400px;opacity:.28;filter:sepia(1) contrast(1.1)}
+
+/* ============ 3. HUD VISION NOCTURNE ============ */
+.t3{--bg:#02070a;--g:#3dffa0;--g2:#1a8f5c;--amb:#ffb02e;background:var(--bg);color:#aef5d2;font-family:'Share Tech Mono',monospace;font-size:13px}
+.t3 .main{background:
+ repeating-linear-gradient(transparent 0 2px,#00ff8808 2px 3px),
+ radial-gradient(ellipse at 50% 0,#06241a,#02070a 70%)}
+.t3 .main:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 120px #000;pointer-events:none;z-index:3}
+.t3 .side{background:#031109;border-right:1px solid var(--g2)}
+.t3 .logo{font-family:'Rajdhani';font-weight:700;font-size:22px;color:var(--g);text-shadow:0 0 10px var(--g);letter-spacing:3px}
+.t3 .logo small{display:block;font-family:'Share Tech Mono';font-size:10px;color:var(--g2);text-shadow:none;letter-spacing:2px}
+.t3 .gt{font-size:10px;color:var(--amb);letter-spacing:3px;text-transform:uppercase;padding:3px 0}
+.t3 .gt:before{content:'[ '}.t3 .gt:after{content:' ]'}
+.t3 .nav{color:var(--g2);border:1px solid transparent}
+.t3 .nav:before{content:'> '}
+.t3 .nav:hover{color:var(--g);border-color:var(--g2)}
+.t3 .nav.on{color:#021;background:var(--g);box-shadow:0 0 14px #3dffa066;font-weight:700}
+.t3 h2{font-family:'Rajdhani';font-weight:700;font-size:38px;color:var(--g);text-shadow:0 0 14px #3dffa088;letter-spacing:4px;text-transform:uppercase}
+.t3 .sub{color:var(--g2);margin-top:4px}
+.t3 .card{border:1px solid var(--g2);background:#04170e99;position:relative}
+.t3 .card:before,.t3 .card:after{content:'';position:absolute;width:10px;height:10px;border:2px solid var(--g)}
+.t3 .card:before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.t3 .card:after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.t3 .card h4{font-family:'Rajdhani';font-size:18px;color:var(--g);letter-spacing:2px;text-transform:uppercase}
+.t3 .num{color:var(--amb);text-shadow:0 0 8px #ffb02e66}
+.t3 .bar{background:#0a2a1c}.t3 .bar i{background:var(--g);box-shadow:0 0 8px var(--g)}
+.t3 .btn{border:1px solid var(--g);color:var(--g);text-transform:uppercase;letter-spacing:2px}
+.t3 .btn:hover{background:var(--g);color:#021}
+.t3 .art{right:0;bottom:0;width:300px;height:420px;opacity:.14;filter:hue-rotate(60deg) saturate(3) brightness(1.4)}
+
+/* ============ 4. AFFICHE / FAN ART HÉROS ============ */
+.t4{--bg:#15110f;--o:#e2692a;--cream:#f1e6d2;background:var(--bg);color:var(--cream);font-family:'Inter',sans-serif}
+.t4 .main{background:linear-gradient(120deg,#1b1511 0%,#120e0c 60%)}
+.t4 .side{background:linear-gradient(180deg,#1f1813,#120e0c);border-right:1px solid #3a2b20}
+.t4 .logo{font-family:'Oswald';font-weight:700;font-size:24px;letter-spacing:1px;text-transform:uppercase;color:var(--cream);line-height:1}
+.t4 .logo span{color:var(--o)}
+.t4 .logo small{display:block;font-size:10px;letter-spacing:4px;color:#8f7a68;margin-top:5px;font-weight:400;font-family:Inter}
+.t4 .gt{font-family:'Oswald';font-size:11px;letter-spacing:3px;color:#8f7a68;text-transform:uppercase;padding:4px 10px}
+.t4 .nav{color:#c9b9a4;border-radius:999px;font-weight:500}
+.t4 .nav:hover{background:#ffffff0d}
+.t4 .nav.on{background:var(--o);color:#fff;font-weight:600;box-shadow:0 4px 16px #e2692a55}
+.t4 .hero{position:relative;margin:-22px -26px 0;padding:34px 26px 26px;min-height:190px;background:linear-gradient(90deg,#120e0cf0 35%,#120e0c00 75%)}
+.t4 h2{font-family:'Oswald';font-weight:700;font-size:54px;text-transform:uppercase;line-height:.95;letter-spacing:1px}
+.t4 h2 span{color:var(--o)}
+.t4 .sub{color:#b8a690;margin-top:8px;max-width:340px}
+.t4 .card{background:#1f1813cc;border:1px solid #3a2b20;border-radius:14px;backdrop-filter:blur(6px)}
+.t4 .card:hover{border-color:var(--o)}
+.t4 .card h4{font-family:'Oswald';font-size:18px;letter-spacing:.5px}
+.t4 .num{color:var(--o);font-weight:600}
+.t4 .bar{background:#0006;border-radius:9px}.t4 .bar i{background:linear-gradient(90deg,#e2692a,#f3a14a);border-radius:9px}
+.t4 .btn{background:var(--o);color:#fff;border-radius:999px;font-weight:600}
+.t4 .art{right:-10px;top:0;bottom:0;width:62%;opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.t4 .cards{margin-top:20px}
+
+/* ============ 5. CYBERPUNK ============ */
+.t5{--bg:#0d0a17;--p:#161129;--m:#ff2e88;--c:#22e0ff;--y:#f5e642;--txt:#e8e4f5;--mut:#8a82aa;background:var(--bg);color:var(--txt);font-family:'Rajdhani',sans-serif;font-size:15px}
+.t5 .main{background:
+ radial-gradient(ellipse at 100% 0,#2a0f3d 0,transparent 55%),
+ radial-gradient(ellipse at 0 100%,#07263a 0,transparent 50%),
+ linear-gradient(#ffffff05 1px,transparent 1px) 0 0/100% 34px,
+ linear-gradient(90deg,#ffffff05 1px,transparent 1px) 0 0/34px 100%,var(--bg)}
+.t5 .side{background:#0a0713;border-right:1px solid #2b2150}
+.t5 .side:after{content:'';height:3px;margin-top:auto;background:linear-gradient(90deg,var(--m),var(--c))}
+.t5 .logo{font-family:'Rajdhani';font-weight:700;font-size:26px;line-height:.95;letter-spacing:3px;text-transform:uppercase;color:#fff;text-shadow:2px 0 var(--m),-2px 0 var(--c)}
+.t5 .logo small{display:block;font-family:'Share Tech Mono';font-size:10px;letter-spacing:3px;color:var(--c);text-shadow:none;margin-top:5px;font-weight:400}
+.t5 .gt{font-family:'Share Tech Mono';font-size:10px;letter-spacing:3px;color:var(--m);text-transform:uppercase;padding:4px 0}
+.t5 .nav{color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:1.5px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.t5 .nav:hover{color:#fff;background:#ffffff0a}
+.t5 .nav.on{background:linear-gradient(90deg,var(--m),#b01fd1);color:#fff}
+.t5 h2{font-family:'Rajdhani';font-weight:700;font-size:44px;text-transform:uppercase;letter-spacing:3px;line-height:1;color:#fff}
+.t5 h2:after{content:'';display:block;width:90px;height:4px;margin-top:8px;background:linear-gradient(90deg,var(--m),var(--c));box-shadow:0 0 10px #ff2e8866}
+.t5 .sub{color:var(--mut);margin-top:10px}
+.t5 .card{background:linear-gradient(135deg,#1b1436,#120d24);border:1px solid #33265f;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);position:relative}
+.t5 .card:hover{border-color:var(--c)}
+.t5 .card:before{content:'';position:absolute;top:0;left:0;width:36px;height:3px;background:var(--c)}
+.t5 .card h4{font-size:19px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.t5 .num{font-family:'Share Tech Mono';color:var(--y)}
+.t5 .bar{background:#0008;clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%)}.t5 .bar i{background:linear-gradient(90deg,var(--m),var(--c))}
+.t5 .btn{background:var(--c);color:#04141a;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.t5 .art{right:-10px;bottom:-20px;width:300px;height:420px;opacity:.22;filter:drop-shadow(-6px 0 0 #ff2e8888) drop-shadow(6px 0 0 #22e0ff88)}
+
+/* silhouette placeholder */
+.sil{width:100%;height:100%}
+.ph{position:absolute;right:30px;bottom:12px;z-index:4;font:11px 'Share Tech Mono';color:#fff9;background:#0008;padding:3px 7px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="switcher">
+  <b>Tarkov Tracker — identité visuelle</b>
+  <button data-t="1" class="on">1 · Raid Terminal</button>
+  <button data-t="2">2 · Dossier Prapor</button>
+  <button data-t="3">3 · HUD Vision nocturne</button>
+  <button data-t="4">4 · Affiche fan art</button>
+  <button data-t="5">5 · Cyberpunk</button>
+</div>
+<div class="desc" id="desc"></div>
+<div class="stage"><div class="frame" id="frame"></div></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="op" viewBox="0 0 300 420">
+      <!-- silhouette d'opérateur : placeholder à remplacer par un fan art -->
+      <path fill="currentColor" d="M150 20c-30 0-52 22-52 52 0 14 4 26 11 36-30 10-62 26-70 60l-14 120c-2 18 12 34 30 34h14l8 98h146l8-98h14c18 0 32-16 30-34l-14-120c-8-34-40-50-70-60 7-10 11-22 11-36 0-30-22-52-52-52z"/>
+      <rect x="96" y="58" width="108" height="26" rx="6" fill="#000" opacity=".55"/>
+      <path d="M96 58c10-30 30-44 54-44s44 14 54 44z" fill="#000" opacity=".25"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+const DESC = {
+1:`<b>Raid Terminal</b> — l'esprit « interface militaire / briefing de raid ». Typo stencil condensée pour les titres, mono pour les chiffres, panneaux aux coins coupés, trame hexagonale en fond, jauges segmentées. Le plus proche de ton tracker actuel (doré conservé) mais avec un vrai caractère. Le fan art passe en filigrane discret derrière le contenu.`,
+2:`<b>Dossier Prapor</b> — le tracker devient un dossier de renseignement : fiches papier punaisées avec légère rotation, machine à écrire, tampon « CONFIDENTIEL », ruban adhésif. Très fort en personnalité et très « univers Tarkov » (les marchands, les notes). Le fan art en sépia fait office de photo punaisée. Plus clivant, moins « moderne ».`,
+3:`<b>HUD Vision nocturne</b> — phosphore vert sur noir, scanlines, vignette, coins de viseur sur les cartes, halo lumineux. Très reconnaissable et immersif, mais fatigue plus vite l'œil sur de longues sessions et les couleurs de jeu (bleu/vert/orange des tuiles) sont moins lisibles.`,
+4:`<b>Affiche fan art</b> — le fan art est le héros : grand bandeau illustré en tête de chaque page avec un fondu vers le contenu, boutons arrondis, orange chaud, cartes en verre dépoli. C'est la direction « on met de l'art partout ». Dépend entièrement de la qualité de tes images ; sans image, c'est la plus fade.`,
+5:`<b>Cyberpunk</b> — fond violet nuit, accents magenta et cyan, titres avec léger décalage chromatique, coins coupés, filet dégradé. Plus doux que le HUD vert : pas de scanlines ni de gros halo, les néons restent cantonnés aux accents. Fort en identité, un peu éloigné de l'ambiance « militaire réaliste » de Tarkov, mais ça colle bien aux zones type Labs / Terragroup. Les fan arts se prêtent bien au traitement double teinte (magenta/cyan).`
+}
+const NAV=[['Progression',['Quêtes','Parcours','Histoire','Compétences','Planque']],['Terrain',['Maps','À garder','Loot','Journal de jeu','Nouveautés']],['Économie',['Marché','Prix','Scan inventaire']]]
+const CARDS=[['Debut','Prapor · Niv. 1','60'],['Shootout Picnic','Skier · Niv. 5','25'],['Gunsmith – Partie 1','Mechanic · Niv. 10','80'],['Punition – Partie 2','Prapor · Niv. 7','40']]
+const art=(t)=>`<div class="art"><svg class="sil" style="color:${t==3?'#3dffa0':t==2?'#c9b48a':t==4?'#e2692a':t==5?'#b58cff':'#c8a64b'}"><use href="#op"/></svg></div><span class="ph">← fan art ici</span>`
+function render(t){
+  const side=`<aside class="side"><div class="logo">${t==4?'Tarkov <span>Tracker</span>':'Tarkov<br>Tracker'}<small>${t==2?'DOSSIER N°0142':t==3?'SYS.ONLINE':t==5?'// TERRAGROUP LINK':'COMPAGNON DE RAID'}</small></div>
+  ${NAV.map(([g,it])=>`<div class="grp"><div class="gt">${g}</div>${it.map(i=>`<div class="nav ${i=='Quêtes'?'on':''}">${i}</div>`).join('')}</div>`).join('')}</aside>`
+  const head=t==4?`<div class="hero"><h2>Quêtes<br><span>en cours</span></h2><p class="sub">12 quêtes actives, 3 prêtes à rendre.</p></div>`:`<h2>Quêtes</h2><p class="sub">12 quêtes actives · 3 prêtes à rendre</p>`
+  const cards=`<div class="cards">${CARDS.map(([n,s,p])=>`<div class="card"><div class="row"><h4>${n}</h4><span class="num">${p}%</span></div><div class="sub" style="font-size:12px;margin:2px 0 0;opacity:.75">${s}</div><div class="bar"><i style="width:${p}%"></i></div></div>`).join('')}</div>
+  <div style="margin-top:16px;display:flex;gap:10px"><span class="btn">Ajouter au parcours</span><span class="btn" style="opacity:.6">Tout marquer</span></div>`
+  document.getElementById('frame').className='frame t'+t
+  document.getElementById('frame').innerHTML=side+`<main class="main">${art(t)}${head}${cards}</main>`
+  document.getElementById('desc').innerHTML=DESC[t]
+  document.querySelectorAll('.switcher button').forEach(b=>b.classList.toggle('on',b.dataset.t==t))
+}
+document.querySelectorAll('.switcher button').forEach(b=>b.onclick=()=>render(b.dataset.t))
+render(1)
+</script>
+</body>
+</html>
