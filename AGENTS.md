@@ -1,4 +1,4 @@
-<!-- pair-template: 0.56.0-latest prod -->
+<!-- pair-template: 0.60.0 prod -->
 # AGENTS.md — PaiR
 
 This project uses `pair` for issue tracking. Issues are stored locally in SQLite (`.pair/pair.db`).
@@ -14,7 +14,7 @@ and apply the parts that name your host.
 Check if PaiR notification hooks are installed. They enable real-time observation in PaiR: sound alerts, visual indicators, and AI activity tracking. **Hooks are host-specific** — set up the ones for your host:
 
 - **Claude Code**: **at every session start, not only the first one**, run `pair hook --install --claude --global --dry-run`. It lists what is already recognized (`Already recognized:`) and what would be added (`Would add:`), and writes nothing. When it says `Would add: nothing`, you are done, say nothing. Otherwise show the list to the user and, **only after they agree** (`~/.claude/settings.json` is their own global configuration), run `pair hook --install --claude --global`. It adds the PaiR hooks that are missing: the eight `pair notify --hook` events (SessionStart, PreToolUse, PostToolUse, Notification, Stop, SubagentStop, UserPromptSubmit, PreCompact), plus two entries for PaiR's own scripts, a reminder at every prompt (`inject-pair-messaging.py`, UserPromptSubmit) and a guard before each shell command (`guard-pair.sh`, PreToolUse on Bash). The two scripts live in `~/.pair/hooks/`, a folder PaiR fills itself at every app start and at every install, without asking. The command leaves every existing entry untouched, does not add an entry that already runs the same script (same file name, whatever its folder), edits the file in place (key order and indentation kept, a link to the user's toolkit stays a link), keeps a copy `settings.json.pair-backup` beside the real file before the first write, refuses a read-only file, and does not write the two script entries on Windows, skips an event already served by the project's `.claude/settings.json`, and writes nothing if the file is not valid JSON. A partial install (e.g. no SessionStart) is how the Play button ends up waiting for the first tool call before delivering its topic. If the command reports added hooks, tell the user to restart Claude Code so they load. The full configuration it writes is in the "Claude Code hooks configuration" section below.
-- **Codex (OpenAI)**: run `pair hook --install --global` (MERGES into `~/.codex/hooks.json`, preserving any hooks you already configured, and calls the stable `pair hook <Event>`). Global is the one-time setup that applies to **every** project — it mirrors Claude's global `~/.claude`, so you never drop a `.codex/` in each repo (each hook resolves its project from the cwd). Use `pair hook --install` (no `--global`) only for a project-specific override. Then open Codex's `/hooks` and mark them trusted — unapproved hooks are ignored, and a running session only picks them up after a restart. In CI, start Codex with `--dangerously-bypass-hook-trust`.
+- **Codex (OpenAI)**: **at every session start**, run `pair setup --check` (read-only): the `hooks:` line under `codex:` says `up to date`, `missing: hooks.json`, `unreadable` (left untouched, the user repairs it) or `skipped`. When up to date, say nothing. Otherwise show it to the user and, **only after they agree** (`~/.codex/hooks.json` is their own configuration), run `pair hook --install --global` (MERGES into `~/.codex/hooks.json`, preserving any hooks you already configured, and calls the stable `pair hook <Event>`). Global is the one-time setup that applies to **every** project — it mirrors Claude's global `~/.claude`, so you never drop a `.codex/` in each repo (each hook resolves its project from the cwd). Use `pair hook --install` (no `--global`) only for a project-specific override. Then open Codex's `/hooks` and mark them trusted — unapproved hooks are ignored, and a running session only picks them up after a restart. In CI, start Codex with `--dangerously-bypass-hook-trust`.
   **Codex identity in PaiR tabs**: since Codex 0.157, every `codex` joins one shared app-server daemon, and the commands it runs keep the `PAIR_TERMINAL` of the tab that started the daemon, so every Codex tab reports the first tab's identity (cables and replies go to the wrong session). Check whether the user's `~/.zshrc` defines a `codex` function; if not, offer to add this one (one-time, harmless outside PaiR and when the daemon is off):
 
 ```zsh
@@ -75,21 +75,21 @@ Once the pointer is in your global config, future sessions load PaiR automatical
 
 The ticketing workflow invokes slash commands: `/pair-create-issue`, `/pair-run-issue`, `/pair-close-issue`, `/pair-review-to-commit` (ticketing), plus `/pair-audit` (the quality audit), `/pair-crew` (run a crew) and `/pair-continue-task` (save the state of a long session to a file, to resume it in a fresh context).
 
-**PaiR ships these skills embedded.** On every open it writes them to `.pair/commands/pair-*.md` (+ their helper scripts to `.pair/scripts/*.py`), versioned with the binary. To make them invocable as `/pair-*` slash commands, copy them ONE-TIME into the global Claude Code commands, exactly like installing the hooks:
+**PaiR ships these skills embedded.** On every open it writes them to `.pair/commands/pair-*.md` (+ their helper scripts to `.pair/scripts/*.py`), versioned with the binary. To make them invocable as `/pair-*` slash commands, they must also exist in the global Claude Code folders. `pair setup` does it, with the user's consent:
 
-1. Copy `.pair/commands/pair-*.md` → `~/.claude/commands/` **only if the target does not already exist** (a machine that has the external `claude-code-toolkit` already provides equivalents — never overwrite them).
-2. Copy `.pair/scripts/*.py` → `~/.claude/scripts/` (same "only if absent" rule) and `chmod +x` them. Inside the project, `.pair/scripts/<name>` is always current: the app refreshes it at every open.
-3. Do this **with the user's consent**, one-time. Each skill carries a `pair-version` frontmatter: if it differs from the running app version, offer to re-copy (drift on a version bump).
+1. Run `pair setup --check` (read-only). The line `claude skills and scripts: N to write` lists what is missing or older than the running app. It appears only when `~/.claude` exists.
+2. If N is not 0, show it to the user and, **only after they agree**, run `pair setup --yes`. It writes the missing skills to `~/.claude/commands/` and the missing scripts to `~/.claude/scripts/`, and the missing hooks of every installed agent. Nothing is created for an agent that is not installed.
+3. A file without PaiR's version stamp (`pair-version` in a skill, `# pair-template:` in a script) is the user's own or their toolkit's (a machine with the external `claude-code-toolkit` already provides equivalents): `pair setup` never touches it. Inside the project, `.pair/scripts/<name>` is always current: the app refreshes it at every open.
 
 #### After an update
 
-The app refreshes by itself, at every open and without asking: `.pair/` (this file, `commands/`, `scripts/`, `crew-contract.md`, `crew-contract-lead.md`, `crew-contract-satellite.md`), `~/.pair/hooks/` and the plugin in `~/.pair/mods/`. It never writes under `~/.claude`. So at session start, look for the gap and offer it to the user, one item at a time:
+The app refreshes by itself, at every open and without asking: `.pair/` (this file, `commands/`, `scripts/`, `crew-contract.md`, `crew-contract-lead.md`, `crew-contract-satellite.md`), `~/.pair/hooks/` and the plugin in `~/.pair/mods/`. It never writes under `~/.claude`, `~/.codex` or `~/.vibe`. So at session start, run `pair setup --check` and offer the gap to the user:
 
-- **Hooks**: `pair hook --install --claude --global --dry-run`. Every name after `Would add:` is new since the user's last install.
-- **Skills**: compare `pair-version` in `~/.claude/commands/pair-*.md` with the one in `.pair/commands/pair-*.md`. A different, older version: offer to re-copy.
-- **Scripts**: compare the `# pair-template:` line (the second line of the file) of `~/.claude/scripts/<name>` with `.pair/scripts/<name>`. An older stamp: offer to re-copy. No stamp: it is the user's own file or their toolkit's, leave it alone.
+- **Hooks**: the `hooks:` line of each agent says `up to date`, `missing: ...`, `unreadable` or `skipped`. For Claude, `pair hook --install --claude --global --dry-run` gives the detail (`Would add:`).
+- **Skills and scripts**: the `claude skills and scripts` line (present only when `~/.claude` exists) counts what is missing or older than the app. An older stamp is re-copied, a file without stamp is left alone.
+- **Exit code**: `pair setup --check` exits with 1 while something is out of date or a file is unreadable. An unreadable file stays red until the user repairs it.
 
-Nothing is written under `~/.claude` before the user agrees.
+Nothing is written outside the project before the user agrees: `pair setup` asks first, and without a terminal it writes only with `--yes`.
 
 This keeps PaiR self-sufficient (the critical path works on a machine without the toolkit) while never clobbering a user's existing global commands.
 

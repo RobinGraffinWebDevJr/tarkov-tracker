@@ -1,4 +1,4 @@
-<!-- pair-template: 0.56.0-latest prod -->
+<!-- pair-template: 0.60.0 prod -->
 CREW CONTRACT (satellite) - lead: <lead session>
 Read with .pair/crew-contract.md (common). Auditors are satellites too.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pair-template: 0.56.0-latest prod
+# pair-template: 0.60.0 prod
 """
 Test project - universal test runner for Claude Code sessions.
 

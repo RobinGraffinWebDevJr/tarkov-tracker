@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pair-template: 0.56.0-latest prod
+# pair-template: 0.60.0 prod
 """
 Build project - universal build script for Claude Code sessions.
 
@@ -156,6 +156,9 @@ def format_warning(item: dict) -> str:
 # Build steps
 # ---------------------------------------------------------------------------
 
+ERROR_LINE_RE = re.compile(r"^\s*error(?![-\w])", re.IGNORECASE)
+
+
 def run_step(label: str, cmd: list[str], cwd: str, timeout: int = 600, env: dict | None = None,
              warn_prefix: str = "") -> dict:
     """Run a build step, capture output, return summary."""
@@ -181,7 +184,7 @@ def run_step(label: str, cmd: list[str], cwd: str, timeout: int = 600, env: dict
         stderr_lines = result.stderr.strip().split("\n") if result.stderr.strip() else []
         stdout_lines = result.stdout.strip().split("\n") if result.stdout.strip() else []
 
-        errors = [l for l in stderr_lines if "error" in l.lower() and "warning" not in l.lower()]
+        errors = [l for l in stderr_lines if ERROR_LINE_RE.match(l)]
         combined = result.stderr + "\n" + result.stdout
         warning_items = parse_warnings(combined, warn_prefix)
         expected = expected_warning_count(combined)

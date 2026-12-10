@@ -1,7 +1,7 @@
 ---
 pair-skill: true
-pair-version: 0.56.0-latest
-pair-template: 0.56.0-latest prod
+pair-version: 0.60.0
+pair-template: 0.60.0 prod
 ---
 ---
 name: pair-create-issue

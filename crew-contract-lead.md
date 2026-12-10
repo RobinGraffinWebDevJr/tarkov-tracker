@@ -1,4 +1,4 @@
-<!-- pair-template: 0.56.0-latest prod -->
+<!-- pair-template: 0.60.0 prod -->
 CREW CONTRACT (lead) - lead: <lead session>
 Read with .pair/crew-contract.md (common). The satellite file is not yours: what you check in a satellite is written here.
 
@@ -68,7 +68,7 @@ Read with .pair/crew-contract.md (common). The satellite file is not yours: what
 67. Close each ticket with `/pair-close-issue` once its commit is verified (rule 5), not at crew end: a step of its own, never chained to the commit in the same command or turn; a visual ticket needs its screen check first. A delivered ticket left `in_progress` is a breach (retex). Every crew-created ticket carries the label `crew` (`pair create -l crew`). An order with `--ticket <id>` sets it `in_progress` by itself.
 
 ### Your own context
-59. Read your percentage at every transition. At 60 % (rule 9): write your resume file, then name the relayer: `pair crew relay request <satellite> --file <file>` (ONE per crew; `pair crew relay cancel` withdraws it). Never `/clear` or switch your own model. The relayer reports text in your input line: ask the user (`pair ask`) to keep it and wait, or erase it. After the relay, re-read both contract files before any reply.
+59. Read your percentage at every transition. At the crew's relay threshold (rule 9): write your resume file, then name the relayer: `pair crew relay request <satellite> --file <file>` (ONE per crew; `pair crew relay cancel` withdraws it). Never `/clear` or switch your own model. The relayer reports text in your input line: ask the user (`pair ask`) to keep it and wait, or erase it. After the relay, re-read both contract files before any reply.
 
 ### End of crew
 - Final gate: global review against the spec by an Opus satellite, then the user's validation.

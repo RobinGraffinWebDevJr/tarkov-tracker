@@ -1,7 +1,7 @@
 ---
 pair-skill: true
-pair-version: 0.56.0-latest
-pair-template: 0.56.0-latest prod
+pair-version: 0.60.0
+pair-template: 0.60.0 prod
 ---
 ---
 name: pair-continue-task
@@ -57,7 +57,7 @@ Generate a continuation prompt to resume work in a fresh session and save it to 
  **Trois réflexes du lead**
  1. Toute question à l'utilisateur par `pair ask`, jamais en texte libre.
  2. Au démarrage, lire l'état de chaque satellite (`tmux capture-pane`) avant d'attendre un message.
- 3. Lire son % de contexte à chaque transition, relais à 60 %.
+ 3. Lire son % de contexte à chaque transition, relais au seuil réglé pour l'équipage (rappel du moteur), sinon seuil global.
  Not for a SATELLITE.
  If LEAD, the Done and Todo sections below are replaced by three sections (a change of titles, nothing heavier): `### État constaté` (facts checked and seen: `pair crew show`, journal, each satellite's screen), `### Décisions de l'utilisateur` (his answers, with the `pair ask` number), `### Actions qui attendent une validation` (closing a ticket, ending the crew, any irreversible gesture: written as a question to put to the user, NEVER as a checkbox or a plain todo).
  No crew: remove this section.]

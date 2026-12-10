@@ -1,4 +1,4 @@
-<!-- pair-template: 0.56.0-latest prod -->
+<!-- pair-template: 0.60.0 prod -->
 CREW CONTRACT (common) - lead: <lead session>
 Common rules. Your role rules: lead -> .pair/crew-contract-lead.md, satellite -> .pair/crew-contract-satellite.md; re-read both at each turn start (file absent, older PaiR: see the /pair-crew skill).
 Questions (HARD RULE): never in plain text, never a question tool. The lead asks the user with `pair ask`; a satellite asks the lead with `pair journal "..." --push attente --to "<lead>"`, never `pair ask` (the CLI refuses it). Choices contain no comma.
@@ -17,7 +17,7 @@ Questions (HARD RULE): never in plain text, never a question tool. The lead asks
 - A disagreement between sessions is settled by `git log -S <symbol>`, read-only, before any fix.
 21. Proofs: a plan that says "absent today" cites the negative grep AND a capture of the real behavior.
 - Before blaming or clearing a visual symptom, announce the hash of the served dist and check the fix is in it (`git merge-base --is-ancestor <fix> HEAD`).
-- Unverified hypothesis: ask early for real data (the user's trace, DOM, log, store) instead of chaining guesses. Before a 2nd hypothesis: a minimal uncommitted probe, one real event read, probe removed in the same pass (one event once showed a false red after three failed guesses).
+- Unverified hypothesis: ask early for real data (the user's trace, DOM, log, store) instead of chaining guesses. Before a 2nd hypothesis: a minimal uncommitted probe, one real event read, probe removed in the same pass.
 - Temporary logs carry a unique prefix per project, stay uncommitted, are listed for removal in the brief and removed in a separate commit (grep = 0).
 - A read-only study starts by listing the guards and `v-if` of the path.
 - Typecheck broken by files outside your zone: announce the expected error in the journal.
@@ -29,8 +29,8 @@ Questions (HARD RULE): never in plain text, never a question tool. The lead asks
 13. Written rule (CLAUDE.md, AGENTS.md, this contract): it applies, it is not submitted to the user.
 
 ### Session hygiene
-9. Context (Claude status line, Codex rollout, Vibe screen footer; 400 k in auto, not 1 M): after each commit, read it (`pair session stats`; `n/a` = manual relay, resume file now) and start your own relay (lead: via a relayer, see its role file); the engine also reminds at 60 %, lead included.
-- End of ticket above 40 %, or mid-ticket above 60 %: /pair-continue-task, then --push info to the lead "ready: <file>" as the LAST action of the turn (sent mid-work, it leaves the relay /clear queued), and stop.
+9. Context (Claude status line, Codex rollout, Vibe screen footer; 400 k in auto, not 1 M): after each commit, read it (`pair session stats`; `n/a` = manual relay, resume file now) and start your own relay (lead: via a relayer, see its role file); the engine also reminds at the crew's relay threshold (`pair crew threshold`, 30 to 80; the reminder gives it), lead included.
+- End of ticket above 40 %, or mid-ticket above the relay threshold: /pair-continue-task, then --push info to the lead "ready: <file>" as the LAST action of the turn (sent mid-work, it leaves the relay /clear queued), and stop.
 - Also check BEFORE each batch: if it will not fit in the remaining context with tests, verification and commit, write the resume file now instead of starting it.
 - Before stopping, re-read the incoming journal since each question you asked and copy the replies received into the resume file.
 - The resume file and the tools it cites live in .temp/, never in the session scratchpad (lost on disk cleanup). It OPENS with a section « Regles utilisateur durables »: every lasting rule the user gave (behavior, way of working), in the user's words, carried from one resume file to the next.
@@ -38,7 +38,7 @@ Questions (HARD RULE): never in plain text, never a question tool. The lead asks
 - Orphan processes: after EACH vitest, tsc or build run, and before any `/clear` or relay, list your own processes (`pgrep -fl vitest`, same for tsc and the build tool) and kill them; the resume file carries the line « processus: aucun » before `ready`.
 - Never a recursive search in .temp/ (Chrome profiles, captures): target the .md files, exclude chrome-*.
 23. Session and tools: never `/clear` a session not enrolled in the crew (`pair crew status`). A reka menu opens only on a real click (`Input.dispatchMouseEvent`), never a JS `.click()`. An orphan `.git/index.lock` is reported to the lead, never deleted.
-40. Never end a turn with work left: a long measurement runs in the foreground by batches; a waiting block only when no work is left: a session ending its turn on one while work remains reads as idle and may sleep for an hour.
+40. Never end a turn with work left: a long measurement runs in the foreground by batches; a waiting block only when no work is left: ending a turn on one with work left reads as idle.
 52. One command per call: a Bash call is ONE simple command, no `a; b`, no `a && b | c`, no `2>/dev/null | sort`, no `S=...;` in front, no inline function. To read a tree, use the read/search tools; a table: one Python script run alone; for `pair`, the simple form `pair -C <project> ...`, never `cd X && pair ...`. A pipeline you cannot avoid goes in a script under `.temp/`.
 
 ### What nobody does

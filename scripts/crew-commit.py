@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# pair-template: 0.56.0-latest prod
+# pair-template: 0.60.0 prod
 """crew-commit : commit atomique pour les sessions satellites.
 
 Pourquoi : l'index git est partagé entre toutes les sessions d'un même dépôt.
