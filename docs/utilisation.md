@@ -8,6 +8,18 @@ mises en cache sur ton disque.
 Chaque onglet a son sélecteur **PvP / PvE**. La progression (planque, quêtes, histoire) est
 enregistrée séparément pour chaque mode.
 
+## Apparence : thèmes et illustrations
+
+Le menu **« Thème »**, en bas de la barre latérale, change l'allure de toute l'appli (pas les
+données) : **Cyberpunk** (par défaut), **Raid Terminal**, **Dossier Prapor**, **HUD nocturne**,
+**Affiche** et **Classique** (le look d'origine). Le choix est retenu d'une session à l'autre et
+s'applique aussi à la fenêtre du raccourci prix.
+
+Chaque page peut aussi afficher une illustration en fond, discrète et derrière le contenu. Elles se
+déposent dans `src/renderer/src/assets/art/` (voir le `README.md` du dossier) : `quests.webp`,
+`hideout.webp`… ou `default.webp` pour toutes les pages. Sans image, un emblème neutre s'affiche.
+Ces images ne sont pas versionnées.
+
 ## Planque
 
 Liste, module par module, ce qu'il te manque pour monter la planque, avec le coût estimé au prix

@@ -1,30 +1,16 @@
 /** Thèmes visuels : un attribut data-theme sur <html> pilote les variables CSS (assets/themes.css). */
 
-export const THEMES = [
-  { id: 'cyberpunk', label: 'Cyberpunk' },
-  { id: 'raid', label: 'Raid Terminal' },
-  { id: 'dossier', label: 'Dossier Prapor' },
-  { id: 'hud', label: 'HUD nocturne' },
-  { id: 'affiche', label: 'Affiche' },
-  { id: 'classique', label: 'Classique' }
-] as const
+export { THEMES, DEFAULT_THEME, type ThemeId } from '../../shared/themes'
+import { parseTheme, type ThemeId } from '../../shared/themes'
 
-export type ThemeId = (typeof THEMES)[number]['id']
-
-export const DEFAULT_THEME: ThemeId = 'cyberpunk'
 const KEY = 'theme'
-
-function isTheme(v: unknown): v is ThemeId {
-  return THEMES.some((t) => t.id === v)
-}
 
 /** Thème enregistré, ou celui par défaut si absent ou inconnu */
 export function storedTheme(): ThemeId {
   try {
-    const v = localStorage.getItem(KEY)
-    return isTheme(v) ? v : DEFAULT_THEME
+    return parseTheme(localStorage.getItem(KEY))
   } catch {
-    return DEFAULT_THEME
+    return parseTheme(null)
   }
 }
 
