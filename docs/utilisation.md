@@ -24,9 +24,10 @@ Ces images ne sont pas versionnées.
 
 ### Courbe de la semaine et mes ventes
 
-Dans le Marché, un **clic sur un objet** ouvre sa courbe de prix sur 7 jours : l'offre la moins chère,
-le prix moyen, le plus bas, le plus haut et la **tendance** (haute ou basse quand le prix du moment
-s'écarte d'au moins 5 % du prix habituel de la semaine).
+Dans le Marché, un **clic sur un objet** ouvre sa fiche dans une fenêtre : d'abord le **conseil**
+(bon moment pour vendre, mieux vaut attendre, ou prix dans la moyenne), puis le prix actuel, les
+repères de la semaine et la courbe sur 7 jours. Le conseil change quand le prix du moment s'écarte
+d'au moins 5 % du prix habituel de la semaine. Échap ou un clic à côté ferme la fenêtre.
 
 La vue **« Mes ventes »** suit ce que tu veux vendre : objet, quantité et ton prix à l'unité.
 **Attends** tant que le marché est sous ton prix, **Vends** dès qu'il l'atteint. Une notification

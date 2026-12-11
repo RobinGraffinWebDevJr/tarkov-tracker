@@ -1,22 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { formatRub } from '../../../shared/compute'
-import {
-  weekStats,
-  type PriceHistoryData,
-  type PricePoint,
-  type Trend
-} from '../../../shared/sales'
-import type { GameMode } from '../../../shared/types'
-
-const TREND_LABEL: Record<Trend, string> = {
-  high: '▲ Tendance haute',
-  low: '▼ Tendance basse',
-  flat: '► Marché stable'
-}
-
-export function TrendBadge({ trend }: { trend: Trend }): React.JSX.Element {
-  return <span className={`badge trend-${trend}`}>{TREND_LABEL[trend]}</span>
-}
+import type { PricePoint } from '../../../shared/sales'
 
 const W = 600
 const H = 160
@@ -29,7 +13,7 @@ const when = (t: number): string =>
   })
 
 /** Courbe de l'offre la moins chère (trait plein) et du prix moyen (pointillés) */
-export function Chart({
+export default function PriceChart({
   points,
   target
 }: {
@@ -82,67 +66,5 @@ export function Chart({
         <span>{when(points[points.length - 1].t)}</span>
       </div>
     </figure>
-  )
-}
-
-/** Semaine d'un objet : chiffres clés, tendance et courbe */
-export default function PriceHistory({
-  mode,
-  itemId,
-  current,
-  target
-}: {
-  mode: GameMode
-  itemId: string
-  current?: number | null
-  target?: number
-}): React.JSX.Element {
-  const key = `${mode}/${itemId}`
-  const [loaded, setLoaded] = useState<{ key: string; data: PriceHistoryData } | null>(null)
-  useEffect(() => {
-    let alive = true
-    window.api
-      .getPriceHistory(mode, itemId)
-      .catch((e: unknown) => ({ points: [], error: e instanceof Error ? e.message : String(e) }))
-      .then((data) => alive && setLoaded({ key, data }))
-    return () => {
-      alive = false
-    }
-  }, [mode, itemId, key])
-
-  const data = loaded?.key === key ? loaded.data : null
-  if (!data) return <p className="muted">Chargement de la courbe…</p>
-  const s = weekStats(data.points, current)
-  if (!s)
-    return (
-      <p className="muted">
-        {data.error
-          ? `Historique indisponible : ${data.error}`
-          : 'Aucun prix sur les 7 derniers jours.'}
-      </p>
-    )
-  return (
-    <div className="price-history">
-      <div className="week-stats">
-        <TrendBadge trend={s.trend} />
-        <span>
-          Maintenant <b>{formatRub(s.current)}</b> ({s.deltaPct > 0 ? '+' : ''}
-          {Math.round(s.deltaPct)} % par rapport à l&apos;habitude)
-        </span>
-        <span>
-          Bas 7 j <b>{formatRub(s.low)}</b>
-        </span>
-        <span>
-          Habituel <b>{formatRub(s.median)}</b>
-        </span>
-        <span>
-          Haut 7 j <b>{formatRub(s.high)}</b>
-        </span>
-      </div>
-      {target && target > s.high ? (
-        <p className="muted">Ton prix n&apos;a pas été atteint une seule fois cette semaine.</p>
-      ) : null}
-      <Chart points={data.points} target={target} />
-    </div>
   )
 }

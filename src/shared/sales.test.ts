@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluateSales, isValidSale, parseHistory, weekStats, type Sale } from './sales.ts'
+import { advise, evaluateSales, isValidSale, parseHistory, weekStats, type Sale } from './sales.ts'
 
 const NOW = 1_800_000_000_000
 const DAY = 24 * 3600 * 1000
@@ -90,4 +90,40 @@ test('isValidSale : quantité entière positive et prix positif', () => {
     { quantity: 1, target: NaN }
   ])
     assert.ok(!isValidSale(bad), JSON.stringify(bad))
+})
+
+/** Semaine au prix habituel de 200 000, plus haut 240 000 */
+const week = (current: number): NonNullable<ReturnType<typeof weekStats>> =>
+  weekStats(parseHistory([raw(3, 180_000), raw(2, 200_000), raw(1, 240_000)], NOW), current)!
+
+test('advise : sans vente, le conseil suit la tendance', () => {
+  assert.deepEqual(
+    [230_000, 170_000, 202_000].map((p) => [advise(week(p)).tone, advise(week(p)).title]),
+    [
+      ['good', 'Bon moment pour vendre'],
+      ['bad', 'Mieux vaut attendre'],
+      ['neutral', 'Prix dans la moyenne']
+    ]
+  )
+  assert.match(advise(week(230_000)).text, /15 % au-dessus/)
+  assert.match(advise(week(170_000)).text, /15 % sous/)
+})
+
+test('advise : mon prix passe avant la tendance', () => {
+  const a = advise(week(230_000), { state: 'wait', target: 235_000 })
+  assert.equal(a.title, 'Attends')
+  assert.equal(a.tone, 'bad')
+  assert.match(a.text, /Il manque 5\s000 ₽/)
+  assert.doesNotMatch(a.text, /pas été atteint/)
+})
+
+test('advise : prix jamais atteint de la semaine, c’est dit', () => {
+  assert.match(advise(week(200_000), { state: 'wait', target: 350_000 }).text, /pas été atteint/)
+})
+
+test('advise : « vends » ne prétend pas le prix atteint quand il est juste en dessous', () => {
+  assert.match(advise(week(230_000), { state: 'sell', target: 230_000 }).text, /est atteint/)
+  const near = advise(week(225_000), { state: 'sell', target: 230_000 })
+  assert.equal(near.title, 'Vends maintenant')
+  assert.match(near.text, /juste sous ton prix/)
 })

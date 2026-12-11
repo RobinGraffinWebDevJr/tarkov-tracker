@@ -1,8 +1,8 @@
 import { Banner, Seg } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { useRefreshed } from '../ipc'
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import PriceHistory from '../components/PriceHistory'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import PriceDetail from '../components/PriceDetail'
 import SalesView from '../components/SalesView'
 import { formatRub } from '../../../shared/compute'
 import type { GameMode, MarketData, MarketItem, PriceSearchItem } from '../../../shared/types'
@@ -45,13 +45,11 @@ function Change({ pct }: { pct: number | null }): React.JSX.Element {
 function Row({
   it,
   fav,
-  open,
   onToggle,
   onOpen
 }: {
   it: MarketItem
   fav: boolean
-  open: boolean
   onToggle: () => void
   onOpen: () => void
 }): React.JSX.Element {
@@ -76,7 +74,7 @@ function Row({
           {it.iconLink && <img src={it.iconLink} alt="" />}
           <div>
             {/* Le clic remonte à la ligne : le bouton sert au clavier */}
-            <button className="link market-name" aria-expanded={open}>
+            <button className="link market-name" aria-haspopup="dialog">
               {it.name}
             </button>
             <div className="stations">
@@ -86,15 +84,17 @@ function Row({
           </div>
         </div>
       </td>
-      <td className="num">{price(it.avg24h)}</td>
-      <td className="num">{price(it.avg24h === null ? null : Math.round(it.avg24h / it.slots))}</td>
-      <td className="num">
+      <td className="num major">{price(it.avg24h)}</td>
+      <td className="num minor">
+        {price(it.avg24h === null ? null : Math.round(it.avg24h / it.slots))}
+      </td>
+      <td className="num minor">
         {price(it.low24h)} – {price(it.high24h)}
       </td>
       <td className="num">
         <Change pct={it.change48hPct} />
       </td>
-      <td className="num">{it.offers}</td>
+      <td className="num minor">{it.offers}</td>
     </tr>
   )
 }
@@ -138,12 +138,13 @@ export default function MarketPage(): React.JSX.Element {
   const [category, setCategory] = useState<Category>('all')
   const [fleaOnly, setFleaOnly] = useState(true)
   const [minOffers, setMinOffers] = useState(3)
-  /** Objet dont la courbe est dépliée */
-  const [openId, setOpenId] = useState<string | null>(null)
+  /** Objet dont la fiche (courbe de la semaine) est ouverte */
+  const [detail, setDetail] = useState<MarketItem | null>(null)
   const [toSell, setToSell] = useState<PriceSearchItem | null>(null)
 
   const sell = (it: MarketItem): void => {
     setToSell({ id: it.id, name: it.name, iconLink: it.iconLink, price: it.low24h ?? it.avg24h })
+    setDetail(null)
     setView('sales')
   }
 
@@ -237,35 +238,17 @@ export default function MarketPage(): React.JSX.Element {
   )
 
   const list = (rows: MarketItem[]): React.JSX.Element => (
-    <table>
+    <table className="market-table">
       {head}
       <tbody>
         {rows.map((it) => (
-          <Fragment key={it.id}>
-            <Row
-              it={it}
-              fav={favs.includes(it.id)}
-              open={openId === it.id}
-              onToggle={() => toggleFav(it.id)}
-              onOpen={() => setOpenId(openId === it.id ? null : it.id)}
-            />
-            {openId === it.id && (
-              <tr>
-                <td colSpan={7}>
-                  {it.onFlea ? (
-                    <>
-                      <PriceHistory mode={mode} itemId={it.id} />
-                      <button onClick={() => sell(it)}>Ajouter à mes ventes</button>
-                    </>
-                  ) : (
-                    <p className="muted">
-                      Cet objet ne se vend pas au marché aux puces : pas de courbe.
-                    </p>
-                  )}
-                </td>
-              </tr>
-            )}
-          </Fragment>
+          <Row
+            key={it.id}
+            it={it}
+            fav={favs.includes(it.id)}
+            onToggle={() => toggleFav(it.id)}
+            onOpen={() => setDetail(it)}
+          />
         ))}
       </tbody>
     </table>
@@ -296,11 +279,16 @@ export default function MarketPage(): React.JSX.Element {
 
       {data?.error && <Banner>Prix indisponibles ou anciens : {data.error}</Banner>}
       <p className="muted">
+        {view !== 'sales' && (
+          <>
+            <b className="hint">
+              Clique sur un objet pour savoir si c&apos;est le moment de vendre.
+            </b>{' '}
+          </>
+        )}
         {data && data.fetchedAt
           ? `Prix de tarkov.dev, mis à jour à ${new Date(data.fetchedAt).toLocaleTimeString('fr-FR')}${data.fromCache ? ' (cache)' : ''}.`
-          : 'Chargement des prix…'}{' '}
-        Le prix par case est le prix moyen divisé par la taille de l&apos;objet : c&apos;est ce qui
-        compte quand ton sac est plein. Clique sur un objet pour voir sa courbe sur 7 jours.
+          : 'Chargement des prix…'}
       </p>
 
       {view === 'sales' && <SalesView key={mode} mode={mode} initial={toSell} />}
@@ -383,6 +371,18 @@ export default function MarketPage(): React.JSX.Element {
           </p>
           {list(top)}
         </>
+      )}
+
+      {detail && (
+        <PriceDetail
+          mode={mode}
+          itemId={detail.id}
+          name={detail.name}
+          iconLink={detail.iconLink}
+          onFlea={detail.onFlea}
+          onClose={() => setDetail(null)}
+          onSell={() => sell(detail)}
+        />
       )}
     </>
   )

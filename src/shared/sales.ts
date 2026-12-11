@@ -137,3 +137,38 @@ export function evaluateSales(
   })
   return { sales: next, hits }
 }
+
+export interface Advice {
+  tone: 'good' | 'bad' | 'neutral'
+  title: string
+  text: string
+}
+
+/** La réponse à « je vends ou pas ? » : selon mon prix si j'ai mis l'objet en vente, sinon selon la tendance */
+export function advise(s: WeekStats, sale?: Pick<Sale, 'state' | 'target'>): Advice {
+  const pct = Math.abs(Math.round(s.deltaPct))
+  const trend =
+    s.trend === 'high'
+      ? `Le marché est ${pct} % au-dessus de son prix habituel.`
+      : s.trend === 'low'
+        ? `Le marché est ${pct} % sous son prix habituel.`
+        : 'Le marché est proche de son prix habituel.'
+  if (sale?.state === 'sell') {
+    // « Vends » tient encore un peu sous le prix voulu (BACK_MARGIN) : ne pas dire qu'il est atteint
+    const reached =
+      s.current >= sale.target ? 'Ton prix est atteint.' : 'Le marché est juste sous ton prix.'
+    return { tone: 'good', title: 'Vends maintenant', text: `${reached} ${trend}` }
+  }
+  if (sale) {
+    const never =
+      sale.target > s.high ? " Il n'a pas été atteint une seule fois cette semaine." : ''
+    return {
+      tone: 'bad',
+      title: 'Attends',
+      text: `Il manque ${formatRub(Math.max(0, sale.target - s.current))} pour atteindre ton prix.${never}`
+    }
+  }
+  if (s.trend === 'high') return { tone: 'good', title: 'Bon moment pour vendre', text: trend }
+  if (s.trend === 'low') return { tone: 'bad', title: 'Mieux vaut attendre', text: trend }
+  return { tone: 'neutral', title: 'Prix dans la moyenne', text: trend }
+}

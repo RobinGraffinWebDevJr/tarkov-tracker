@@ -3,7 +3,7 @@ import { formatRub } from '../../../shared/compute'
 import { DEFAULT_KEEP_FILTERS } from '../../../shared/keep'
 import type { SaleView } from '../../../shared/sales'
 import type { GameMode, PriceSearchItem } from '../../../shared/types'
-import PriceHistory from './PriceHistory'
+import PriceDetail from './PriceDetail'
 import { Banner } from './ui'
 
 /** Mes ventes : ce que je veux vendre et à quel prix ; le marché dit d'attendre ou de vendre */
@@ -26,6 +26,7 @@ export default function SalesView({
   /** Objets réservés aux quêtes, à la planque ou à l'histoire : à ne pas vendre par erreur */
   const [keep, setKeep] = useState<Map<string, number>>(new Map())
   const seq = useRef(0)
+  const detail = sales.find((s) => s.id === open)
 
   const reload = useCallback(() => {
     void window.api.listSales(mode).then(setSales)
@@ -79,9 +80,8 @@ export default function SalesView({
   return (
     <section className="price-alerts">
       <p className="muted">
-        Indique ce que tu veux vendre et à quel prix. <b>Attends</b> : le marché est sous ton prix.{' '}
-        <b>Vends</b> : il l&apos;a atteint. Une notification te prévient à chaque changement, tant
-        que l&apos;appli est ouverte. Clique sur une ligne pour voir la courbe de la semaine.
+        Ajoute ce que tu veux vendre : une notification te prévient quand le marché atteint ton
+        prix.
       </p>
       <div className="alert-form">
         <div className="alert-search">
@@ -125,47 +125,57 @@ export default function SalesView({
       {sales.length === 0 ? (
         <p className="muted">Rien à vendre pour ce mode de jeu.</p>
       ) : (
-        <div className="alert-list">
-          {sales.map((s) => (
-            <div key={s.id} className="sale">
-              <div className="alert-row">
-                {s.iconLink && <img src={s.iconLink} alt="" />}
-                <button
-                  className="link grow sale-name"
-                  aria-expanded={open === s.id}
-                  onClick={() => setOpen(open === s.id ? null : s.id)}
-                >
-                  <span>
-                    {s.quantity} × {s.name}
+        <div className="sale-list">
+          {/* Ce qui est à vendre maintenant passe en tête */}
+          {[...sales]
+            .sort((a, b) => Number(b.state === 'sell') - Number(a.state === 'sell'))
+            .map((s) => (
+              <div key={s.id} className={`sale ${s.state ?? ''}`}>
+                <button className="sale-main" aria-haspopup="dialog" onClick={() => setOpen(s.id)}>
+                  <span className="sale-state">
+                    {s.state === 'sell' ? 'Vends' : s.state === 'wait' ? 'Attends' : '…'}
                   </span>
-                  <span className="muted">
-                    ton prix {formatRub(s.target)} · total {formatRub(s.target * s.quantity)}
-                    {keep.has(s.itemId) &&
-                      ` · ⚠ aussi dans « À garder » (${keep.get(s.itemId)} nécessaire(s))`}
+                  {s.iconLink && <img src={s.iconLink} alt="" />}
+                  <span className="sale-item">
+                    <b>
+                      {s.quantity} × {s.name}
+                    </b>
+                    {keep.has(s.itemId) && (
+                      <span className="sale-warn">
+                        ⚠ À garder : il t&apos;en faut {keep.get(s.itemId)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="sale-figure">
+                    <small>Marché</small>
+                    <b>{formatRub(s.lastPrice)}</b>
+                  </span>
+                  <span className="sale-figure minor">
+                    <small>Ton prix</small>
+                    <span>{formatRub(s.target)}</span>
                   </span>
                 </button>
-                <div className="alert-price">
-                  <small className="muted">marché </small>
-                  {formatRub(s.lastPrice)}
-                </div>
-                {s.state && (
-                  <span className={`badge sale-${s.state}`}>
-                    {s.state === 'sell' ? 'Vends' : 'Attends'}
-                  </span>
-                )}
-                <button onClick={() => void window.api.removeSale(mode, s.id)}>Retirer</button>
+                <button
+                  aria-label={`Retirer ${s.name}`}
+                  title="Retirer"
+                  onClick={() => void window.api.removeSale(mode, s.id)}
+                >
+                  ✕
+                </button>
               </div>
-              {open === s.id && (
-                <PriceHistory
-                  mode={mode}
-                  itemId={s.itemId}
-                  current={s.lastPrice}
-                  target={s.target}
-                />
-              )}
-            </div>
-          ))}
+            ))}
         </div>
+      )}
+      {detail && (
+        <PriceDetail
+          mode={mode}
+          itemId={detail.itemId}
+          name={`${detail.quantity} × ${detail.name}`}
+          iconLink={detail.iconLink}
+          current={detail.lastPrice}
+          sale={detail}
+          onClose={() => setOpen(null)}
+        />
       )}
     </section>
   )
