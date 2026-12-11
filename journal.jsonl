@@ -912,3 +912,4 @@
 {"id":912,"ts":"2026-12-11 13:44:37","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":86.86214800000003,\"epoch\":1796996225750,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":1.651459}","tags":"cost","session":"pty-ef31e431","branch":"feat/marche-ventes"}
 {"id":913,"ts":"2026-12-11 13:49:00","action":"issue_created","ref":"pair-t896","summary":"Marché : courbe dans une fenêtre dédiée et hiérarchie visuelle","session":"pty-ef31e431","branch":"feat/marche-ventes"}
 {"id":914,"ts":"2026-12-11 13:49:00","action":"crew_ticket","ref":"pair-t896","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/marche-ventes"}
+{"id":915,"ts":"2026-12-11 13:49:41","action":"status_changed","ref":"pair-t896","summary":"open → in_progress","session":"pty-ef31e431","branch":"feat/marche-ventes"}
