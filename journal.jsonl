@@ -899,3 +899,4 @@
 {"id":899,"ts":"2026-12-11 13:39:55","action":"crew_resolved","ref":"896","summary":"Resolved #896: Vue Mes ventes dans Marché (recommandé)","tags":"answered:app","session":"pty-ef31e431","branch":"feat/identite-visuelle"}
 {"id":900,"ts":"2026-12-11 13:40:30","action":"issue_created","ref":"pair-ep4o","summary":"Marché : courbe de prix 7 jours et suivi de mes ventes","session":"pty-ef31e431","branch":"feat/marche-ventes"}
 {"id":901,"ts":"2026-12-11 13:40:30","action":"crew_ticket","ref":"pair-ep4o","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/marche-ventes"}
+{"id":902,"ts":"2026-12-11 13:41:05","action":"status_changed","ref":"pair-ep4o","summary":"open → in_progress","session":"pty-ef31e431","branch":"feat/marche-ventes"}
