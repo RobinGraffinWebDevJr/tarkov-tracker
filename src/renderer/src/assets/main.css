@@ -2298,3 +2298,90 @@ button.link {
   cursor: pointer;
   text-decoration: underline dotted;
 }
+
+/* ---------------------------------------------------------------- courbe de prix et mes ventes */
+.topbar[hidden] {
+  display: none;
+}
+.market-row {
+  cursor: pointer;
+}
+button.market-name {
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  padding: 0;
+}
+.market-row:hover .market-name {
+  color: var(--accent);
+}
+.price-history {
+  padding: var(--space-3) 0;
+}
+.week-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  font-size: var(--fs-md);
+}
+.price-chart {
+  margin: var(--space-3) 0;
+  font-size: var(--fs-sm);
+}
+.price-chart svg {
+  display: block;
+  width: 100%;
+  height: 160px;
+  margin: var(--space-2) 0;
+  background: var(--sunk);
+  border: 1px solid var(--line-soft);
+}
+.price-chart path,
+.price-chart line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.price-chart .min {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.price-chart .area {
+  fill: var(--accent);
+  opacity: 0.12;
+}
+.price-chart .avg {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+}
+.price-chart .target {
+  stroke: var(--warn);
+  stroke-width: 2;
+}
+.price-chart .cursor {
+  stroke: var(--text);
+  opacity: 0.5;
+}
+.price-chart .axis {
+  display: flex;
+  justify-content: space-between;
+}
+.badge.trend-high,
+.badge.sale-sell {
+  color: var(--ok);
+}
+.badge.trend-low,
+.badge.sale-wait {
+  color: var(--fir);
+}
+.badge.trend-flat {
+  color: var(--muted);
+}
+button.sale-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+}

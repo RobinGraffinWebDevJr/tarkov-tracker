@@ -28,6 +28,7 @@ import { getKeepList } from './keep'
 import { initQuestMedia } from './questmedia'
 import { initGameLog } from './gamelog'
 import { initPriceAlerts } from './pricealerts'
+import { initSales } from './sales'
 import { DEFAULT_KEEP_FILTERS, type KeepFilters } from '../shared/keep'
 import { getMarket } from './market'
 import { getTasks } from './tasks'
@@ -168,6 +169,7 @@ app.whenReady().then(() => {
   void initPriceCheck()
   void initGameLog()
   void initPriceAlerts()
+  void initSales()
   initRecognition()
   initOcr()
   initAppIcon(icon)

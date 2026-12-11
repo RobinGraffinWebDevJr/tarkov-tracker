@@ -20,6 +20,20 @@ déposent dans `src/renderer/src/assets/art/` (voir le `README.md` du dossier) :
 `hideout.webp`… ou `default.webp` pour toutes les pages. Sans image, un emblème neutre s'affiche.
 Ces images ne sont pas versionnées.
 
+## Marché
+
+### Courbe de la semaine et mes ventes
+
+Dans le Marché, un **clic sur un objet** ouvre sa courbe de prix sur 7 jours : l'offre la moins chère,
+le prix moyen, le plus bas, le plus haut et la **tendance** (haute ou basse quand le prix du moment
+s'écarte d'au moins 5 % du prix habituel de la semaine).
+
+La vue **« Mes ventes »** suit ce que tu veux vendre : objet, quantité et ton prix à l'unité.
+**Attends** tant que le marché est sous ton prix, **Vends** dès qu'il l'atteint. Une notification
+arrive à chaque changement, tant que l'appli est ouverte. Un objet aussi demandé par une quête, la
+planque ou l'histoire est signalé. La liste est saisie à la main (l'appli ne lit pas tes ventes dans
+le jeu) et séparée entre PvP et PvE.
+
 ## Planque
 
 Liste, module par module, ce qu'il te manque pour monter la planque, avec le coût estimé au prix

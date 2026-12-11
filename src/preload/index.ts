@@ -20,6 +20,7 @@ import type {
   TasksData,
   UpdateState
 } from '../shared/types'
+import type { PriceHistoryData, SaleView } from '../shared/sales'
 import type { StoryProgress } from '../shared/story/model.ts'
 import type { KeepEntry, KeepFilters } from '../shared/keep'
 import type { LogDataView } from '../shared/logdata'
@@ -151,6 +152,20 @@ const api = {
     const handler = (): void => cb()
     ipcRenderer.on('pricealerts:changed', handler)
     return () => ipcRenderer.removeListener('pricealerts:changed', handler)
+  },
+  listSales: (mode: GameMode): Promise<SaleView[]> => ipcRenderer.invoke('sales:list', mode),
+  addSale: (
+    mode: GameMode,
+    s: { itemId: string; name: string; quantity: number; target: number }
+  ): Promise<boolean> => ipcRenderer.invoke('sales:add', mode, s),
+  removeSale: (mode: GameMode, id: string): Promise<void> =>
+    ipcRenderer.invoke('sales:remove', mode, id),
+  getPriceHistory: (mode: GameMode, itemId: string): Promise<PriceHistoryData> =>
+    ipcRenderer.invoke('sales:history', mode, itemId),
+  onSalesChanged: (cb: () => void): (() => void) => {
+    const handler = (): void => cb()
+    ipcRenderer.on('sales:changed', handler)
+    return () => ipcRenderer.removeListener('sales:changed', handler)
   },
   getLastPrice: (): Promise<PriceCheckResult | null> => ipcRenderer.invoke('price:last'),
   testPrice: (): Promise<void> => ipcRenderer.invoke('price:test'),

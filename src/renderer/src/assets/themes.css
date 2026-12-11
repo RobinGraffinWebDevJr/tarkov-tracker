@@ -457,3 +457,14 @@
 .app.raid-mode .page-art {
   display: none;
 }
+
+/* Champs de texte et de recherche : sans cette règle, ils restent blancs sur les fonds sombres */
+:root:not([data-theme='classique'])
+  input:is([type='text'], [type='search'], [type='password'], :not([type])),
+:root:not([data-theme='classique']) textarea {
+  background: var(--bg-deep);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+}
