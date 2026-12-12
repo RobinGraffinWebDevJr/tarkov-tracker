@@ -124,8 +124,8 @@ app.whenReady().then(() => {
   ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) =>
     getMaps(asMode(mode), !!force)
   )
-  ipcMain.handle('maps:image', (_e, name: string, level?: number) =>
-    getMapImage(String(name), Number(level) || 0)
+  ipcMain.handle('maps:image', (_e, name: string, level?: number, detailed?: boolean) =>
+    getMapImage(String(name), Number(level) || 0, detailed === true)
   )
   ipcMain.handle('quests:get', (_e, mode: GameMode, force?: boolean) =>
     getQuests(asMode(mode), !!force)

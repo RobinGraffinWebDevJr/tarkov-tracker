@@ -4,7 +4,14 @@ import { join } from 'path'
 import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
 import { gameToTile, isOnMap } from '../shared/mapview.ts'
-import { ALT_VIEWS, TILES, VIEWS, type TileView, type View } from '../shared/mapviews.ts'
+import {
+  ALT_VIEWS,
+  TILES,
+  VIEWS,
+  detailView,
+  type TileView,
+  type View
+} from '../shared/mapviews.ts'
 import { NO_ITEMS, toFrench } from '../shared/questfr.ts'
 import { buildLootIndex } from '../shared/lootspawns.ts'
 import { buildMapKeys, type RawKeyItem, type RawKeyMap } from '../shared/mapkeys.ts'
@@ -70,7 +77,10 @@ async function readCache(mode: GameMode): Promise<MapsData | null> {
     // La pose des cartes vient du code, pas du cache : une mise à jour de l'appli s'applique tout de suite
     return {
       ...data,
-      maps: data.maps.map((m) => ({ ...m, view: publicView(viewFor(m.normalizedName)) }))
+      maps: data.maps.map((m) => ({
+        ...m,
+        view: publicView(viewFor(m.normalizedName), m.normalizedName)
+      }))
     }
   } catch {
     return null
@@ -110,7 +120,7 @@ async function fetchMaps(mode: GameMode): Promise<MapsData> {
   const maps: MapInfo[] = Object.values(raw.data.maps)
     .filter((m) => !HIDDEN.has(m.normalizedName) && m.extracts.length + m.transits.length > 0)
     .map((m) => {
-      const view = publicView(viewFor(m.normalizedName))
+      const view = publicView(viewFor(m.normalizedName), m.normalizedName)
       // Extracts et transits d'une autre map, placés loin hors de la carte : ignorés
       const onMap = (p: Pos): boolean => isOnMap(view, p.x, p.z)
       return {
@@ -184,25 +194,38 @@ export const getMaps = (mode: GameMode, forceRefresh = false): Promise<MapsData>
     empty: (error) => ({ mode, maps: [], fetchedAt: 0, fromCache: true, error })
   })
 
+const viewKey = (name: string): string => (Object.hasOwn(ALT_VIEWS, name) ? ALT_VIEWS[name] : name)
+
 /** Seules les clés de VIEWS / ALT_VIEWS comptent : un nom venu du renderer ne peut pas viser autre chose. */
 const viewFor = (name: string): View | null => {
-  const key = Object.hasOwn(ALT_VIEWS, name) ? ALT_VIEWS[name] : name
+  const key = viewKey(name)
   return Object.hasOwn(VIEWS, key) ? VIEWS[key] : null
 }
 
 const xz = (p: Pos): Pos => ({ x: p.x, z: p.z })
 
 /** Ce que le renderer a besoin de savoir pour poser les repères */
-const publicView = (v: View | null): MapView | null =>
-  v && { rotation: v.rotation, bounds: v.bounds, ...(v.levels ? { levels: v.levels } : {}) }
+const publicView = (v: View | null, name: string): MapView | null =>
+  v && {
+    rotation: v.rotation,
+    bounds: v.bounds,
+    ...(v.levels ? { levels: v.levels } : {}),
+    ...(detailView(viewKey(name), v) ? { detail: true } : {})
+  }
 
 /**
  * Carte SVG en data URL, étages masqués et étirée sur ses coordonnées (preserveAspectRatio none),
  * pour que les marqueurs posés en pourcentage tombent au bon endroit.
  */
-export async function getMapImage(normalizedName: string, level = 0): Promise<string | null> {
+export async function getMapImage(
+  normalizedName: string,
+  level = 0,
+  detailed = false
+): Promise<string | null> {
   const view = viewFor(normalizedName)
   if (!view) return null
+  const detail = detailed ? detailView(viewKey(normalizedName), view) : null
+  if (detail) return tileImage(detail, 0)
   if ('tiles' in view) return tileImage(view, level)
   const file = join(svgDir(), view.svgPath.split('/').pop() ?? 'map.svg')
   let svg: string | null = null

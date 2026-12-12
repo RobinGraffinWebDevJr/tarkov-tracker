@@ -122,6 +122,12 @@ export default function MapsPage({
     target?.story ? `story:${target.story}` : target?.key ? `key:${target.key}` : null
   )
   const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
+  /** Vue détaillée (tuiles) plutôt que le schéma, sur les cartes qui ont les deux */
+  const [detailed, setDetailed] = useState(() => localStorage.getItem('mapDetail') !== 'off')
+  const toggleDetailed = (): void => {
+    localStorage.setItem('mapDetail', detailed ? 'off' : 'on')
+    setDetailed(!detailed)
+  }
   /** Niveau affiché (cartes à plusieurs étages) */
   const [level, setLevel] = useState(0)
 
@@ -407,6 +413,11 @@ export default function MapsPage({
               </select>
             )}
             <span className="spacer" />
+            {map.view?.detail && (
+              <button aria-pressed={detailed} onClick={toggleDetailed}>
+                {detailed ? 'Vue schéma' : 'Vue détaillée'}
+              </button>
+            )}
             <button
               aria-expanded={filtersOpen}
               aria-controls="map-filters"
@@ -448,8 +459,9 @@ export default function MapsPage({
           )}
           <div className="map-layout">
             <MapCanvas
-              key={`${mode}-${map.normalizedName}-${level}`}
+              key={`${mode}-${map.normalizedName}-${level}-${detailed}`}
               level={level}
+              detailed={detailed && map.view?.detail === true}
               map={map}
               layers={layers}
               raid={raid}
@@ -531,6 +543,7 @@ function MapCanvas({
   objectives,
   route,
   level,
+  detailed,
   story,
   keyId,
   lootId,
@@ -539,6 +552,7 @@ function MapCanvas({
 }: {
   map: MapInfo
   level: number
+  detailed: boolean
   layers: Layers
   raid: boolean
   objectives: MapObjective[]
@@ -564,14 +578,14 @@ function MapCanvas({
     let alive = true
     if (map.view) {
       window.api
-        .getMapImage(map.normalizedName, level)
+        .getMapImage(map.normalizedName, level, detailed)
         .then((url) => alive && (url ? setImage(url) : setImageError(true)))
         .catch(() => alive && setImageError(true))
     }
     return () => {
       alive = false
     }
-  }, [map.normalizedName, map.view, level])
+  }, [map.normalizedName, map.view, level, detailed])
 
   // Taille du cadre : la carte y est posée en entier (comme object-fit: contain)
   useEffect(() => {

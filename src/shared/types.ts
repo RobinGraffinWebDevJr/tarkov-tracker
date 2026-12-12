@@ -293,6 +293,8 @@ export interface MapView {
   bounds: [[number, number], [number, number]]
   /** Niveaux affichables (cartes à plusieurs étages) : le premier est celui par défaut */
   levels?: string[]
+  /** Une vue détaillée (tuiles) existe en plus du schéma */
+  detail?: boolean
 }
 
 export interface MapExtract {

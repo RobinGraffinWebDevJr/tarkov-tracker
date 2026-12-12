@@ -111,6 +111,39 @@ export const TILE_VIEWS: Record<string, TileView> = {
   }
 }
 
+/**
+ * Vue détaillée des cartes SVG : les tuiles « vues de dessus » de la carte interactive tarkov.dev
+ * (tilePath et transform de maps.json, rez-de-chaussée seulement). Même rotation et mêmes bounds que
+ * le schéma, les repères tombent donc au même endroit. Rues, Phare et Terminal n'en ont pas.
+ */
+export const DETAIL_TILES: Record<string, Pick<TileTransform, 'transform'> & { path: string }> = {
+  customs: { transform: [0.239, 168.65, 0.239, 136.35], path: 'customs_0.16/main' },
+  factory: { transform: [1.629, 119.9, 1.629, 139.3], path: 'factory/main' },
+  woods: { transform: [0.1855, 112.95, 0.1855, 167.85], path: 'woods/main_0.16' },
+  shoreline: { transform: [0.16, 83.2, 0.16, 111.1], path: 'shoreline/main_summer' },
+  reserve: { transform: [0.395, 122, 0.395, 137.65], path: 'reserve/main' },
+  interchange: { transform: [0.265, 150.6, 0.265, 134.6], path: 'interchange/main' },
+  'ground-zero': { transform: [0.524, 167.3, 0.524, 65.1], path: 'groundzero/main_summer' }
+}
+
+/** La vue détaillée d'une carte SVG, sous la forme d'une carte en tuiles ; null s'il n'y en a pas */
+export function detailView(name: string, view: View): TileView | null {
+  if ('tiles' in view || !Object.hasOwn(DETAIL_TILES, name)) return null
+  const { transform, path } = DETAIL_TILES[name]
+  return {
+    rotation: view.rotation,
+    bounds: view.bounds,
+    tiles: {
+      key: `detail-${name}`,
+      transform,
+      rotation: view.rotation,
+      tileSize: 256,
+      zoom: 4,
+      paths: [path]
+    }
+  }
+}
+
 export const SVG = 'https://assets.tarkov.dev/maps/svg'
 export const VIEWS: Record<string, View> = {
   ...TILE_VIEWS,
@@ -232,6 +265,7 @@ export interface UpstreamMap {
     tileSize?: number
     svgPath?: string
     svgLayer?: string
+    tilePath?: string
   }[]
 }
 
@@ -280,6 +314,11 @@ export function compareViews(
       push(key, 'bounds', mine.bounds, live.bounds)
       push(key, 'svgPath', file(mine.svgPath), live.svgPath ? file(live.svgPath) : undefined)
       push(key, 'svgLayer', mine.layer, live.svgLayer)
+      const detail = Object.hasOwn(DETAIL_TILES, key) ? DETAIL_TILES[key] : undefined
+      if (detail && live.transform !== undefined)
+        push(key, 'transform', detail.transform, live.transform)
+      if (detail && live.tilePath !== undefined)
+        push(key, 'tilePath', `${TILES}/${detail.path}/{z}/{x}/{y}.png`, live.tilePath)
     }
   }
   return out

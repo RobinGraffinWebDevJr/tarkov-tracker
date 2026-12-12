@@ -74,6 +74,10 @@ s'affichent ensuite dans l'onglet Quêtes.
   quêtes que tu comptes faire, elles sont mémorisées par mode de jeu.
 - **Histoire** : les étapes de l'histoire placées sur la carte. Les étapes dont la position n'est
   pas connue restent dans la liste avec leur description.
+- **Vue détaillée** : sur Customs, Usine, Réserve, Littoral, Forêt, Échangeur et Point zéro, la carte
+  s'affiche en vue de dessus réaliste (rez-de-chaussée, tuiles tarkov.dev). Le bouton **Vue schéma**
+  revient au plan dessiné, qui montre les limites et les zones dangereuses. Rues, Phare et Terminal
+  n'ont que le schéma.
 - Molette pour zoomer, glisser pour déplacer, double-clic pour recentrer, bouton **Plein écran**.
 - Cliquer un repère de quête met en évidence tout l'objectif.
 - Les étapes de l'histoire sans coordonnée publiée peuvent avoir un repère **approximatif** (cercle
