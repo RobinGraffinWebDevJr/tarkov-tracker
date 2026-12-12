@@ -1,7 +1,7 @@
 import { activatable, pressable } from '../a11y'
 import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests, setSharedMaps } from '../shared'
-import { fold, loadPlanned } from '../plannedQuests'
+import { fold, loadHidden, loadPlanned } from '../plannedQuests'
 import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { aspectRatio, project } from '../../../shared/mapview'
@@ -98,8 +98,14 @@ export default function MapsPage({
     pve: loadPlanned('pve', mode === 'pve' ? target?.quest : undefined)
   }))
   const planned = plannedAll[mode]
-  /** 'all' = toutes les quêtes en cours, sinon l'id d'une quête */
-  const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
+  /** Quêtes décochées, gardées par mode : une nouvelle quête s'affiche d'office */
+  const [hiddenAll, setHiddenAll] = useState<Record<GameMode, string[]>>(() => ({
+    regular: loadHidden('regular'),
+    pve: loadHidden('pve')
+  }))
+  const hidden = hiddenAll[mode]
+  /** Ouverte depuis l'onglet Quêtes : seule cette quête, tant qu'on ne touche pas aux cases */
+  const [only, setOnly] = useState(target?.quest ?? null)
   const [layers, setLayers] = useState<Layers>(() =>
     defaultLayers(target && { ...target, route: target.route !== undefined })
   )
@@ -201,6 +207,18 @@ export default function MapsPage({
     [allQuests, candidates, mapId]
   )
   const questsHere = [...new Map(mapObjectives.map((o) => [o.quest.id, o.quest])).values()]
+  const isShown = (id: string): boolean => (only ? id === only : !hidden.includes(id))
+  const shownQuests = questsHere.filter((q) => isShown(q.id)).length
+  /** Coche ou décoche des quêtes de cette map, sans toucher aux choix faits pour les autres */
+  const setShown = (ids: string[], shown: boolean): void => {
+    const base = only
+      ? [...new Set([...hidden, ...questsHere.map((q) => q.id)])].filter((id) => id !== only)
+      : hidden
+    const next = shown ? base.filter((id) => !ids.includes(id)) : [...new Set([...base, ...ids])]
+    localStorage.setItem(`hiddenQuests-${mode}`, JSON.stringify(next))
+    setHiddenAll((all) => ({ ...all, [mode]: next }))
+    setOnly(null)
+  }
   // Étape du Parcours : ses objectifs s'affichent même si la quête n'est pas « en cours » ici
   const legObjectives = useMemo(() => {
     const tasks = target?.route?.tasks
@@ -214,10 +232,12 @@ export default function MapsPage({
   }, [target, allQuests, mapId, map?.normalizedName])
   const shownObjectives = useMemo(() => {
     if (!layers.quests) return []
-    const base = mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
+    const base = mapObjectives.filter((o) =>
+      only ? o.quest.id === only : !hidden.includes(o.quest.id)
+    )
     const have = new Set(base.map((o) => o.objective.id))
     return [...base, ...legObjectives.filter((o) => !have.has(o.objective.id))]
-  }, [layers.quests, mapObjectives, questFilter, legObjectives])
+  }, [layers.quests, mapObjectives, only, hidden, legObjectives])
   // Tracé du raid : objectifs affichés enchaînés, sortie par le transit vers la map suivante (Parcours)
   const route = useMemo<RouteStep[]>(() => {
     if (!layers.route || !map) return []
@@ -287,9 +307,7 @@ export default function MapsPage({
   const [filtersOpen, setFiltersOpen] = useState(false)
   // Réglages qui s'écartent de l'affichage par défaut : rappelés sur le bouton « Filtres »
   const activeFilters =
-    (layers.story && storyFilter !== 'started' ? 1 : 0) +
-    (layers.quests && questFilter !== 'all' ? 1 : 0) +
-    (layers.labels ? 0 : 1)
+    (layers.story && storyFilter !== 'started' ? 1 : 0) + (layers.labels ? 0 : 1)
   const startedChapters = new Set(
     CHAPTERS.filter((c) => chapterProgress(c, story).status === 'started').map((c) => c.id)
   )
@@ -370,7 +388,10 @@ export default function MapsPage({
               Tracé du raid
             </Toggle>
             <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
-              Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
+              Quêtes
+              {questsHere.length
+                ? ` (${shownQuests < questsHere.length ? `${shownQuests}/` : ''}${questsHere.length})`
+                : ''}
             </Toggle>
             {map.view?.levels && map.view.levels.length > 1 && (
               <select
@@ -414,20 +435,6 @@ export default function MapsPage({
                   ))}
                 </select>
               )}
-              {layers.quests && questsHere.length > 0 && (
-                <select
-                  aria-label="Quête affichée"
-                  value={questFilter}
-                  onChange={(e) => setQuestFilter(e.target.value)}
-                >
-                  <option value="all">Toutes les quêtes ici</option>
-                  {questsHere.map((q) => (
-                    <option key={q.id} value={q.id}>
-                      {q.name}
-                    </option>
-                  ))}
-                </select>
-              )}
               <label className="muted">
                 <input type="checkbox" checked={layers.labels} onChange={() => toggle('labels')} />{' '}
                 Noms sur la carte
@@ -458,6 +465,9 @@ export default function MapsPage({
               map={map}
               layers={layers}
               objectives={shownObjectives}
+              questsHere={questsHere}
+              isShown={isShown}
+              onShow={setShown}
               route={route}
               unplaced={unplaced}
               hasActive={questProgress.active.length > 0}
@@ -465,7 +475,7 @@ export default function MapsPage({
               planned={planned.filter((id) => !activeQuests.includes(id))}
               onAdd={(id) => {
                 setPlannedSaved((p) => [...p, id])
-                setQuestFilter('all')
+                setShown([id], true)
               }}
               onRemove={(id) => setPlannedSaved((p) => p.filter((x) => x !== id))}
               story={storyShown}
@@ -857,6 +867,9 @@ function MapSidebar({
   map,
   layers,
   objectives,
+  questsHere,
+  isShown,
+  onShow,
   route,
   unplaced,
   hasActive,
@@ -871,6 +884,9 @@ function MapSidebar({
   map: MapInfo
   layers: Layers
   objectives: MapObjective[]
+  questsHere: Quest[]
+  isShown: (id: string) => boolean
+  onShow: (ids: string[], shown: boolean) => void
   route: RouteStep[]
   unplaced: { id: string; questId: string; quest: string; text: string }[]
   hasActive: boolean
@@ -901,6 +917,14 @@ function MapSidebar({
     : []
   const byQuest = new Map<string, MapObjective[]>()
   for (const o of objectives) byQuest.set(o.quest.id, [...(byQuest.get(o.quest.id) ?? []), o])
+  // Une quête décochée reste listée, sans ses objectifs, pour pouvoir la recocher. Les objectifs
+  // d'une étape du Parcours s'ajoutent à la liste même sans quête « en cours ».
+  const listed = [
+    ...questsHere,
+    ...[...byQuest.values()]
+      .map((o) => o[0].quest)
+      .filter((q) => !questsHere.some((h) => h.id === q.id))
+  ].map((quest) => ({ quest, objs: byQuest.get(quest.id) ?? [] }))
   return (
     <div className="map-side">
       {layers.story && (
@@ -1017,32 +1041,70 @@ function MapSidebar({
               + {q.name}
             </button>
           ))}
-          {byQuest.size === 0 && (
+          {questsHere.length > 1 && (
+            <div className="quest-all">
+              <button
+                className="link"
+                onClick={() =>
+                  onShow(
+                    questsHere.map((q) => q.id),
+                    true
+                  )
+                }
+              >
+                Tout cocher
+              </button>
+              <button
+                className="link"
+                onClick={() =>
+                  onShow(
+                    questsHere.map((q) => q.id),
+                    false
+                  )
+                }
+              >
+                Tout décocher
+              </button>
+            </div>
+          )}
+          {questsHere.length === 0 && byQuest.size === 0 && (
             <p className="muted">
               {hasActive
                 ? 'Aucun objectif positionné ici pour tes quêtes en cours.'
                 : 'Passe des quêtes « en cours » dans l’onglet Quêtes pour les voir ici.'}
             </p>
           )}
-          {[...byQuest.values()].map((objs) => (
-            <div key={objs[0].quest.id} className="quest-block">
+          {listed.map(({ quest, objs }) => (
+            <div key={quest.id} className="quest-block">
               <div className="quest-title">
-                {objs[0].quest.name}
-                {planned.includes(objs[0].quest.id) && (
+                {questsHere.some((q) => q.id === quest.id) ? (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={isShown(quest.id)}
+                      onChange={(e) => onShow([quest.id], e.target.checked)}
+                    />{' '}
+                    {quest.name}
+                  </label>
+                ) : (
+                  quest.name
+                )}
+                {planned.includes(quest.id) && (
                   <button
                     className="quest-remove"
                     title="Ne plus afficher cette quête"
-                    onClick={() => onRemove(objs[0].quest.id)}
+                    onClick={() => onRemove(quest.id)}
                   >
                     ×
                   </button>
                 )}
               </div>
-              {objs[0].quest.needs?.map((n) => (
-                <div key={n} className="needs">
-                  {n}
-                </div>
-              ))}
+              {objs.length > 0 &&
+                quest.needs?.map((n) => (
+                  <div key={n} className="needs">
+                    {n}
+                  </div>
+                ))}
               <ul>
                 {objs.map((o) => (
                   <li

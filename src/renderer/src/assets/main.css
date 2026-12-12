@@ -707,6 +707,14 @@ button.link {
 }
 
 /* Quêtes sur la carte */
+.quest-all {
+  display: flex;
+  gap: var(--space-4);
+  margin: 6px 0;
+}
+.quest-title label {
+  cursor: pointer;
+}
 :root {
   --quest: #ff8c42;
 }
