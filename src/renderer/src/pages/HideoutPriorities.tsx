@@ -39,7 +39,7 @@ export function LevelsEditor({
         const cur = progress.stationLevels[s.id] ?? 0
         const max = s.levels.length ? Math.max(...s.levels.map((l) => l.level)) : 0
         return (
-          <StationRow key={s.id} icon={s.imageLink} name={s.name}>
+          <StationRow key={s.id} stationId={s.id} icon={s.imageLink} name={s.name}>
             <Stepper label={s.name} value={cur} max={max} onChange={(v) => onLevel(s.id, v)} />
           </StationRow>
         )

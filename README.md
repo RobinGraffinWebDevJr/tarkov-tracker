@@ -91,6 +91,10 @@ L'icône de l'appli est un dessin original (`tools/icon/icon.svg`). Dans l'appli
 la remplacer par le portrait d'un boss (« Icône » en bas du menu) : les portraits sont téléchargés
 depuis tarkov.dev à l'exécution et ne font pas partie du dépôt.
 
+L'apparence se choisit aussi dans l'appli (« Thème » en bas du menu : cyberpunk par défaut, raid,
+dossier, HUD, affiche, classique). Des illustrations de fond peuvent être déposées dans
+`src/renderer/src/assets/art/` ; elles ne sont pas versionnées, par respect des droits des artistes.
+
 ## Licence
 
 [MIT](LICENSE). Le code est libre ; les contenus du jeu (noms, images, données) restent la

@@ -2,10 +2,12 @@ import { Banner, Seg } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import PriceDetail from '../components/PriceDetail'
+import SalesView from '../components/SalesView'
 import { formatRub } from '../../../shared/compute'
-import type { GameMode, MarketData, MarketItem } from '../../../shared/types'
+import type { GameMode, MarketData, MarketItem, PriceSearchItem } from '../../../shared/types'
 
-type View = 'favs' | 'top'
+type View = 'favs' | 'top' | 'sales'
 type Sort = 'avg' | 'perSlot' | 'change' | 'offers'
 type Category = 'all' | 'barter' | 'keys' | 'meds' | 'provisions'
 
@@ -43,21 +45,26 @@ function Change({ pct }: { pct: number | null }): React.JSX.Element {
 function Row({
   it,
   fav,
-  onToggle
+  onToggle,
+  onOpen
 }: {
   it: MarketItem
   fav: boolean
   onToggle: () => void
+  onOpen: () => void
 }): React.JSX.Element {
   return (
-    <tr>
+    <tr className="market-row" onClick={onOpen}>
       <td>
         <button
           className="link link-star"
           title={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
           aria-label={fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
           aria-pressed={fav}
-          onClick={onToggle}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggle()
+          }}
         >
           {fav ? '★' : '☆'}
         </button>
@@ -66,7 +73,10 @@ function Row({
         <div className="item">
           {it.iconLink && <img src={it.iconLink} alt="" />}
           <div>
-            <div>{it.name}</div>
+            {/* Le clic remonte à la ligne : le bouton sert au clavier */}
+            <button className="link market-name" aria-haspopup="dialog">
+              {it.name}
+            </button>
             <div className="stations">
               {it.slots} case{it.slots > 1 ? 's' : ''}
               {!it.onFlea && ' · hors flea (prix de référence)'}
@@ -74,15 +84,17 @@ function Row({
           </div>
         </div>
       </td>
-      <td className="num">{price(it.avg24h)}</td>
-      <td className="num">{price(it.avg24h === null ? null : Math.round(it.avg24h / it.slots))}</td>
-      <td className="num">
+      <td className="num major">{price(it.avg24h)}</td>
+      <td className="num minor">
+        {price(it.avg24h === null ? null : Math.round(it.avg24h / it.slots))}
+      </td>
+      <td className="num minor">
         {price(it.low24h)} – {price(it.high24h)}
       </td>
       <td className="num">
         <Change pct={it.change48hPct} />
       </td>
-      <td className="num">{it.offers}</td>
+      <td className="num minor">{it.offers}</td>
     </tr>
   )
 }
@@ -126,6 +138,15 @@ export default function MarketPage(): React.JSX.Element {
   const [category, setCategory] = useState<Category>('all')
   const [fleaOnly, setFleaOnly] = useState(true)
   const [minOffers, setMinOffers] = useState(3)
+  /** Objet dont la fiche (courbe de la semaine) est ouverte */
+  const [detail, setDetail] = useState<MarketItem | null>(null)
+  const [toSell, setToSell] = useState<PriceSearchItem | null>(null)
+
+  const sell = (it: MarketItem): void => {
+    setToSell({ id: it.id, name: it.name, iconLink: it.iconLink, price: it.low24h ?? it.avg24h })
+    setDetail(null)
+    setView('sales')
+  }
 
   const refresh = useCallback(
     async (force: boolean) => {
@@ -217,11 +238,17 @@ export default function MarketPage(): React.JSX.Element {
   )
 
   const list = (rows: MarketItem[]): React.JSX.Element => (
-    <table>
+    <table className="market-table">
       {head}
       <tbody>
         {rows.map((it) => (
-          <Row key={it.id} it={it} fav={favs.includes(it.id)} onToggle={() => toggleFav(it.id)} />
+          <Row
+            key={it.id}
+            it={it}
+            fav={favs.includes(it.id)}
+            onToggle={() => toggleFav(it.id)}
+            onOpen={() => setDetail(it)}
+          />
         ))}
       </tbody>
     </table>
@@ -234,10 +261,14 @@ export default function MarketPage(): React.JSX.Element {
         <Seg
           label="Vue"
           value={view}
-          onChange={setView}
+          onChange={(v) => {
+            setToSell(null)
+            setView(v)
+          }}
           options={[
             ['favs', 'Mes favoris'],
-            ['top', 'Classement']
+            ['top', 'Classement'],
+            ['sales', 'Mes ventes']
           ]}
         />
         <span className="spacer" />
@@ -248,14 +279,21 @@ export default function MarketPage(): React.JSX.Element {
 
       {data?.error && <Banner>Prix indisponibles ou anciens : {data.error}</Banner>}
       <p className="muted">
+        {view !== 'sales' && (
+          <>
+            <b className="hint">
+              Clique sur un objet pour savoir si c&apos;est le moment de vendre.
+            </b>{' '}
+          </>
+        )}
         {data && data.fetchedAt
           ? `Prix de tarkov.dev, mis à jour à ${new Date(data.fetchedAt).toLocaleTimeString('fr-FR')}${data.fromCache ? ' (cache)' : ''}.`
-          : 'Chargement des prix…'}{' '}
-        Le prix par case est le prix moyen divisé par la taille de l&apos;objet : c&apos;est ce qui
-        compte quand ton sac est plein.
+          : 'Chargement des prix…'}
       </p>
 
-      <div className="topbar">
+      {view === 'sales' && <SalesView key={mode} mode={mode} initial={toSell} />}
+
+      <div className="topbar" hidden={view === 'sales'}>
         <input
           type="search"
           aria-label="Chercher un objet"
@@ -333,6 +371,18 @@ export default function MarketPage(): React.JSX.Element {
           </p>
           {list(top)}
         </>
+      )}
+
+      {detail && (
+        <PriceDetail
+          mode={mode}
+          itemId={detail.id}
+          name={detail.name}
+          iconLink={detail.iconLink}
+          onFlea={detail.onFlea}
+          onClose={() => setDetail(null)}
+          onSell={() => sell(detail)}
+        />
       )}
     </>
   )

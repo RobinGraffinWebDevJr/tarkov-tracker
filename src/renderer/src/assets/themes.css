@@ -1,0 +1,470 @@
+/*
+ * Thèmes visuels. Chaque thème est un jeu de variables (data-theme sur <html>) ; les valeurs d'origine
+ * (thème « classique ») vivent dans :root de main.css. Les couleurs des données (marqueurs de map, quêtes,
+ * tuiles de jeu) ne changent pas d'un thème à l'autre.
+ */
+:root {
+  --font-num: inherit;
+  --heading-transform: none;
+  --heading-spacing: normal;
+  --art-opacity: 0;
+  --art-filter: none;
+  --art-width: 340px;
+  --art-mask: none;
+}
+
+/* ================================================================ CYBERPUNK (défaut) */
+:root[data-theme='cyberpunk'] {
+  --bg: #0d0a17;
+  --panel: #161129;
+  --panel-2: #1f1838;
+  --border: #33265f;
+  --text: #e8e4f5;
+  --muted: #9088b0;
+  --accent: #22e0ff;
+  --accent-2: #ff2e88;
+  --on-accent: #04141a;
+  --num: #f5e642;
+  --bg-deep: #07050f;
+  --sunk: #110c20;
+  --sunk-2: #150f29;
+  --line-soft: #2b2150;
+  --line-faint: #231a42;
+  --overlay-bg: rgba(13, 10, 23, 0.94);
+  --ok-bg: #0f2a26;
+  --ok-border: #1f6b5a;
+  --sidebar-bg: #0a0713;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --font-body: 'Rajdhani', system-ui, sans-serif;
+  --font-display: 'Rajdhani', system-ui, sans-serif;
+  --font-num: 'Share Tech Mono', ui-monospace, monospace;
+  --heading-transform: uppercase;
+  --heading-spacing: 2px;
+  --bg-image:
+    linear-gradient(#ffffff05 1px, transparent 1px) 0 0 / 100% 34px,
+    linear-gradient(90deg, #ffffff05 1px, transparent 1px) 0 0 / 34px 100%,
+    radial-gradient(ellipse at 100% 0, #2a0f3d 0, transparent 55%),
+    radial-gradient(ellipse at 0 100%, #07263a 0, transparent 50%);
+  --art-opacity: 0.22;
+  --art-filter: drop-shadow(-5px 0 0 #ff2e8888) drop-shadow(5px 0 0 #22e0ff88);
+  --accent-grad: linear-gradient(90deg, #ff2e88, #22e0ff);
+  color: #e8e4f5;
+}
+
+/* ================================================================ RAID TERMINAL */
+:root[data-theme='raid'] {
+  --bg: #101210;
+  --panel: #181b17;
+  --panel-2: #20241e;
+  --border: #2f342b;
+  --text: #e4e1d3;
+  --muted: #8d9282;
+  --accent: #c8a64b;
+  --accent-2: #7d8f4f;
+  --on-accent: #111111;
+  --num: #c8a64b;
+  --bg-deep: #0a0c09;
+  --sunk: #12150f;
+  --sunk-2: #151912;
+  --line-soft: #2a2e26;
+  --line-faint: #21251c;
+  --overlay-bg: rgba(16, 18, 16, 0.94);
+  --sidebar-bg: #0c0e0b;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --font-body: 'Rajdhani', system-ui, sans-serif;
+  --font-display: 'Saira Condensed', 'Rajdhani', sans-serif;
+  --font-num: 'Share Tech Mono', ui-monospace, monospace;
+  --heading-transform: uppercase;
+  --heading-spacing: 2px;
+  --bg-image:
+    repeating-linear-gradient(60deg, transparent 0 28px, #ffffff06 28px 29px),
+    repeating-linear-gradient(-60deg, transparent 0 28px, #ffffff06 28px 29px);
+  --art-opacity: 0.16;
+  --art-filter: grayscale(1);
+  --accent-grad: linear-gradient(90deg, #c8a64b, #7d8f4f);
+  color: #e4e1d3;
+}
+
+/* ================================================================ DOSSIER PRAPOR */
+:root[data-theme='dossier'] {
+  --bg: #1b160f;
+  --panel: #262015;
+  --panel-2: #302819;
+  --border: #4d3f29;
+  --text: #e9dfc6;
+  --muted: #a39370;
+  --accent: #d9ccaa;
+  --accent-2: #d2473a;
+  --on-accent: #1a140b;
+  --num: #e8a76a;
+  --bg-deep: #120e09;
+  --sunk: #1d1810;
+  --sunk-2: #211b12;
+  --line-soft: #3f3423;
+  --line-faint: #33291b;
+  --overlay-bg: rgba(27, 22, 15, 0.95);
+  --warn-bg: #3b2a1c;
+  --sidebar-bg: #14100b;
+  --radius: 1px;
+  --radius-sm: 1px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --font-body: 'Courier Prime', ui-monospace, monospace;
+  --font-display: 'Special Elite', 'Courier Prime', monospace;
+  --font-num: 'Courier Prime', ui-monospace, monospace;
+  --bg-image: radial-gradient(ellipse at 30% 0, #2b2419, transparent 70%);
+  --art-opacity: 0.26;
+  --art-filter: sepia(1) contrast(1.1);
+  color: #e9dfc6;
+}
+
+/* ================================================================ HUD NOCTURNE */
+:root[data-theme='hud'] {
+  --bg: #04090a;
+  --panel: #07160f;
+  --panel-2: #0b2217;
+  --border: #1a6b47;
+  --text: #bdf2d6;
+  --muted: #5fa583;
+  --accent: #3dffa0;
+  --accent-2: #ffb02e;
+  --on-accent: #02130b;
+  --num: #ffb02e;
+  --bg-deep: #020605;
+  --sunk: #05110b;
+  --sunk-2: #07150e;
+  --line-soft: #12503a;
+  --line-faint: #0d3b2a;
+  --overlay-bg: rgba(4, 9, 10, 0.95);
+  --ok-bg: #0b2a1a;
+  --ok-border: #1a8f5c;
+  --sidebar-bg: #040d08;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --font-body: 'Share Tech Mono', ui-monospace, monospace;
+  --font-display: 'Rajdhani', system-ui, sans-serif;
+  --font-num: 'Share Tech Mono', ui-monospace, monospace;
+  --heading-transform: uppercase;
+  --heading-spacing: 3px;
+  --bg-image:
+    repeating-linear-gradient(transparent 0 3px, #00ff8805 3px 4px),
+    radial-gradient(ellipse at 50% 0, #06241a, transparent 70%);
+  --art-opacity: 0.12;
+  --art-filter: hue-rotate(60deg) saturate(3) brightness(1.3);
+  color: #bdf2d6;
+}
+
+/* ================================================================ AFFICHE */
+:root[data-theme='affiche'] {
+  --bg: #15110f;
+  --panel: #1f1813;
+  --panel-2: #2a2018;
+  --border: #3d2d21;
+  --text: #f1e6d2;
+  --muted: #a8967f;
+  --accent: #e2692a;
+  --accent-2: #f3a14a;
+  --on-accent: #1a0e06;
+  --num: #f3a14a;
+  --bg-deep: #0e0b09;
+  --sunk: #19130f;
+  --sunk-2: #1c1511;
+  --line-soft: #35271d;
+  --line-faint: #2a1f17;
+  --overlay-bg: rgba(21, 17, 15, 0.94);
+  --sidebar-bg: #120e0c;
+  --radius: 999px;
+  --radius-sm: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 14px;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Oswald', 'Inter', sans-serif;
+  --font-num: 'Inter', system-ui, sans-serif;
+  --heading-transform: uppercase;
+  --heading-spacing: 1px;
+  --bg-image: linear-gradient(120deg, #1b1511 0%, transparent 60%);
+  --art-opacity: 0.55;
+  --art-width: 62%;
+  --art-mask: linear-gradient(90deg, transparent, #000 45%);
+  --accent-grad: linear-gradient(90deg, #e2692a, #f3a14a);
+  color: #f1e6d2;
+}
+:root[data-theme='affiche'] input[type='number'],
+:root[data-theme='affiche'] select {
+  border-radius: var(--radius-sm);
+}
+
+/* ================================================================ formes communes (hors classique) */
+:root:not([data-theme='classique'])
+  :is(.topbar h2, .sidebar h1, .zone h3, th, .card .label, .nav-title) {
+  font-family: var(--font-display);
+  text-transform: var(--heading-transform);
+  letter-spacing: var(--heading-spacing);
+}
+:root:not([data-theme='classique']) .topbar h2 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+:root:not([data-theme='classique']) .card .value,
+:root:not([data-theme='classique']) :is(td.num, th.num) {
+  font-family: var(--font-num);
+  color: var(--num);
+}
+:root:not([data-theme='classique']) .card .value {
+  font-size: 26px;
+}
+:root:not([data-theme='classique']) .sidebar .nav {
+  text-transform: var(--heading-transform);
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+:root:not([data-theme='classique']) .sidebar h1 {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+}
+:root:not([data-theme='classique']) .sidebar h1::after {
+  content: '// compagnon de raid';
+  display: block;
+  margin-top: 6px;
+  font: 400 10px var(--font-num);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+:root:not([data-theme='classique']) button.active,
+:root:not([data-theme='classique']) button.update {
+  font-weight: 700;
+}
+/* Sélecteur de thème */
+.theme-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.theme-picker select {
+  width: 100%;
+}
+
+/* ================================================================ découpes en biseau (cyberpunk, raid) */
+:root:is([data-theme='cyberpunk'], [data-theme='raid']) .card,
+:root:is([data-theme='cyberpunk'], [data-theme='raid']) .zone {
+  position: relative;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+:root:is([data-theme='cyberpunk'], [data-theme='raid']) .card::before,
+:root:is([data-theme='cyberpunk'], [data-theme='raid']) .zone::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36px;
+  height: 3px;
+  background: var(--accent);
+}
+:root:is([data-theme='cyberpunk'], [data-theme='raid']) .sidebar .nav,
+:root:is([data-theme='cyberpunk'], [data-theme='raid']) button.update {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+/* ================================================================ cyberpunk : détails */
+:root[data-theme='cyberpunk'] .sidebar h1 {
+  color: #fff;
+  text-shadow:
+    2px 0 var(--accent-2),
+    -2px 0 var(--accent);
+}
+:root[data-theme='cyberpunk'] .sidebar h1::after {
+  color: var(--accent);
+  text-shadow: none;
+}
+:root[data-theme='cyberpunk'] .sidebar::after {
+  content: '';
+  height: 3px;
+  margin: 12px -12px -16px;
+  background: var(--accent-grad);
+}
+:root[data-theme='cyberpunk'] .topbar h2 {
+  color: #fff;
+}
+:root[data-theme='cyberpunk'] .topbar h2::after {
+  content: '';
+  display: block;
+  width: 70px;
+  height: 4px;
+  margin-top: 8px;
+  background: var(--accent-grad);
+  box-shadow: 0 0 10px #ff2e8855;
+}
+:root[data-theme='cyberpunk'] .sidebar .nav-group .nav.active {
+  background: linear-gradient(90deg, var(--accent-2), #a31fd1);
+  color: #fff;
+  border-color: transparent;
+}
+:root[data-theme='cyberpunk'] .card:hover,
+:root[data-theme='cyberpunk'] .zone:hover {
+  border-color: var(--accent);
+}
+:root[data-theme='cyberpunk'] button:not(:disabled):hover {
+  box-shadow: 0 0 10px #22e0ff44;
+}
+
+/* ================================================================ raid : détails */
+:root[data-theme='raid'] .sidebar {
+  border-right: 2px solid var(--accent);
+}
+:root[data-theme='raid'] .sidebar h1 {
+  color: var(--accent);
+}
+:root[data-theme='raid'] .sidebar .nav-group .nav.active {
+  background: linear-gradient(90deg, #c8a64b30, transparent);
+  color: var(--accent);
+  border-color: transparent;
+}
+
+/* ================================================================ dossier : détails */
+:root[data-theme='dossier'] .sidebar h1 {
+  color: #d9ccaa;
+  border: 2px solid #d9ccaa;
+  padding: 8px;
+  transform: rotate(-2deg);
+}
+:root[data-theme='dossier'] .sidebar h1::after {
+  color: #d2473a;
+}
+:root[data-theme='dossier'] .topbar h2 {
+  color: #d9ccaa;
+}
+:root[data-theme='dossier'] .topbar h2::after {
+  content: 'confidentiel';
+  display: inline-block;
+  margin-left: 14px;
+  padding: 1px 8px;
+  border: 2px solid #d2473a;
+  color: #d2473a;
+  font-size: 12px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transform: rotate(-5deg);
+  vertical-align: middle;
+}
+:root[data-theme='dossier'] .sidebar .nav-group .nav.active {
+  background: #d9ccaa;
+  color: #2a2217;
+}
+:root[data-theme='dossier'] .card {
+  box-shadow: 3px 4px 0 #0009;
+  border-left: 3px solid var(--accent-2);
+}
+
+/* ================================================================ hud : détails */
+:root[data-theme='hud'] .sidebar h1 {
+  color: var(--accent);
+  text-shadow: 0 0 8px #3dffa066;
+}
+:root[data-theme='hud'] .topbar h2 {
+  color: var(--accent);
+  text-shadow: 0 0 10px #3dffa066;
+}
+:root[data-theme='hud'] .card {
+  position: relative;
+  border-color: var(--border);
+}
+:root[data-theme='hud'] .card::before,
+:root[data-theme='hud'] .card::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--accent);
+}
+:root[data-theme='hud'] .card::before {
+  top: -1px;
+  left: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+:root[data-theme='hud'] .card::after {
+  right: -1px;
+  bottom: -1px;
+  border-left: 0;
+  border-top: 0;
+}
+:root[data-theme='hud'] .sidebar .nav-group .nav.active {
+  box-shadow: 0 0 12px #3dffa044;
+}
+
+/* ================================================================ affiche : détails */
+:root[data-theme='affiche'] .sidebar h1 {
+  color: var(--text);
+}
+:root[data-theme='affiche'] .sidebar .nav {
+  border-radius: 999px;
+}
+:root[data-theme='affiche'] .sidebar .nav-group .nav.active {
+  box-shadow: 0 4px 16px #e2692a55;
+}
+:root[data-theme='affiche'] .topbar h2 {
+  font-size: 40px;
+}
+
+/* ================================================================ illustration de fond (PageArt) */
+.page-art {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: var(--art-width);
+  height: min(100%, 520px);
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--art-opacity);
+  filter: var(--art-filter);
+  -webkit-mask-image: var(--art-mask);
+  mask-image: var(--art-mask);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  color: var(--accent);
+}
+.page-art img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: bottom right;
+}
+.page-art svg {
+  width: min(70%, 320px);
+  height: auto;
+  max-height: 100%;
+}
+.app.raid-mode .page-art {
+  display: none;
+}
+
+/* Champs de texte et de recherche : sans cette règle, ils restent blancs sur les fonds sombres */
+:root:not([data-theme='classique'])
+  input:is([type='text'], [type='search'], [type='password'], :not([type])),
+:root:not([data-theme='classique']) textarea {
+  background: var(--bg-deep);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+}

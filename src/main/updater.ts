@@ -7,6 +7,7 @@ import { spawn } from 'child_process'
 import { Readable } from 'stream'
 import { pipeline } from 'stream/promises'
 import { isNewer } from '../shared/version'
+import { REPO } from '../shared/trackerlog'
 import { UPDATE_SCRIPT, updateScriptArgs } from '../shared/updatescript'
 import type { UpdateState } from '../shared/types'
 
@@ -18,7 +19,6 @@ import type { UpdateState } from '../shared/types'
  * Actif uniquement pour l'exe portable Windows (variable PORTABLE_EXECUTABLE_FILE posée par
  * electron-builder) ; en développement, rien ne se passe.
  */
-const REPO = 'RobinGraffinWebDevJr/tarkov-tracker'
 const LATEST = `https://api.github.com/repos/${REPO}/releases/latest`
 const ASSET = 'tarkov-tracker-windows-x64.exe'
 /** Bien sous la limite de l'API GitHub sans compte (60 requêtes par heure). */

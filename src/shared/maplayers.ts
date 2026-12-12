@@ -5,6 +5,8 @@ export interface MapLayers {
   shared: boolean
   transits: boolean
   quests: boolean
+  /** Tracé du raid : chemin pointillé entre les objectifs de la map */
+  route: boolean
   story: boolean
   labels: boolean
 }
@@ -14,6 +16,8 @@ export interface LayerTarget {
   quest?: string
   story?: string
   raid?: boolean
+  /** Ouverte depuis la page Parcours : on affiche le tracé du raid */
+  route?: boolean
 }
 
 /**
@@ -27,7 +31,8 @@ export function defaultLayers(target?: LayerTarget): MapLayers {
     scav: target?.raid === true,
     shared: true,
     transits: false,
-    quests: target?.quest !== undefined,
+    quests: target?.quest !== undefined || target?.route === true,
+    route: target?.route === true,
     story: target?.story !== undefined,
     labels: true
   }

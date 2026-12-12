@@ -871,7 +871,7 @@ export const MASTERY_CATEGORIES: MasteryCategory[] = [
       { name: 'AA-12', level2: 300, level3: 650 },
       { name: 'M3 Super 90', level2: 350, level3: 450 },
       { name: 'M590A1', level2: 100, level3: 200 },
-      { name: 'M870', level2: 400, level3: 800 },
+      { name: 'M870', level2: 100, level3: 200 },
       { name: 'MP-133', level2: 150, level3: 200 },
       { name: 'MP-153', level2: 1500, level3: 2200 },
       { name: '155', level2: 1500, level3: 2200 },
@@ -893,7 +893,7 @@ export const MASTERY_CATEGORIES: MasteryCategory[] = [
       { name: 'M1A', level2: 275, level3: 400 },
       { name: 'Mk-18', level2: 100, level3: 200 },
       { name: 'RSASS', level2: 175, level3: 300 },
-      { name: 'SR-25', level2: 350, level3: 300 },
+      { name: 'SR-25', level2: 350, level3: 500 },
       { name: 'SVDS', level2: 250, level3: 300 },
       { name: 'VSS Vintorez', level2: 275, level3: 500 }
     ]

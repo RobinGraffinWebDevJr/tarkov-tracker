@@ -20,15 +20,27 @@ import type {
   TasksData,
   UpdateState
 } from '../shared/types'
+import type { PriceHistoryData, SaleView } from '../shared/sales'
 import type { StoryProgress } from '../shared/story/model.ts'
 import type { KeepEntry, KeepFilters } from '../shared/keep'
 import type { LogDataView } from '../shared/logdata'
 import type { BossIcon } from '../shared/bossicons'
+import type { ChangelogData } from '../shared/changelog'
+import type { TrackerLogData } from '../shared/trackerlog'
+import type { DeeplResult, DeeplStatus } from '../shared/deepl'
 
 // Custom APIs for renderer
 const api = {
   getHideout: (mode: GameMode, force = false): Promise<HideoutData> =>
     ipcRenderer.invoke('hideout:get', mode, force),
+  getChangelog: (force = false): Promise<ChangelogData> =>
+    ipcRenderer.invoke('changelog:get', force),
+  getTrackerLog: (force = false): Promise<TrackerLogData> =>
+    ipcRenderer.invoke('trackerlog:get', force),
+  getDeeplStatus: (): Promise<DeeplStatus> => ipcRenderer.invoke('deepl:status'),
+  setDeeplKey: (key: string): Promise<DeeplStatus> => ipcRenderer.invoke('deepl:set-key', key),
+  clearDeeplKey: (): Promise<void> => ipcRenderer.invoke('deepl:clear-key'),
+  translateChangelog: (): Promise<DeeplResult> => ipcRenderer.invoke('changelog:translate'),
   getMaps: (mode: GameMode, force = false): Promise<MapsData> =>
     ipcRenderer.invoke('maps:get', mode, force),
   getMapImage: (name: string, level = 0): Promise<string | null> =>
@@ -140,6 +152,20 @@ const api = {
     const handler = (): void => cb()
     ipcRenderer.on('pricealerts:changed', handler)
     return () => ipcRenderer.removeListener('pricealerts:changed', handler)
+  },
+  listSales: (mode: GameMode): Promise<SaleView[]> => ipcRenderer.invoke('sales:list', mode),
+  addSale: (
+    mode: GameMode,
+    s: { itemId: string; name: string; quantity: number; target: number }
+  ): Promise<boolean> => ipcRenderer.invoke('sales:add', mode, s),
+  removeSale: (mode: GameMode, id: string): Promise<void> =>
+    ipcRenderer.invoke('sales:remove', mode, id),
+  getPriceHistory: (mode: GameMode, itemId: string): Promise<PriceHistoryData> =>
+    ipcRenderer.invoke('sales:history', mode, itemId),
+  onSalesChanged: (cb: () => void): (() => void) => {
+    const handler = (): void => cb()
+    ipcRenderer.on('sales:changed', handler)
+    return () => ipcRenderer.removeListener('sales:changed', handler)
   },
   getLastPrice: (): Promise<PriceCheckResult | null> => ipcRenderer.invoke('price:last'),
   testPrice: (): Promise<void> => ipcRenderer.invoke('price:test'),

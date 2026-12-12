@@ -18,6 +18,8 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
     'maps-cache-v4-pve.json',
     'maps-cache-v5-pve.json',
     'hideout-cache-regular.json',
+    'changelog-cache-v1.json',
+    'changelog-cache-v2.json',
     'gamelog-settings.json'
   ]
   assert.deepEqual(obsoleteCaches(names), [
@@ -30,6 +32,7 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
     'quests-cache-v4-regular.json',
     'quests-cache-v5-regular.json',
     'maps-cache-v3-pve.json',
-    'maps-cache-v4-pve.json'
+    'maps-cache-v4-pve.json',
+    'changelog-cache-v1.json'
   ])
 })

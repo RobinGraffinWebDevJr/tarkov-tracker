@@ -1,3 +1,4 @@
+import { GAME_COLORS, type GameColorName } from '../../shared/colors'
 import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
 import MarketPage from './pages/MarketPage'
@@ -11,6 +12,10 @@ import LootPage from './pages/LootPage'
 import PlannerPage from './pages/PlannerPage'
 import SkillsPage from './pages/SkillsPage'
 import JournalPage from './pages/JournalPage'
+import ChangelogPage from './pages/ChangelogPage'
+import { isUnseen, markSeen, useLatestBuild, useSeenBuild } from './changelogSeen'
+import ThemePicker from './components/ThemePicker'
+import PageArt from './components/PageArt'
 import IconPicker from './components/IconPicker'
 import ErrorBoundary from './components/ErrorBoundary'
 import ProfileBar from './components/ProfileBar'
@@ -32,11 +37,13 @@ type Tab =
   | 'loot'
   | 'price'
   | 'journal'
+  | 'changelog'
 
 /** Les 12 écrans, regroupés : tous restent à un clic */
-const NAV: { title: string; items: [Tab, string][] }[] = [
+const NAV: { title: string; color: GameColorName; items: [Tab, string][] }[] = [
   {
     title: 'Progression',
+    color: 'orange',
     items: [
       ['quests', 'Quêtes'],
       ['planner', 'Parcours'],
@@ -47,15 +54,18 @@ const NAV: { title: string; items: [Tab, string][] }[] = [
   },
   {
     title: 'Terrain',
+    color: 'green',
     items: [
       ['maps', 'Maps'],
       ['keep', 'À garder'],
       ['loot', 'Loot'],
-      ['journal', 'Journal de jeu']
+      ['journal', 'Journal de jeu'],
+      ['changelog', 'Nouveautés']
     ]
   },
   {
     title: 'Économie',
+    color: 'blue',
     items: [
       ['market', 'Marché'],
       ['price', 'Prix'],
@@ -67,6 +77,10 @@ const NAV: { title: string; items: [Tab, string][] }[] = [
 function App(): React.JSX.Element {
   const { setMode } = useGameMode()
   const [tab, setTab] = useState<Tab>('hideout')
+  /** Dernier build du changelog : un build plus récent que le dernier vu allume le repère « nouveau » */
+  const latestBuild = useLatestBuild()
+  const seenBuild = useSeenBuild()
+  const newBuild = latestBuild !== null && isUnseen(latestBuild, seenBuild)
   /** Map et quête (ou étape de l'histoire) à ouvrir depuis les onglets Quêtes et Histoire */
   /** Raid suivi : l'interface s'épure sur l'onglet Maps */
   const [raidOn, setRaidOn] = useState(false)
@@ -90,6 +104,10 @@ function App(): React.JSX.Element {
   const [update, setUpdate] = useState<UpdateState | null>(null)
   // Avertissements du processus principal : progression restaurée, sauvegarde impossible…
   const [warnings, setWarnings] = useState<string[]>([])
+  useEffect(() => {
+    // Premier lancement : rien n'est « nouveau », on part du build actuel
+    if (latestBuild && localStorage.getItem('changelogSeen') === null) markSeen(latestBuild)
+  }, [latestBuild])
   useEffect(() => {
     let alive = true
     void window.api
@@ -130,12 +148,24 @@ function App(): React.JSX.Element {
   }, [])
   return (
     <div className={`app ${raidOn && tab === 'maps' ? 'raid-mode' : ''}`}>
+      <PageArt page={tab} />
       <aside className="sidebar">
         <h1>TARKOV TRACKER</h1>
         <ProfileBar />
         <nav aria-label="Sections">
           {NAV.map((g) => (
-            <div className="nav-group" key={g.title} role="group" aria-label={g.title}>
+            <div
+              className="nav-group"
+              key={g.title}
+              role="group"
+              aria-label={g.title}
+              style={
+                {
+                  '--group-bg': GAME_COLORS[g.color].bg,
+                  '--group-edge': GAME_COLORS[g.color].edge
+                } as React.CSSProperties
+              }
+            >
               <div className="nav-title">{g.title}</div>
               {g.items.map(([id, label]) => (
                 <button
@@ -145,6 +175,7 @@ function App(): React.JSX.Element {
                   onClick={() => go(id)}
                 >
                   {label}
+                  {id === 'changelog' && newBuild && <span className="badge new">nouveau</span>}
                   {id === 'scan' && analysis.busy && (
                     <span className="muted" style={{ display: 'block', fontSize: 11 }}>
                       analyse en cours…{' '}
@@ -157,6 +188,7 @@ function App(): React.JSX.Element {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <ThemePicker />
           <IconPicker />
           {update?.kind === 'available' && (
             <button className="update" onClick={() => void window.api.installUpdate()}>
@@ -206,12 +238,13 @@ function App(): React.JSX.Element {
         )}
         {page('hideout', <HideoutPage />)}
         {page('journal', <JournalPage />)}
+        {page('changelog', <ChangelogPage />)}
         {page(
           'maps',
           <MapsPage
             key={
               mapTarget
-                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story ?? (mapTarget.key && `k:${mapTarget.key}`) ?? (mapTarget.loot && `l:${mapTarget.loot}`)}-${mapTarget.raid ? 'raid' : ''}`
+                ? `${mapTarget.map}-${mapTarget.quest ?? mapTarget.story ?? (mapTarget.key && `k:${mapTarget.key}`) ?? (mapTarget.loot && `l:${mapTarget.loot}`)}-${mapTarget.raid ? 'raid' : ''}${mapTarget.route ? '-route' : ''}`
                 : 'maps'
             }
             target={mapTarget}
@@ -239,8 +272,8 @@ function App(): React.JSX.Element {
         {page(
           'planner',
           <PlannerPage
-            onOpenMap={(map) => {
-              setMapTarget({ map })
+            onOpenMap={(map, nextTransit, tasks) => {
+              setMapTarget({ map, route: { exit: nextTransit, tasks } })
               setTab('maps')
             }}
           />

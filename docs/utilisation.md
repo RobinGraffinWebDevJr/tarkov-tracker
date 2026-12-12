@@ -8,6 +8,33 @@ mises en cache sur ton disque.
 Chaque onglet a son sélecteur **PvP / PvE**. La progression (planque, quêtes, histoire) est
 enregistrée séparément pour chaque mode.
 
+## Apparence : thèmes et illustrations
+
+Le menu **« Thème »**, en bas de la barre latérale, change l'allure de toute l'appli (pas les
+données) : **Cyberpunk** (par défaut), **Raid Terminal**, **Dossier Prapor**, **HUD nocturne**,
+**Affiche** et **Classique** (le look d'origine). Le choix est retenu d'une session à l'autre et
+s'applique aussi à la fenêtre du raccourci prix.
+
+Chaque page peut aussi afficher une illustration en fond, discrète et derrière le contenu. Elles se
+déposent dans `src/renderer/src/assets/art/` (voir le `README.md` du dossier) : `quests.webp`,
+`hideout.webp`… ou `default.webp` pour toutes les pages. Sans image, un emblème neutre s'affiche.
+Ces images ne sont pas versionnées.
+
+## Marché
+
+### Courbe de la semaine et mes ventes
+
+Dans le Marché, un **clic sur un objet** ouvre sa fiche dans une fenêtre : d'abord le **conseil**
+(bon moment pour vendre, mieux vaut attendre, ou prix dans la moyenne), puis le prix actuel, les
+repères de la semaine et la courbe sur 7 jours. Le conseil change quand le prix du moment s'écarte
+d'au moins 5 % du prix habituel de la semaine. Échap ou un clic à côté ferme la fenêtre.
+
+La vue **« Mes ventes »** suit ce que tu veux vendre : objet, quantité et ton prix à l'unité.
+**Attends** tant que le marché est sous ton prix, **Vends** dès qu'il l'atteint. Une notification
+arrive à chaque changement, tant que l'appli est ouverte. Un objet aussi demandé par une quête, la
+planque ou l'histoire est signalé. La liste est saisie à la main (l'appli ne lit pas tes ventes dans
+le jeu) et séparée entre PvP et PvE.
+
 ## Planque
 
 Liste, module par module, ce qu'il te manque pour monter la planque, avec le coût estimé au prix
@@ -85,10 +112,23 @@ reliées par un **transit** sont enchaînées dans le même raid, pour en faire 
 
 - Le résumé compare le nombre de raids obtenu à celui qu'il faudrait en faisant une map par raid.
 - Chaque étape donne les objectifs, les prérequis (clés, tenue, heure du raid) et l'arrivée par le
-  transit ; « Voir la carte » ouvre la map concernée.
+  transit ; « Voir la carte » ouvre la map concernée **avec le tracé du raid** (voir ci-dessous).
 - Les objectifs sans map précise sont listés à part : ils se font dans n'importe quel raid.
 - Les quêtes terminées et les objectifs facultatifs ne comptent pas. Une quête verrouillée est
   signalée.
+
+### Tracé sur la carte
+
+« Voir la carte » dessine sur la map un **chemin en pointillés** qui enchaîne les objectifs de la
+quête, numérotés dans l'ordre, jusqu'au **transit vers la map suivante** du raid (ou, à défaut,
+l'extract le plus proche). Le calque « Tracé du raid » se coche ou se décoche dans les filtres de
+la carte, et le panneau de droite liste les étapes avec la longueur estimée.
+
+- Une étape près d'une **porte à clé** est signalée (pastille orange) ; si la clé est **marquée**,
+  elle est en doré, avec le nom de la clé.
+- Le chemin est une **estimation** (on part de l'objectif le plus éloigné de la sortie, puis on va
+  au plus proche) : le jeu ne publie ni point d'arrivée ni itinéraire, ajuste selon ton spawn.
+- Seuls les objectifs qui ont une position connue sont tracés ; les autres restent dans la liste.
 
 Le parcours est une suggestion : il suit les transits des données publiques et ne tient pas compte
 de ton équipement ni de l'ordre idéal dans chaque map.
@@ -176,6 +216,19 @@ raid.
 3. Lance un raid : le panneau affiche le mode, la map et le dernier événement lu.
 
 La position du joueur sur la carte n'est pas disponible : elle ne figure pas dans les logs.
+
+## Nouveautés
+
+L'onglet **Nouveautés** (groupe Terrain) a deux vues. **Du tracker** : l'historique des versions de l'appli, en français, avec la version installée repérée. **Du jeu** : reprend le changelog du jeu depuis le wiki Escape
+from Tarkov : pour chaque version, les **gros ajouts** (quêtes, cartes, planque, événements…), les
+autres changements et les correctifs repliés. Le texte est en anglais, tel qu'écrit sur le wiki, avec
+un lien vers la source et un lien vers les notes de patch officielles en français. L'appli vérifie au lancement puis toutes les 3 heures ; un repère
+« nouveau » apparaît dans le menu quand un build plus récent que le dernier vu est publié, jusqu'à
+« Tout marquer comme lu ». Hors ligne, la dernière version connue reste affichée.
+
+**Traduction en français (facultative)** : dans la vue « Du jeu », colle une clé d'API DeepL (compte
+gratuit : 500 000 caractères par mois, très au-dessus du besoin). Le changelog est alors traduit une
+fois par texte puis gardé en cache ; le bouton « Original » rend l'anglais. Sans clé, rien ne change.
 
 ## Scan inventaire
 

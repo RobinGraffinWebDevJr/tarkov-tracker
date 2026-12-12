@@ -5,6 +5,9 @@ import { obsoleteCaches } from '../shared/caches'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
+import { getChangelog } from './changelog'
+import { getTrackerLog } from './trackerlog'
+import { clearDeeplKey, deeplStatus, setDeeplKey, translateChangelog } from './deepl'
 import { getMapImage, getMaps } from './maps'
 import { getQuests } from './quests'
 import {
@@ -25,6 +28,7 @@ import { getKeepList } from './keep'
 import { initQuestMedia } from './questmedia'
 import { initGameLog } from './gamelog'
 import { initPriceAlerts } from './pricealerts'
+import { initSales } from './sales'
 import { DEFAULT_KEEP_FILTERS, type KeepFilters } from '../shared/keep'
 import { getMarket } from './market'
 import { getTasks } from './tasks'
@@ -111,6 +115,12 @@ app.whenReady().then(() => {
   ipcMain.handle('hideout:get', (_e, mode: GameMode, force?: boolean) =>
     getHideout(asMode(mode), !!force)
   )
+  ipcMain.handle('changelog:get', (_e, force?: boolean) => getChangelog(!!force))
+  ipcMain.handle('trackerlog:get', (_e, force?: boolean) => getTrackerLog(!!force))
+  ipcMain.handle('deepl:status', () => deeplStatus())
+  ipcMain.handle('deepl:set-key', (_e, key: unknown) => setDeeplKey(key))
+  ipcMain.handle('deepl:clear-key', () => clearDeeplKey())
+  ipcMain.handle('changelog:translate', () => translateChangelog())
   ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) =>
     getMaps(asMode(mode), !!force)
   )
@@ -159,6 +169,7 @@ app.whenReady().then(() => {
   void initPriceCheck()
   void initGameLog()
   void initPriceAlerts()
+  void initSales()
   initRecognition()
   initOcr()
   initAppIcon(icon)
