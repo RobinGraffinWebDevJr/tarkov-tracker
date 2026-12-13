@@ -969,3 +969,5 @@
 {"id":969,"ts":"2026-12-13 13:33:36","action":"crew_context","ref":"968","summary":"Route depuis le spawn choisi avec clés possédées et transit","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
 {"id":970,"ts":"2026-12-13 13:33:38","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":91.16536400000004,\"epoch\":1797168041053,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":0.368552}","tags":"cost","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
 {"id":971,"ts":"2026-12-13 13:33:48","action":"crew_resolved","ref":"968","summary":"Resolved #968: créer un ticket et go","tags":"answered:app","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
+{"id":972,"ts":"2026-12-13 13:34:18","action":"status_changed","ref":"pair-4wxj","summary":"open → in_progress","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
+{"id":973,"ts":"2026-12-13 13:34:18","action":"note","summary":"Starting: route depuis le spawn (pair-4wxj) — route.ts, mapview.ts, maps.ts, MapsPage.tsx, KeysPage.tsx","tags":"task","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
