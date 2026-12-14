@@ -1104,3 +1104,4 @@
 {"id":1104,"ts":"2026-12-14 23:33:14","action":"status_changed","ref":"pair-ablb.1","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1105,"ts":"2026-12-14 23:33:14","action":"status_changed","ref":"pair-ablb.2","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1106,"ts":"2026-12-14 23:33:15","action":"status_changed","ref":"pair-ablb.3","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1107,"ts":"2026-12-14 23:33:15","action":"status_changed","ref":"pair-ablb.4","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/raid-outils"}
