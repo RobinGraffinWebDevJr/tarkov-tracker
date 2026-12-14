@@ -1094,3 +1094,5 @@
 {"id":1094,"ts":"2026-12-14 23:31:06","action":"crew_ticket","ref":"pair-ablb.1","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/raid-outils"}
 {"id":1095,"ts":"2026-12-14 23:31:06","action":"issue_created","ref":"pair-ablb.2","summary":"Maps : étage choisi automatiquement d'après la hauteur de la capture","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1096,"ts":"2026-12-14 23:31:06","action":"crew_ticket","ref":"pair-ablb.2","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/raid-outils"}
+{"id":1097,"ts":"2026-12-14 23:31:07","action":"issue_created","ref":"pair-ablb.3","summary":"Minuteurs en raid : temps restant et délai du scav avec alerte sonore","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1098,"ts":"2026-12-14 23:31:07","action":"crew_ticket","ref":"pair-ablb.3","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/raid-outils"}
