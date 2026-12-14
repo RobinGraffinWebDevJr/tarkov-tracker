@@ -1068,3 +1068,4 @@
 {"id":1068,"ts":"2026-12-14 22:09:36","action":"crew_resolved","ref":"1065","summary":"Resolved #1065: créer un ticket et on traite proprement","tags":"answered:app","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1069,"ts":"2026-12-14 22:09:51","action":"issue_created","ref":"pair-efdm","summary":"Position en raid à partir du nom des captures d'écran","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1070,"ts":"2026-12-14 22:09:51","action":"crew_ticket","ref":"pair-efdm","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/import-tarkovtracker"}
+{"id":1071,"ts":"2026-12-14 22:11:31","action":"status_changed","ref":"pair-efdm","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/position-capture"}
