@@ -1100,3 +1100,4 @@
 {"id":1100,"ts":"2026-12-14 23:31:07","action":"crew_ticket","ref":"pair-ablb.4","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/raid-outils"}
 {"id":1101,"ts":"2026-12-14 23:31:08","action":"issue_created","ref":"pair-ablb.5","summary":"Quêtes : arbre des déblocages et progression Kappa et Lightkeeper","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1102,"ts":"2026-12-14 23:31:08","action":"crew_ticket","ref":"pair-ablb.5","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/raid-outils"}
+{"id":1103,"ts":"2026-12-14 23:33:13","action":"status_changed","ref":"pair-ablb","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/raid-outils"}
