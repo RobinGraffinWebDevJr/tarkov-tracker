@@ -317,7 +317,7 @@ export default function MapsPage({
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
-  /** En plein écran, le panneau de droite peut se replier pour laisser toute la place à la carte */
+  /** Le panneau de droite peut se replier pour laisser toute la place à la carte */
   const [sideHidden, setSideHidden] = useState(() => localStorage.getItem('mapSide') === 'off')
   const toggleSide = (): void => {
     localStorage.setItem('mapSide', sideHidden ? 'on' : 'off')
@@ -483,11 +483,9 @@ export default function MapsPage({
             >
               Filtres{activeFilters > 0 ? ` (${activeFilters})` : ''} {filtersOpen ? '▴' : '▾'}
             </button>
-            {fullscreen && (
-              <button aria-pressed={sideHidden} onClick={toggleSide}>
-                {sideHidden ? 'Afficher le panneau' : 'Masquer le panneau'}
-              </button>
-            )}
+            <button aria-pressed={sideHidden} onClick={toggleSide}>
+              {sideHidden ? 'Afficher le panneau' : 'Masquer le panneau'}
+            </button>
             <button onClick={toggleFullscreen}>
               {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
             </button>
