@@ -1008,3 +1008,4 @@
 {"id":1008,"ts":"2026-12-14 15:47:31","action":"issue_created","ref":"pair-sjep","summary":"Importer la progression depuis TarkovTracker.org","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1009,"ts":"2026-12-14 15:47:31","action":"crew_ticket","ref":"pair-sjep","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/import-tarkovtracker"}
 {"id":1010,"ts":"2026-12-14 15:48:04","action":"status_changed","ref":"pair-sjep","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
+{"id":1011,"ts":"2026-12-14 15:48:24","action":"comment_added","ref":"pair-sjep","summary":"Fait sur feat/import-tarkovtracker (non commité) : « Importer depuis TarkovTr...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
