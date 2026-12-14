@@ -30,6 +30,7 @@ import type { TrackerLogData } from '../shared/trackerlog'
 import type { DeeplResult, DeeplStatus } from '../shared/deepl'
 import type { ImportOutcome, ImportPreview } from '../shared/dataimport'
 import type { IssueState } from '../shared/feedback'
+import type { PlayerPosition, PositionState } from '../shared/screenshot'
 import type { TrackerImportResult } from '../shared/trackerimport'
 
 // Custom APIs for renderer
@@ -144,6 +145,15 @@ const api = {
   ): Promise<ImportOutcome> => ipcRenderer.invoke('data:import:apply', modes, local),
   cancelDataImport: (): Promise<void> => ipcRenderer.invoke('data:import:cancel'),
   getIssue: (n: number): Promise<IssueState> => ipcRenderer.invoke('feedback:issue', n),
+  getPosition: (): Promise<PositionState> => ipcRenderer.invoke('position:get'),
+  enablePosition: (on: boolean): Promise<PositionState> =>
+    ipcRenderer.invoke('position:enable', on),
+  pickPositionFolder: (): Promise<PositionState> => ipcRenderer.invoke('position:folder'),
+  onPosition: (cb: (p: PlayerPosition | null) => void): (() => void) => {
+    const handler = (_e: unknown, p: PlayerPosition | null): void => cb(p)
+    ipcRenderer.on('position:changed', handler)
+    return () => ipcRenderer.removeListener('position:changed', handler)
+  },
   importFromTracker: (token: string): Promise<TrackerImportResult> =>
     ipcRenderer.invoke('tracker:import', token),
   onProgressChanged: (cb: (mode: GameMode) => void): (() => void) => {

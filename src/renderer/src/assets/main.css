@@ -639,6 +639,32 @@ button.link {
   font-size: var(--fs-sm);
 }
 
+/* Position du joueur : taille constante quel que soit le zoom */
+.player {
+  position: absolute;
+  z-index: 5;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #e0645c;
+  transform: scale(calc(1 / var(--k, 1)));
+  pointer-events: none;
+}
+.player span {
+  position: absolute;
+  inset: -4px;
+}
+.player span::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-bottom: 14px solid #e0645c;
+}
 .marker {
   position: absolute;
   width: 0;

@@ -7,6 +7,7 @@ import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
 import { getChangelog } from './changelog'
 import { getTrackerLog } from './trackerlog'
+import { initPosition } from './position'
 import { exportData } from './dataexport'
 import { applyImport, cancelImport, openImport } from './dataimport'
 import { getIssue } from './feedback'
@@ -191,6 +192,7 @@ app.whenReady().then(() => {
   initScan()
   void initPriceCheck()
   void initGameLog()
+  void initPosition()
   void initPriceAlerts()
   void initSales()
   initRecognition()

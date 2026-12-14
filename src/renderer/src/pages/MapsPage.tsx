@@ -1,10 +1,13 @@
 import { activatable, pressable } from '../a11y'
+import { usePosition } from '../position'
+import { screenAngle, type PlayerPosition } from '../../../shared/screenshot'
 import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests, setSharedMaps } from '../shared'
 import { fold, loadHidden, loadPlanned, useOwnedKeys } from '../plannedQuests'
 import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { aspectRatio, project, unproject } from '../../../shared/mapview'
+import { aspectRatio, isOnMap, project, unproject } from '../../../shared/mapview'
+import type { MapView } from '../../../shared/types'
 import { defaultLayers, type MapLayers as Layers } from '../../../shared/maplayers'
 import { keyMarkers, lootMarkers, type Marker } from '../../../shared/mapmarkers'
 import {
@@ -117,6 +120,10 @@ export default function MapsPage({
   /** Spawn choisi d'un clic : le tracé part de là */
   const [spawn, setSpawn] = useState<RouteSpot | null>(null)
   const [ownedKeys, toggleOwnedKey] = useOwnedKeys(mode)
+  // Position lue dans la dernière capture d'écran ; « écartée » si le joueur choisit un autre départ
+  const position = usePosition()
+  const [dismissed, setDismissed] = useState(0)
+  const capture = position.state?.last ?? null
   // La fin du raid (logs) quitte le mode raid
   useEffect(
     () =>
@@ -202,12 +209,23 @@ export default function MapsPage({
     localStorage.setItem('mapName', name)
     setMapName(name)
     setFocus(null)
+    setDismissed(0)
     setLevel(0)
     setSpawn(null)
   }
 
   const maps = data?.maps ?? []
   const map = maps.find((m) => m.normalizedName === mapName) ?? maps[0]
+  // Affichée seulement si elle tombe sur la carte ouverte ; elle devient alors le départ du tracé
+  const captureOnMap = !!capture && !!map?.view && isOnMap(map.view, capture.x, capture.z, 0)
+  const here = captureOnMap && capture.at > dismissed ? capture : null
+  const start = useMemo(() => (here ? { x: here.x, z: here.z } : spawn), [here, spawn])
+  // Nouvelle capture : on montre le tracé depuis là (ajusté pendant le rendu, sans effet)
+  const [seenCapture, setSeenCapture] = useState(0)
+  if (here && here.at !== seenCapture) {
+    setSeenCapture(here.at)
+    setLayers((l) => ({ ...l, route: true, quests: true }))
+  }
 
   // Quêtes en cours (et celle demandée depuis l'onglet Quêtes) qui ont quelque chose sur cette map
   const allQuests = useMemo(() => quests?.quests ?? [], [quests])
@@ -277,7 +295,7 @@ export default function MapsPage({
     const stops = (legObjectives.length ? legObjectives : shownObjectives).flatMap((o) => {
       const id = o.objective.id
       const label = `${o.quest.name} : ${o.objective.text}`
-      const keys = spawn ? missingKeys(o.objective.requiredKeys, map.keys, ownedKeys) : []
+      const keys = start ? missingKeys(o.objective.requiredKeys, map.keys, ownedKeys) : []
       if (keys.length) {
         blocked.push({ id, label, keys: [...new Set(keys.flat())] })
         return []
@@ -289,12 +307,12 @@ export default function MapsPage({
       return [{ id, label, spots }]
     })
     const wanted = target?.map === map.normalizedName ? target.route?.exit : undefined
-    const route = planRoute(stops, map, wanted, spawn).map((p) => ({
+    const route = planRoute(stops, map, wanted, start).map((p) => ({
       point: p,
       keys: p.kind === 'stop' ? keysNear(p, map.keys) : []
     }))
     return { route, blocked }
-  }, [layers.route, map, shownObjectives, legObjectives, target, spawn, ownedKeys])
+  }, [layers.route, map, shownObjectives, legObjectives, target, start, ownedKeys])
   /** Objectifs de l'étape sans position connue sur cette map : à faire où que l'on soit */
   const unplaced = useMemo(() => {
     if (target?.map !== map?.normalizedName) return []
@@ -305,6 +323,7 @@ export default function MapsPage({
   const pickSpawn = (at: RouteSpot): void => {
     if (!map) return
     setSpawn(snapSpawn(map.spawns, at))
+    if (capture) setDismissed(capture.at)
     setLayers((l) => ({ ...l, route: true, quests: true }))
   }
   const picking = layers.spawn && !spawn && !!map?.view
@@ -451,6 +470,19 @@ export default function MapsPage({
                 Mon spawn
               </Toggle>
             )}
+            {map.view && (
+              <Toggle
+                on={position.state?.enabled === true}
+                cls="spawn"
+                onClick={() =>
+                  void window.api
+                    .enablePosition(position.state?.enabled !== true)
+                    .then(position.setState)
+                }
+              >
+                Position par capture
+              </Toggle>
+            )}
             <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
               Quêtes
               {questsHere.length
@@ -518,12 +550,28 @@ export default function MapsPage({
               )}
             </div>
           )}
-          {picking && (
+          {position.state?.enabled && (
+            <p className="spawn-hint" role="status">
+              {position.state.error ??
+                (here
+                  ? `Ta position à ${new Date(here.at).toLocaleTimeString('fr-FR')} : le tracé part de là.`
+                  : capture && !captureOnMap
+                    ? 'Ta dernière capture est hors de cette carte.'
+                    : 'En raid, appuie sur ta touche de capture d’écran pour te situer.')}{' '}
+              <button
+                className="link"
+                onClick={() => void window.api.pickPositionFolder().then(position.setState)}
+              >
+                Changer de dossier
+              </button>
+            </p>
+          )}
+          {picking && !here && (
             <p className="spawn-hint">
               Clique sur la carte à l&apos;endroit où tu apparais : le tracé partira de là.
             </p>
           )}
-          {layers.spawn && spawn && (
+          {layers.spawn && spawn && !here && (
             <p className="spawn-hint">
               Tracé depuis ton spawn.{' '}
               <button className="link" onClick={() => setSpawn(null)}>
@@ -543,6 +591,7 @@ export default function MapsPage({
               route={route}
               picking={picking}
               onPickSpawn={pickSpawn}
+              position={here}
               story={storyShown}
               keyId={target?.key}
               lootId={target?.loot}
@@ -630,6 +679,7 @@ function MapCanvas({
   route,
   picking,
   onPickSpawn,
+  position,
   level,
   detailed,
   story,
@@ -648,6 +698,8 @@ function MapCanvas({
   /** Le prochain clic sur la carte choisit le spawn */
   picking: boolean
   onPickSpawn: (at: RouteSpot) => void
+  /** Position lue dans la dernière capture d'écran, si elle est sur cette carte */
+  position: PlayerPosition | null
   story: StoryHere[]
   /** Clé dont on repère les portes (ouverte depuis la page Clés) */
   keyId?: string
@@ -767,18 +819,20 @@ function MapCanvas({
         z: pt.z
       }))
     ]),
-    ...route.map(({ point, keys }) => ({
-      id: `route:${point.order}`,
-      name: point.kind === 'start' ? point.label : `${point.order}. ${point.label}`,
-      detail:
-        point.kind === 'start' ? point.label : `${point.order}. ${point.label}${keyText(keys)}`,
-      cls: `route ${point.kind === 'stop' ? '' : point.kind} ${keys.some((k) => k.marked) ? 'marked' : keys.length ? 'locked' : ''}`,
-      badge: point.kind === 'start' ? '★' : String(point.order),
-      // Les textes d'objectifs se chevauchent : le numéro renvoie à la liste, le clic les affiche
-      quiet: point.kind === 'stop',
-      x: point.x,
-      z: point.z
-    })),
+    ...route
+      .filter(({ point }) => !(position && point.kind === 'start'))
+      .map(({ point, keys }) => ({
+        id: `route:${point.order}`,
+        name: point.kind === 'start' ? point.label : `${point.order}. ${point.label}`,
+        detail:
+          point.kind === 'start' ? point.label : `${point.order}. ${point.label}${keyText(keys)}`,
+        cls: `route ${point.kind === 'stop' ? '' : point.kind} ${keys.some((k) => k.marked) ? 'marked' : keys.length ? 'locked' : ''}`,
+        badge: point.kind === 'start' ? '★' : String(point.order),
+        // Les textes d'objectifs se chevauchent : le numéro renvoie à la liste, le clic les affiche
+        quiet: point.kind === 'stop',
+        x: point.x,
+        z: point.z
+      })),
     ...(picking
       ? map.spawns.map((s, i) => ({
           id: `spawn:${i}`,
@@ -922,6 +976,7 @@ function MapCanvas({
               />
             </svg>
           )}
+          {position && <PlayerMarker view={view} position={position} />}
           {markers.map((m) => {
             const { u, v } = project(view, m.x, m.z)
             const g = groupOf(m)
@@ -953,6 +1008,29 @@ function MapCanvas({
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Le joueur : un point, et une flèche dans la direction où il regardait */
+function PlayerMarker({
+  view,
+  position
+}: {
+  view: MapView
+  position: PlayerPosition
+}): React.JSX.Element {
+  const { u, v } = project(view, position.x, position.z)
+  const angle = screenAngle(view, position)
+  return (
+    <div
+      className="player"
+      style={{ left: `${u * 100}%`, top: `${v * 100}%` }}
+      role="img"
+      aria-label="Ta position"
+      title="Ta position à la dernière capture"
+    >
+      {angle !== null && <span style={{ transform: `rotate(${angle}deg)` }} />}
     </div>
   )
 }

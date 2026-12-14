@@ -112,3 +112,15 @@ Pour chaque lettre : ✅ ou ❌, la version de l'appli, et le message d'erreur s
    - ✅ La carte prend toute la largeur ; **Afficher le panneau** le ramène.
 
 **Ferme `pair-4wxj`** si 1 à 3 sont ✅, et `pair-yqwa` si 4 l'est.
+
+## Position par capture d'écran : `pair-efdm`
+
+- [ ] En raid, appuyer sur la touche de capture, puis copier **le nom exact** du fichier créé dans
+      `Documents\Escape From Tarkov\Screenshots` (c'est la première chose à vérifier).
+- [ ] Activer « Position par capture » sur la page Maps et choisir ce dossier.
+- [ ] Nouvelle capture : le point apparaît au bon endroit, la flèche dans la direction du regard.
+- [ ] Tourner d'un quart de tour, refaire une capture : la flèche tourne dans le bon sens.
+- [ ] Le tracé part de la position ; cliquer un autre spawn reprend la main.
+- [ ] Essayer sur une carte tournée (Douanes, Usine) et sur une carte à étages.
+- [ ] Fin de raid avec le suivi des logs : le point disparaît.
+
