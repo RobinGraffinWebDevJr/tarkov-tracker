@@ -28,6 +28,7 @@ import type { GameLogSettings, GameLogStatus, GameMode, Quest } from '../shared/
 import { getQuests } from './quests'
 import { getPriceIndex } from './prices'
 import { loadQuestProgress, saveQuestProgress } from './progress'
+import { clearPosition } from './position'
 
 /**
  * Suivi automatique (désactivé par défaut) : lecture seule des fichiers de logs que le jeu écrit
@@ -261,6 +262,7 @@ async function handle(events: LogEvent[]): Promise<void> {
     // Carte ouverte au premier signal du lancement (NetworkGameCreate ou, raid scav, scène chargée)
     const opening = raidOpen(raidOpenState, e)
     raidOpenState = opening.state
+    if (opening.open && !initial) clearPosition()
     if (opening.open && settings.openMap && !initial)
       broadcast('gamelog:raid', { map: opening.open, mode })
     if (e.kind === 'raid-map' || e.kind === 'scene') {
@@ -268,7 +270,10 @@ async function handle(events: LogEvent[]): Promise<void> {
     } else if (e.kind === 'raid-start') emit({ inRaid: true })
     else if (e.kind === 'raid-end') {
       emit({ inRaid: false })
-      if (!initial) broadcast('gamelog:raid-end', null)
+      if (!initial) {
+        clearPosition()
+        broadcast('gamelog:raid-end', null)
+      }
     }
     live(e)
     const d = describe(e)

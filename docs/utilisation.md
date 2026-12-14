@@ -79,6 +79,19 @@ s'affichent ensuite dans l'onglet Quêtes.
 - Les étapes de l'histoire sans coordonnée publiée peuvent avoir un repère **approximatif** (cercle
   en pointillés) : il montre une zone estimée, pas l'emplacement exact.
 
+### Ta position par capture d'écran
+
+Active « Position par capture » dans la barre de la page Maps et choisis le dossier des captures du
+jeu (en général `Documents\Escape From Tarkov\Screenshots`). En raid, appuie sur ta **touche de
+capture d'écran** : la carte montre où tu es et dans quelle direction tu regardais, et le tracé part
+de là.
+
+- La position ne bouge qu'à chaque nouvelle capture, ce n'est pas un suivi en direct.
+- La capture ne dit pas sur quelle carte tu es : ouvre la bonne (le suivi par les logs le fait pour
+  toi).
+- Seul le **nom** du fichier est lu. L'appli n'ouvre, ne modifie et ne supprime aucune capture.
+- Option désactivée par défaut, **pas encore essayée en jeu**.
+
 ### Mode raid
 
 Quand le suivi par les logs est activé (voir plus bas) et qu'un raid se charge, la carte de la map
