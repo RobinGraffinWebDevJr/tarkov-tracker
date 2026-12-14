@@ -1112,3 +1112,7 @@
 {"id":1112,"ts":"2026-12-14 23:41:13","action":"status_changed","ref":"pair-ablb.3","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1113,"ts":"2026-12-14 23:41:14","action":"status_changed","ref":"pair-ablb.4","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1114,"ts":"2026-12-14 23:41:14","action":"status_changed","ref":"pair-ablb.5","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1115,"ts":"2026-12-14 23:41:15","action":"status_changed","ref":"pair-ablb","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1116,"ts":"2026-12-14 23:41:17","action":"note","summary":"Les 5 ajouts sont prêts : je commite et j'ouvre la PR ?","tags":"crew:question,option:Commit push et PR,option:PR puis fusion et compilation sur main,option:Commit local seulement,option:Attendre mes essais,asked","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1117,"ts":"2026-12-14 23:41:17","action":"crew_context","ref":"1116","summary":"Branche feat/raid-outils. 358 tests OK et essai dans l'appli. Rien n'est commité. Le détail est dans la conversation.","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1118,"ts":"2026-12-14 23:41:22","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":105.27702200000006,\"epoch\":1797258405381,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":9.803737}","tags":"cost","session":"pty-0e29062d","branch":"feat/raid-outils"}
