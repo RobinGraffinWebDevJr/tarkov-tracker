@@ -1042,3 +1042,4 @@
 {"id":1042,"ts":"2026-12-14 16:13:12","action":"comment_added","ref":"pair-ixa7.5","summary":"Fait (non commité), version simple : « Mes signalements », numéro d'issue sui...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1043,"ts":"2026-12-14 16:13:12","action":"comment_added","ref":"pair-ixa7.6","summary":"Fait (non commité) : carte pliée + tracé + extraction, build/ et resources/ r...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1044,"ts":"2026-12-14 16:13:13","action":"comment_added","ref":"pair-ixa7.7","summary":"Rapport dans docs/droits.md (non commité). Point bloquant probable pour SignP...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
+{"id":1045,"ts":"2026-12-14 16:13:13","action":"status_changed","ref":"pair-ixa7.1","summary":"open → paused","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
