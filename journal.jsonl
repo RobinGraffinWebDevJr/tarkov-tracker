@@ -1090,3 +1090,5 @@
 {"id":1090,"ts":"2026-12-14 23:30:53","action":"crew_resolved","ref":"1087","summary":"Resolved #1087: on prend les 5 créers des tickets et go implétementer stp et ensuite audit, implémentation propre ok ? et ajoute des tests pour couvrir les nouveaux ajouts","tags":"answered:app","session":"pty-0e29062d","branch":"feat/position-capture"}
 {"id":1091,"ts":"2026-12-14 23:31:05","action":"issue_created","ref":"pair-ablb","summary":"Outils de raid et de quêtes repris des autres trackers","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1092,"ts":"2026-12-14 23:31:06","action":"crew_ticket","ref":"pair-ablb","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/raid-outils"}
+{"id":1093,"ts":"2026-12-14 23:31:06","action":"issue_created","ref":"pair-ablb.1","summary":"Maps : extracts les plus proches de ta position","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1094,"ts":"2026-12-14 23:31:06","action":"crew_ticket","ref":"pair-ablb.1","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/raid-outils"}
