@@ -1,4 +1,4 @@
-<!-- pair-template: 0.60.0 prod -->
+<!-- pair-template: 0.60.0-latest prod -->
 CREW CONTRACT (common) - lead: <lead session>
 Common rules. Your role rules: lead -> .pair/crew-contract-lead.md, satellite -> .pair/crew-contract-satellite.md; re-read both at each turn start (file absent, older PaiR: see the /pair-crew skill).
 Questions (HARD RULE): never in plain text, never a question tool. The lead asks the user with `pair ask`; a satellite asks the lead with `pair journal "..." --push attente --to "<lead>"`, never `pair ask` (the CLI refuses it). Choices contain no comma.

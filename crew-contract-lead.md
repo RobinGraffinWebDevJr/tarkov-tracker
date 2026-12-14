@@ -1,4 +1,4 @@
-<!-- pair-template: 0.60.0 prod -->
+<!-- pair-template: 0.60.0-latest prod -->
 CREW CONTRACT (lead) - lead: <lead session>
 Read with .pair/crew-contract.md (common). The satellite file is not yours: what you check in a satellite is written here.
 

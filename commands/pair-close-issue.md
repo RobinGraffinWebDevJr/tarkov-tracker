@@ -1,7 +1,7 @@
 ---
 pair-skill: true
-pair-version: 0.60.0
-pair-template: 0.60.0 prod
+pair-version: 0.60.0-latest
+pair-template: 0.60.0-latest prod
 ---
 ---
 name: pair-close-issue
