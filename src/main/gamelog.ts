@@ -79,6 +79,12 @@ const data = new Map<GameMode, LogData>()
 const dirty = new Set<GameMode>()
 let saveTimer: NodeJS.Timeout | null = null
 
+/** Import d'un fichier de données : remplace le journal du mode, écrit tout de suite */
+export async function replaceLogData(mode: GameMode, d: LogData): Promise<void> {
+  setData(mode, d)
+  await flushData()
+}
+
 async function getData(mode: GameMode): Promise<LogData> {
   let d = data.get(mode)
   if (!d) {
@@ -90,7 +96,7 @@ async function getData(mode: GameMode): Promise<LogData> {
   return d
 }
 
-async function flushData(): Promise<void> {
+export async function flushData(): Promise<void> {
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = null
   for (const mode of [...dirty]) {

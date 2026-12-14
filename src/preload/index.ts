@@ -28,6 +28,9 @@ import type { BossIcon } from '../shared/bossicons'
 import type { ChangelogData } from '../shared/changelog'
 import type { TrackerLogData } from '../shared/trackerlog'
 import type { DeeplResult, DeeplStatus } from '../shared/deepl'
+import type { ImportOutcome, ImportPreview } from '../shared/dataimport'
+import type { IssueState } from '../shared/feedback'
+import type { TrackerImportResult } from '../shared/trackerimport'
 
 // Custom APIs for renderer
 const api = {
@@ -130,6 +133,23 @@ const api = {
     const handler = (_e: unknown, mode: GameMode): void => cb(mode)
     ipcRenderer.on('quests:progress:changed', handler)
     return () => ipcRenderer.removeListener('quests:progress:changed', handler)
+  },
+  exportData: (local: Record<string, string | null>): Promise<string | null> =>
+    ipcRenderer.invoke('data:export', local),
+  openDataImport: (local: Record<string, string | null>): Promise<ImportPreview | null> =>
+    ipcRenderer.invoke('data:import:open', local),
+  applyDataImport: (
+    modes: { pvp: boolean; pve: boolean },
+    local: Record<string, string | null>
+  ): Promise<ImportOutcome> => ipcRenderer.invoke('data:import:apply', modes, local),
+  cancelDataImport: (): Promise<void> => ipcRenderer.invoke('data:import:cancel'),
+  getIssue: (n: number): Promise<IssueState> => ipcRenderer.invoke('feedback:issue', n),
+  importFromTracker: (token: string): Promise<TrackerImportResult> =>
+    ipcRenderer.invoke('tracker:import', token),
+  onProgressChanged: (cb: (mode: GameMode) => void): (() => void) => {
+    const handler = (_e: unknown, mode: GameMode): void => cb(mode)
+    ipcRenderer.on('progress:changed', handler)
+    return () => ipcRenderer.removeListener('progress:changed', handler)
   },
   getPriceSettings: (): Promise<{ settings: PriceCheckSettings; error: string | null }> =>
     ipcRenderer.invoke('price:settings'),

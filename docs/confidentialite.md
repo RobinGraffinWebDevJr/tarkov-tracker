@@ -12,16 +12,18 @@ Cette page dit précisément ce que l'appli fait et ne fait pas avec ton jeu et 
 
 ## Ce qu'elle fait
 
-| Fonction                                      | Source                                                                                             | Quand                                                         |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Données de jeu (quêtes, cartes, objets, prix) | Fichiers publics de `json.tarkov.dev` et `assets.tarkov.dev`                                       | Au lancement, avec cache                                      |
-| Raccourci prix                                | Capture de **ton écran** autour de la souris, lue par OCR en local                                 | Quand tu appuies sur la touche                                |
-| Scan inventaire                               | Capture de la fenêtre du jeu, enregistrée sur ton disque                                           | Quand tu lances une session de scan                           |
-| Suivi par les logs                            | **Fichiers de logs que le jeu écrit**, en lecture seule (`application…log` et `notifications…log`) | Seulement si tu l'actives, après avoir choisi le dossier      |
-| Alertes de prix                               | Mêmes prix publics que le raccourci prix ; notification du système en local                        | Seulement s'il existe une alerte, toutes les 5 minutes        |
-| Nouveautés du tracker et du jeu               | API GitHub Releases (tracker) et API MediaWiki du wiki Escape from Tarkov (jeu)                    | Au lancement, puis toutes les 3 heures                        |
-| Traduction du changelog (facultative)         | **Texte public du changelog** envoyé à DeepL avec **ta** clé d'API                                 | Seulement si tu colles une clé, une seule fois par texte      |
-| Mises à jour                                  | API GitHub Releases                                                                                | Vérification régulière, téléchargement seulement sur ton clic |
+| Fonction                                      | Source                                                                                               | Quand                                                         |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Données de jeu (quêtes, cartes, objets, prix) | Fichiers publics de `json.tarkov.dev` et `assets.tarkov.dev`                                         | Au lancement, avec cache                                      |
+| Raccourci prix                                | Capture de **ton écran** autour de la souris, lue par OCR en local                                   | Quand tu appuies sur la touche                                |
+| Scan inventaire                               | Capture de la fenêtre du jeu, enregistrée sur ton disque                                             | Quand tu lances une session de scan                           |
+| Suivi par les logs                            | **Fichiers de logs que le jeu écrit**, en lecture seule (`application…log` et `notifications…log`)   | Seulement si tu l'actives, après avoir choisi le dossier      |
+| Alertes de prix                               | Mêmes prix publics que le raccourci prix ; notification du système en local                          | Seulement s'il existe une alerte, toutes les 5 minutes        |
+| Nouveautés du tracker et du jeu               | API GitHub Releases (tracker) et API MediaWiki du wiki Escape from Tarkov (jeu)                      | Au lancement, puis toutes les 3 heures                        |
+| Traduction du changelog (facultative)         | **Texte public du changelog** envoyé à DeepL avec **ta** clé d'API                                   | Seulement si tu colles une clé, une seule fois par texte      |
+| Import de progression (facultatif)            | Ton jeton d'API, envoyé à `api.tarkovtracker.org` pour lire ta progression ; il n'est pas enregistré | Seulement quand tu cliques sur « Importer »                   |
+| Suivi de tes signalements (facultatif)        | Le numéro d'issue, demandé à `api.github.com` sans compte ni jeton                                   | À l'ajout, puis au lancement tant qu'elle est ouverte         |
+| Mises à jour                                  | API GitHub Releases                                                                                  | Vérification régulière, téléchargement seulement sur ton clic |
 
 Tout le traitement (OCR, progression, listes) se fait **sur ton ordinateur**. Rien de ce que tu
 renseignes n'est envoyé ailleurs.

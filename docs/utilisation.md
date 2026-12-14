@@ -15,11 +15,6 @@ données) : **Cyberpunk** (par défaut), **Raid Terminal**, **Dossier Prapor**, 
 **Affiche** et **Classique** (le look d'origine). Le choix est retenu d'une session à l'autre et
 s'applique aussi à la fenêtre du raccourci prix.
 
-Chaque page peut aussi afficher une illustration en fond, discrète et derrière le contenu. Elles se
-déposent dans `src/renderer/src/assets/art/` (voir le `README.md` du dossier) : `quests.webp`,
-`hideout.webp`… ou `default.webp` pour toutes les pages. Sans image, un emblème neutre s'affiche.
-Ces images ne sont pas versionnées.
-
 ## Marché
 
 ### Courbe de la semaine et mes ventes
@@ -223,7 +218,7 @@ Les données viennent du wiki Escape from Tarkov, traduites ; elles peuvent chan
 
 Les classes 5 et 6 sont en orange et en rouge pour ressortir.
 
-## Suivi automatique par les logs (expérimental)
+## Journal de jeu et suivi automatique par les logs (expérimental)
 
 Désactivé par défaut. Il lit les **fichiers de logs que le jeu écrit lui-même**, en lecture seule,
 pour mettre à jour tes quêtes (commencée, terminée, ratée) et ouvrir la carte au chargement d'un
@@ -254,6 +249,52 @@ fois par texte puis gardé en cache ; le bouton « Original » rend l'anglais. S
 Fonction en préparation : elle capture la fenêtre du jeu et enregistre les images qui changent dans
 `Documents/Tarkov Tracker/scans`, pour calibrer la reconnaissance de l'inventaire. Elle ne modifie
 pas ta progression.
+
+## Premier lancement et aide
+
+Au premier lancement, l'appli demande ton mode de jeu, ton niveau et ta faction, propose de reprendre
+ta progression, puis présente les écrans avec des exemples. « Passer » ferme le tout. L'onglet
+**Aide** affiche ce guide et permet de **revoir le tuto**.
+
+## Importer depuis TarkovTracker.org
+
+En bas du menu, « Mes données » puis « Importer depuis TarkovTracker.org ».
+
+1. Sur [tarkovtracker.org](https://tarkovtracker.org), dans les réglages, crée un jeton d'API avec la
+   **lecture de la progression**. Son préfixe (`PVP_` ou `PVE_`) dit quel mode il lit.
+2. Colle-le dans l'appli et clique sur « Importer ». Il sert une fois et n'est pas enregistré.
+
+Sont repris : quêtes terminées, niveaux de planque, niveau et faction. Rien de ce qui est déjà coché
+n'est décoché. Les quêtes « en cours » ne sont pas reprises : le site n'indique pas lesquelles tu as
+acceptées.
+
+## Sauvegarder et restaurer tes données
+
+Tout est en bas du menu, sous « Mes données ».
+
+- **Exporter mes données** écrit un fichier JSON : progression PvP et PvE, listes, ventes, alertes,
+  journal de jeu. Ni clé, ni jeton, ni chemin de dossier.
+- **Importer un fichier exporté** montre d'abord ce que contient le fichier (niveau, faction, quêtes,
+  planque) et ce qui changerait. Tu choisis les modes à remplacer. Un mode où tu perdrais quelque
+  chose n'est pas coché d'office. Les favoris du marché, communs aux deux modes, sont réunis.
+- Avant de remplacer, l'appli enregistre ta progression actuelle dans son dossier `backups`.
+  Réimporter ce fichier annule l'import.
+
+## Signaler un bug
+
+En bas du menu, « Signaler un bug » ouvre une nouvelle issue sur GitHub (compte GitHub nécessaire),
+avec la version de l'appli et ton système. GitHub t'envoie un e-mail quand elle est traitée. Tu peux
+aussi noter son numéro dans « Mes signalements » : l'appli t'indique au lancement si elle est résolue.
+
+## Sources et crédits
+
+Escape from Tarkov et ses contenus appartiennent à Battlestate Games. Ce projet n'est ni affilié ni
+approuvé par Battlestate Games.
+
+- Données de jeu, icônes et portraits : [tarkov.dev](https://tarkov.dev).
+- Cartes : [the-hideout](https://github.com/the-hideout/tarkov-dev-svg-maps), licence CC BY-NC-SA 4.0.
+- Histoire et compétences : d'après le [wiki Escape from Tarkov](https://escapefromtarkov.fandom.com),
+  licence CC BY-NC-SA.
 
 ## Mises à jour
 

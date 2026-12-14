@@ -157,3 +157,11 @@ export async function initPriceAlerts(): Promise<void> {
   })
   ipcMain.handle('pricealerts:check', () => check())
 }
+
+/** Import d'un fichier de données : remplace les entrées d'un mode, en mémoire et sur disque */
+export async function replaceAlerts(mode: GameMode, list: PriceAlert[]): Promise<void> {
+  stored[mode] = list
+  rearm()
+  await save()
+  broadcast()
+}

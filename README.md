@@ -77,13 +77,19 @@ Le guide complet est dans [docs/utilisation.md](docs/utilisation.md). En bref :
 
 1. Choisis ton mode de jeu (PvP ou PvE) : la progression est séparée.
 2. Coche ta progression (planque, quêtes en cours) pour que les listes soient justes.
-3. En jeu, passe en **fenêtré sans bordure** pour voir le raccourci prix par-dessus le jeu.
+3. Tu suivais déjà ta progression sur TarkovTracker.org ? « Mes données », en bas du menu,
+   la reprend avec un jeton d'API.
+4. En jeu, passe en **fenêtré sans bordure** pour voir le raccourci prix par-dessus le jeu.
 
 ## Tes données
 
 Ta progression reste sur ton ordinateur. L'appli ne demande ni compte, ni identifiant du jeu. Elle
 contacte `json.tarkov.dev` et `assets.tarkov.dev` (données publiques), GitHub (mises à jour), le wiki
-Escape from Tarkov (nouveautés du jeu) et DeepL (seulement si tu ajoutes ta clé).
+Escape from Tarkov (nouveautés du jeu), TarkovTracker.org (seulement si tu importes ta progression) et DeepL (seulement si tu ajoutes ta clé).
+« Exporter mes données », en bas du menu, en écrit une copie dans un fichier JSON (progression PvP et PvE,
+listes, ventes, alertes, historique des logs ; ni clé, ni jeton, ni chemin de dossier). « Importer un fichier exporté » le relit, avec
+aperçu et différences avant de remplacer quoi que ce soit.
+
 Détail des dossiers et des caches : [docs/donnees.md](docs/donnees.md).
 
 ## Contribuer

@@ -1,4 +1,4 @@
-import { GAME_COLORS, type GameColorName } from '../../shared/colors'
+import { GAME_COLORS } from '../../shared/colors'
 import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
 import MarketPage from './pages/MarketPage'
@@ -19,60 +19,17 @@ import PageArt from './components/PageArt'
 import IconPicker from './components/IconPicker'
 import ErrorBoundary from './components/ErrorBoundary'
 import ProfileBar from './components/ProfileBar'
+import DataExport from './components/DataExport'
+import TrackerImport from './components/TrackerImport'
 import { useGameMode } from './gameMode'
 import { errorText } from './ipc'
 import { useAnalysis } from './recognition/analysisStore'
 import type { UpdateState } from '../../shared/types'
-
-type Tab =
-  | 'hideout'
-  | 'market'
-  | 'maps'
-  | 'scan'
-  | 'quests'
-  | 'planner'
-  | 'skills'
-  | 'story'
-  | 'keep'
-  | 'loot'
-  | 'price'
-  | 'journal'
-  | 'changelog'
-
-/** Les 12 écrans, regroupés : tous restent à un clic */
-const NAV: { title: string; color: GameColorName; items: [Tab, string][] }[] = [
-  {
-    title: 'Progression',
-    color: 'orange',
-    items: [
-      ['quests', 'Quêtes'],
-      ['planner', 'Parcours'],
-      ['story', 'Histoire'],
-      ['skills', 'Compétences'],
-      ['hideout', 'Planque']
-    ]
-  },
-  {
-    title: 'Terrain',
-    color: 'green',
-    items: [
-      ['maps', 'Maps'],
-      ['keep', 'À garder'],
-      ['loot', 'Loot'],
-      ['journal', 'Journal de jeu'],
-      ['changelog', 'Nouveautés']
-    ]
-  },
-  {
-    title: 'Économie',
-    color: 'blue',
-    items: [
-      ['market', 'Marché'],
-      ['price', 'Prix'],
-      ['scan', 'Scan inventaire']
-    ]
-  }
-]
+import { NAV, type Tab } from '../../shared/nav'
+import DataImport from './components/DataImport'
+import Feedback from './components/Feedback'
+import Onboarding from './components/Onboarding'
+import HelpPage from './pages/HelpPage'
 
 function App(): React.JSX.Element {
   const { setMode } = useGameMode()
@@ -101,6 +58,14 @@ function App(): React.JSX.Element {
     if (main.current) main.current.scrollTop = scrollOf.current[tab] ?? 0
   }, [tab])
   const go = (t: Tab): void => setTab(t)
+  /** « first » : réglages puis tuto, au premier lancement ; « tour » : le tuto seul, depuis l'aide */
+  const [tutorial, setTutorial] = useState<'first' | 'tour' | null>(() =>
+    localStorage.getItem('onboardingDone') ? null : 'first'
+  )
+  const closeTutorial = (): void => {
+    localStorage.setItem('onboardingDone', '1')
+    setTutorial(null)
+  }
   const [update, setUpdate] = useState<UpdateState | null>(null)
   // Avertissements du processus principal : progression restaurée, sauvegarde impossible…
   const [warnings, setWarnings] = useState<string[]>([])
@@ -188,6 +153,13 @@ function App(): React.JSX.Element {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <details className="my-data">
+            <summary>Mes données</summary>
+            <TrackerImport />
+            <DataExport />
+            <DataImport />
+          </details>
+          <Feedback version={update?.version ?? ''} />
           <ThemePicker />
           <IconPicker />
           {update?.kind === 'available' && (
@@ -292,7 +264,9 @@ function App(): React.JSX.Element {
           />
         )}
         {page('price', <PricePage />)}
+        {page('help', <HelpPage onTutorial={() => setTutorial('tour')} />)}
       </main>
+      {tutorial && <Onboarding tourOnly={tutorial === 'tour'} onClose={closeTutorial} />}
     </div>
   )
 }

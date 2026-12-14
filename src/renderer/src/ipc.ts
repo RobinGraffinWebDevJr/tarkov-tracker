@@ -2,7 +2,12 @@ import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
 import type { GameMode, HideoutData, MapsData, QuestsData } from '../../shared/types'
 
 /** Message lisible d'une erreur d'appel au processus principal. */
-export const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+export const errorText = (e: unknown): string =>
+  (e instanceof Error ? e.message : String(e)).replace(
+    // Préfixe technique ajouté par Electron aux erreurs du processus principal
+    /^Error invoking remote method '[^']+': (?:Error: )?/,
+    ''
+  )
 
 /**
  * Données vides portant un message d'erreur : ce que la page affiche quand l'appel lui-même a
