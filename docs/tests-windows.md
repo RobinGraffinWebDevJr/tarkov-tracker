@@ -24,8 +24,8 @@ numéro du point : c'est ce qu'il faut pour corriger.
      erreur.
 3. Pendant l'analyse, change d'onglet puis reviens (ou regarde « Scan inventaire » dans le menu).
    - ✅ Le menu affiche « analyse en cours… » et l'analyse continue.
-4. Désactive la langue d'OCR française dans Windows (Paramètres → Heure et langue) *seulement si tu
-   veux tester le repli* : l'appli doit alors lire avec la langue du profil, ou dire clairement que
+4. Désactive la langue d'OCR française dans Windows (Paramètres → Heure et langue) _seulement si tu
+   veux tester le repli_ : l'appli doit alors lire avec la langue du profil, ou dire clairement que
    la lecture est impossible.
 
 **Ferme `pair-derl`** si 2 et 3 sont ✅.
@@ -46,14 +46,14 @@ numéro du point : c'est ce qu'il faut pour corriger.
 
 Dans l'onglet **Journal de jeu**, après le rattrapage :
 
-| Ticket | Où regarder | ✅ attendu |
-|---|---|---|
-| `xu71.1` Profil | Cartes « Niveau », « Faction · édition », « Prochain scav » ; barre latérale (niveau, faction) | Ton niveau et ta faction réels (pas ceux d'un coéquipier) ; la date « lu le … » est récente |
-| `xu71.2` Gains de quêtes | Section **Gains de quêtes** | Les quêtes terminées montrent les roubles et objets réellement reçus |
-| `xu71.3` Ventes flea | Section **Marché aux puces** | Tes ventes (objet, quantité, gain, date), total, courbe de réputation ; aucun pseudo d'acheteur |
-| `xu71.4` Raids | Section **Raids** | Une ligne par raid : carte, PMC/scav, heure, durée, temps de recherche et de chargement |
-| `xu71.5` Diagnostic | Carte « Réseau en direct » pendant un raid ; section **Problèmes** après | Ping et pertes qui bougent en quelques secondes ; coupures et échecs listés en français ; aucune IP visible |
-| `xu71.6` Équipement | Ligne d'un raid | Arme et armure de départ avec leur nom |
+| Ticket                   | Où regarder                                                                                    | ✅ attendu                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `xu71.1` Profil          | Cartes « Niveau », « Faction · édition », « Prochain scav » ; barre latérale (niveau, faction) | Ton niveau et ta faction réels (pas ceux d'un coéquipier) ; la date « lu le … » est récente                 |
+| `xu71.2` Gains de quêtes | Section **Gains de quêtes**                                                                    | Les quêtes terminées montrent les roubles et objets réellement reçus                                        |
+| `xu71.3` Ventes flea     | Section **Marché aux puces**                                                                   | Tes ventes (objet, quantité, gain, date), total, courbe de réputation ; aucun pseudo d'acheteur             |
+| `xu71.4` Raids           | Section **Raids**                                                                              | Une ligne par raid : carte, PMC/scav, heure, durée, temps de recherche et de chargement                     |
+| `xu71.5` Diagnostic      | Carte « Réseau en direct » pendant un raid ; section **Problèmes** après                       | Ping et pertes qui bougent en quelques secondes ; coupures et échecs listés en français ; aucune IP visible |
+| `xu71.6` Équipement      | Ligne d'un raid                                                                                | Arme et armure de départ avec leur nom                                                                      |
 
 Le point `xu71.5` et le suivi en direct demandent **un vrai raid** (voir D).
 
@@ -124,3 +124,11 @@ Pour chaque lettre : ✅ ou ❌, la version de l'appli, et le message d'erreur s
 - [ ] Essayer sur une carte tournée (Douanes, Usine) et sur une carte à étages.
 - [ ] Fin de raid avec le suivi des logs : le point disparaît.
 
+## Outils de raid : `pair-ablb`
+
+- [ ] Capture à l'étage (dortoirs de Douanes) et en sous-sol : le bon niveau s'affiche.
+- [ ] Les trois extracts les plus proches sont plausibles.
+- [ ] Suivi des logs : au début d'un raid PMC, le minuteur démarre ; comparer avec le chrono du jeu.
+- [ ] Les bips s'entendent avec le jeu au premier plan (10 et 5 minutes).
+- [ ] Après un raid PMC, le délai du scav affiché correspond à celui du menu du jeu.
+- [ ] Le bilan du journal compte le raid avec une durée plausible.

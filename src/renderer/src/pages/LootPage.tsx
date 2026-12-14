@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { Seg } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { sharedMaps } from '../shared'
@@ -40,6 +41,7 @@ export default function LootPage({
     <>
       <div className="topbar">
         <h2>Loot</h2>
+        <HelpHint id="loot" />
         <Seg
           label="Vue"
           value={view}

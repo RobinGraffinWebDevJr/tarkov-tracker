@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { Banner } from '../components/ui'
 import { useEffect, useState } from 'react'
 import PriceCard from '../components/PriceCard'
@@ -35,6 +36,7 @@ export default function PricePage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Prix</h2>
+        <HelpHint id="price" />
         <button
           className={settings.mode === 'regular' ? 'active' : ''}
           onClick={() => save({ mode: 'regular' })}

@@ -244,6 +244,150 @@ button.update {
 .profile input[type='number'] {
   width: 56px;
 }
+button.chip[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.near-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.near-list li {
+  padding: 3px 0;
+}
+.quest-singles summary {
+  cursor: pointer;
+  margin: var(--space-3) 0;
+}
+.quest-tree {
+  list-style: none;
+  margin: 0;
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+.quest-tree li {
+  padding: 3px 0;
+}
+.quest-tree li.done > button {
+  color: var(--muted);
+}
+.quest-tree .badge,
+.quest-jump {
+  margin-right: var(--space-2);
+}
+.card progress {
+  width: 100%;
+}
+.help-hint {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--muted);
+}
+.help-hint.new {
+  color: var(--on-accent, #1a1a1a);
+  background: var(--accent);
+  border-color: var(--accent);
+  animation: hint-pulse 1.8s ease-out infinite;
+}
+@keyframes hint-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-hint.new {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+}
+.help-bubble {
+  position: fixed;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  font-size: var(--fs-md);
+}
+.help-bubble p {
+  margin: 6px 0 0;
+}
+.raid-mode .help-hint {
+  display: none;
+}
+.discovery progress {
+  width: 100%;
+  max-width: 360px;
+}
+.discovery ul {
+  list-style: none;
+  padding: 0;
+  columns: 2;
+}
+.discovery li.seen {
+  opacity: 0.65;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.timers {
+  margin: var(--space-3) 0;
+  font-size: var(--fs-sm);
+}
+.timers .timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.timers .timer strong {
+  flex: 1;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.timers-more {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.timers-more details {
+  flex: 1;
+}
+.timers summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.timers label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.timers input[type='number'] {
+  width: 52px;
+}
+.raid-mode .timers details,
+.raid-mode .timers .small {
+  display: none;
+}
+.raid-mode .timers .timer {
+  flex-wrap: wrap;
+  gap: 2px;
+}
 .sidebar h1 {
   font-size: 16px;
   color: var(--accent);
@@ -664,6 +808,10 @@ button.link {
   margin-left: -7px;
   border: 7px solid transparent;
   border-bottom: 14px solid #e0645c;
+}
+.marker.near .pin {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 .marker {
   position: absolute;

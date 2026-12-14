@@ -47,8 +47,12 @@ const api = {
   translateChangelog: (): Promise<DeeplResult> => ipcRenderer.invoke('changelog:translate'),
   getMaps: (mode: GameMode, force = false): Promise<MapsData> =>
     ipcRenderer.invoke('maps:get', mode, force),
-  getMapImage: (name: string, level = 0, detailed = false): Promise<string | null> =>
-    ipcRenderer.invoke('maps:image', name, level, detailed),
+  getMapImage: (
+    name: string,
+    level = 0,
+    detailed = false,
+    layer: string | null = null
+  ): Promise<string | null> => ipcRenderer.invoke('maps:image', name, level, detailed, layer),
   getQuests: (mode: GameMode, force = false): Promise<QuestsData> =>
     ipcRenderer.invoke('quests:get', mode, force),
   loadQuestProgress: (mode: GameMode): Promise<QuestProgress> =>

@@ -1,3 +1,5 @@
+import Discovery from '../components/Discovery'
+import type { Tab } from '../../../shared/nav'
 import guide from '../../../../docs/utilisation.md?raw'
 import { parseInline, parseMarkdown } from '../../../shared/markdown'
 
@@ -24,7 +26,13 @@ const inline = (text: string): React.ReactNode =>
   })
 
 /** Le guide d'utilisation du dépôt, tel quel : une seule source à tenir à jour */
-export default function HelpPage({ onTutorial }: { onTutorial: () => void }): React.JSX.Element {
+export default function HelpPage({
+  onTutorial,
+  onGo
+}: {
+  onTutorial: () => void
+  onGo: (tab: Tab) => void
+}): React.JSX.Element {
   return (
     <div className="help">
       <div className="topbar">
@@ -32,6 +40,7 @@ export default function HelpPage({ onTutorial }: { onTutorial: () => void }): Re
         <span className="spacer" />
         <button onClick={onTutorial}>Revoir le tuto</button>
       </div>
+      <Discovery onGo={onGo} />
       <nav className="help-toc" aria-label="Sommaire">
         {sections.map((s) => (
           <button

@@ -12,6 +12,8 @@ import {
   type TileView,
   type View
 } from '../shared/mapviews.ts'
+import { floorStyle, floorsByMap, type MapFloor, type UpstreamGroup } from '../shared/floors.ts'
+import { MAPS_UPSTREAM_URL } from '../shared/datasources.ts'
 import { NO_ITEMS, toFrench } from '../shared/questfr.ts'
 import { buildLootIndex } from '../shared/lootspawns.ts'
 import { buildMapKeys, type RawKeyItem, type RawKeyMap } from '../shared/mapkeys.ts'
@@ -88,14 +90,34 @@ async function readCache(mode: GameMode): Promise<MapsData | null> {
   }
 }
 
+/**
+ * Hauteurs des étages : lues dans la carte interactive de tarkov.dev, pas recopiées ici. Sans
+ * elles, les cartes restent utilisables, seul le choix des étages manque.
+ */
+async function fetchFloors(): Promise<Map<string, MapFloor[]>> {
+  try {
+    const res = await fetch(MAPS_UPSTREAM_URL, { signal: AbortSignal.timeout(8_000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return floorsByMap((await res.json()) as UpstreamGroup[], (name) => {
+      const view = viewFor(name)
+      if (!view) return undefined
+      return 'tiles' in view ? view.tiles.paths : null
+    })
+  } catch {
+    // hors ligne ou format changé
+    return new Map()
+  }
+}
+
 async function fetchMaps(mode: GameMode): Promise<MapsData> {
   type ItemsFile = { data: { items: Record<string, RawKeyItem & { basePrice?: number }> } }
-  const [raw, tr, itemsFile, itemsTrFile] = await Promise.all([
+  const [raw, tr, itemsFile, itemsTrFile, floors] = await Promise.all([
     getJson<{ data: { maps: Record<string, RawMap> } }>(`${mode}/maps`),
     getJson<{ data: Translations }>(`${mode}/maps_${LANG}`),
     // Clés et loot sont un plus : sans les objets, la carte (extracts, transits, boss) reste utilisable
     getJson<ItemsFile>(`${mode}/items`).catch(() => null),
-    getJson<{ data: Translations }>(`${mode}/items_${LANG}`).catch(() => null)
+    getJson<{ data: Translations }>(`${mode}/items_${LANG}`).catch(() => null),
+    fetchFloors()
   ])
   const itemsOk = itemsFile !== null && itemsTrFile !== null
   const items: ItemsFile = itemsFile ?? { data: { items: {} } }
@@ -121,7 +143,9 @@ async function fetchMaps(mode: GameMode): Promise<MapsData> {
   const maps: MapInfo[] = Object.values(raw.data.maps)
     .filter((m) => !HIDDEN.has(m.normalizedName) && m.extracts.length + m.transits.length > 0)
     .map((m) => {
-      const view = publicView(viewFor(m.normalizedName), m.normalizedName)
+      const base = publicView(viewFor(m.normalizedName), m.normalizedName)
+      const own = floors.get(viewKey(m.normalizedName))
+      const view = base && own ? { ...base, floors: own } : base
       // Extracts et transits d'une autre map, placés loin hors de la carte : ignorés
       const onMap = (p: Pos): boolean => isOnMap(view, p.x, p.z)
       return {
@@ -229,7 +253,8 @@ const publicView = (v: View | null, name: string): MapView | null =>
 export async function getMapImage(
   normalizedName: string,
   level = 0,
-  detailed = false
+  detailed = false,
+  layer: string | null = null
 ): Promise<string | null> {
   const view = viewFor(normalizedName)
   if (!view) return null
@@ -257,7 +282,7 @@ export async function getMapImage(
       })
     }
   }
-  const layerStyle = `<style>svg > g:not(#${view.layer}) { display: none }</style>`
+  const layerStyle = floorStyle(view.layer, layer)
   const patched = svg.replace(/<svg\b([^>]*)>/, (_m, attrs: string) => {
     const clean = attrs.replace(/\spreserveAspectRatio="[^"]*"/, '')
     return `<svg${clean} preserveAspectRatio="none">${layerStyle}`

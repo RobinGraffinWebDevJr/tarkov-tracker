@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { useGameMode } from '../gameMode'
 import { levelPrereqs } from '../../../shared/prereqs'
 import { Card, Seg, StationIcon } from '../components/ui'
@@ -121,6 +122,7 @@ export default function HideoutPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Planque</h2>
+        <HelpHint id="hideout" />
         <span className="muted">
           {data?.fetchedAt
             ? `Prix du ${new Date(data.fetchedAt).toLocaleString('fr-FR')}${data.fromCache ? ' (cache)' : ''}`

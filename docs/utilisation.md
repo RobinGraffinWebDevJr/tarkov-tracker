@@ -43,6 +43,9 @@ ne s'achètent pas et ne sont pas dans le coût estimé.
 ## Quêtes
 
 - Filtre par marchand, par statut, et option Kappa.
+- En haut, l'avancement **Kappa** (et Lightkeeper quand les données de tarkov.dev le précisent).
+- **Liste** ou **Arbre** : l'arbre place chaque quête sous celle qu'il faut faire juste avant.
+- Chaque quête montre ce qu'elle demande **avant** et ce qu'elle **débloque** ; un clic y mène.
 - La **recherche** trouve une quête par son nom, quel que soit son statut, sans tenir compte des
   accents.
 - Chaque quête affiche ses objectifs et, sous **« À prévoir »**, les prérequis que le jeu n'indique
@@ -91,6 +94,30 @@ de là.
   toi).
 - Seul le **nom** du fichier est lu. L'appli n'ouvre, ne modifie et ne supprime aucune capture.
 - Option désactivée par défaut, **pas encore essayée en jeu**.
+
+### Extracts les plus proches et étage
+
+Dès qu'un départ est connu (capture ou spawn choisi), le panneau liste les **trois extracts les plus
+proches**, entourés en blanc sur la carte. La distance est à vol d'oiseau, sans les murs ; avec les
+extracts PMC cochés, les sorties Scav ne sont pas proposées. Vérifie en raid que la sortie est
+ouverte pour toi.
+
+Sur les cartes à étages, le menu **Niveau** montre un étage (le rez-de-chaussée reste en fond). Une
+capture choisit l'étage d'après ta hauteur ; tu peux ensuite en changer. Les hauteurs viennent de la
+carte interactive de tarkov.dev. Un étage sans plan reste affiché au rez-de-chaussée (Réserve n'a que les bunkers). La vue
+détaillée n'existe qu'au rez-de-chaussée.
+
+### Minuteurs
+
+Dans la barre latérale : le **temps restant du raid** et le **délai du scav**.
+
+- Avec le suivi par les logs, le raid démarre tout seul d'après la durée de la carte, et le délai du
+  scav est lu dans ton profil (au lancement d'un raid PMC).
+- Sinon, ouvre **Minuteurs** et lance-les à la main.
+- Un bip à 10 et 5 minutes de la fin, et quand le scav est prêt ; la case « Alerte sonore » le
+  coupe.
+- En raid scav, tu arrives en cours de partie : le temps restant n'est pas connu.
+- C'est une **estimation** : le chrono du jeu fait foi.
 
 ### Mode raid
 
@@ -242,7 +269,10 @@ raid.
    `Logs`). L'appli ne cherche pas le jeu toute seule.
 3. Lance un raid : le panneau affiche le mode, la map et le dernier événement lu.
 
-La position du joueur sur la carte n'est pas disponible : elle ne figure pas dans les logs.
+Les logs ne disent pas où tu es : la position vient des captures d'écran (voir Maps).
+
+Dans **Raids**, un bilan compte les raids et le temps passé par carte (200 derniers raids gardés) ;
+un clic sur une carte ne liste que les siens.
 
 ## Nouveautés
 
@@ -268,6 +298,10 @@ pas ta progression.
 Au premier lancement, l'appli demande ton mode de jeu, ton niveau et ta faction, propose de reprendre
 ta progression, puis présente les écrans avec des exemples. « Passer » ferme le tout. L'onglet
 **Aide** affiche ce guide et permet de **revoir le tuto**.
+
+Un **« ? » en surbrillance** accompagne chaque écran et les fonctions moins visibles (position par
+capture, minuteurs, arbre des quêtes). Un clic l'explique et la surbrillance disparaît. L'onglet
+**Aide** montre ce qu'il te reste à découvrir, et peut tout remettre en surbrillance.
 
 ## Importer depuis TarkovTracker.org
 

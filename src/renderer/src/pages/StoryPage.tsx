@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { useGameMode } from '../gameMode'
 import { sharedMaps } from '../shared'
 import { emptyMaps, errorText, useRefreshed } from '../ipc'
@@ -122,6 +123,7 @@ export default function StoryPage({
     <>
       <div className="topbar">
         <h2>Histoire</h2>
+        <HelpHint id="story" />
         <span className="muted">
           Coche ce que tu as fait en jeu : tout reste modifiable à tout moment.
         </span>

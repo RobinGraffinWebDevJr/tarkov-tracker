@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { Banner } from '../components/ui'
 import { useEffect, useState } from 'react'
 import type { ScanStatus } from '../../../shared/types'
@@ -17,6 +18,7 @@ export default function ScanPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Scan de l&apos;inventaire</h2>
+        <HelpHint id="scan" />
         <span className="spacer" />
         <button onClick={() => void window.api.openScanDir()}>
           Ouvrir le dossier des captures

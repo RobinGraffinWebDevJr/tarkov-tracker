@@ -1,6 +1,8 @@
+import HelpHint from '../components/HelpHint'
 import { useGameMode } from '../gameMode'
 import { countLabel, mapsLabel } from '../../../shared/objectiveinfo'
-import { Card, ExpandHead } from '../components/ui'
+import { Card, ExpandHead, Seg } from '../components/ui'
+import { goalProgress, questTree, unlocksOf, type QuestNode } from '../../../shared/questtree'
 import { sharedMaps, sharedQuests, setSharedQuests } from '../shared'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -51,21 +53,25 @@ export default function QuestsPage({
   const [trader, setTrader] = useState('all')
   const [status, setStatus] = useState<StatusFilter>('todo')
   const [kappaOnly, setKappaOnly] = useState(false)
+  const [keeperOnly, setKeeperOnly] = useState(false)
+  const [view, setView] = useState<'list' | 'tree'>('list')
   const [mapFilter, setMapFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   // Filtres qui s'écartent de l'affichage par défaut (le statut « À faire » est le défaut)
   const activeFilters =
-    (status !== 'todo' ? 1 : 0) +
+    (view === 'list' && status !== 'todo' ? 1 : 0) +
     (trader !== 'all' ? 1 : 0) +
     (mapFilter !== 'all' ? 1 : 0) +
     (kappaOnly ? 1 : 0) +
+    (keeperOnly ? 1 : 0) +
     (search.trim() ? 1 : 0)
   const resetFilters = (): void => {
     setStatus('todo')
     setTrader('all')
     setMapFilter('all')
     setKappaOnly(false)
+    setKeeperOnly(false)
     setSearch('')
   }
 
@@ -156,6 +162,19 @@ export default function QuestsPage({
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
   const needle = fold(search.trim())
+  /** Filtres communs à la liste et à l'arbre (tout sauf le statut) */
+  const matches = (q: Quest): boolean => {
+    if (trader !== 'all' && q.traderId !== trader) return false
+    if (kappaOnly && !q.kappa) return false
+    if (keeperOnly && !q.lightkeeper) return false
+    if (mapFilter !== 'all' && q.map !== mapFilter && !questMaps(q).includes(mapFilter))
+      return false
+    // Le nom anglais reste cherchable (wiki, vidéos) quand le nom affiché vient de notre traduction
+    if (needle && !fold(q.name).includes(needle) && !fold(q.nameEn ?? '').includes(needle))
+      return false
+    // Quêtes de l'autre faction : jamais faisables, inutile de les montrer
+    return q.faction === 'Any' || q.faction === progress.faction
+  }
   const visible = quests.filter((q) => {
     const s = statusOf.get(q.id)!
     // Une recherche par nom cherche partout : sinon une quête terminée ou verrouillée reste cachée
@@ -164,22 +183,38 @@ export default function QuestsPage({
       (status === 'todo' ? s !== 'available' && s !== 'active' : status !== 'all' && s !== status)
     )
       return false
-    if (trader !== 'all' && q.traderId !== trader) return false
-    if (kappaOnly && !q.kappa) return false
-    if (mapFilter !== 'all' && q.map !== mapFilter && !questMaps(q).includes(mapFilter))
-      return false
-    // Le nom anglais reste cherchable (wiki, vidéos) quand le nom affiché vient de notre traduction
-    if (needle && !fold(q.name).includes(needle) && !fold(q.nameEn ?? '').includes(needle))
-      return false
-    // Quêtes de l'autre faction : jamais faisables, inutile de les montrer
-    if (q.faction !== 'Any' && q.faction !== progress.faction) return false
-    return true
+    return matches(q)
   })
 
   // Les quêtes de l'autre faction ne comptent nulle part (ni affichées, ni dans les compteurs)
   const eligible = quests.filter((q) => q.faction === 'Any' || q.faction === progress.faction)
   const count = (s: QuestStatus): number => eligible.filter((q) => statusOf.get(q.id) === s).length
-  const kappaLeft = eligible.filter((q) => q.kappa && statusOf.get(q.id) !== 'done').length
+  const doneSet = new Set(progress.done)
+  const goals = (['kappa', 'lightkeeper'] as const)
+    .map((g) => ({
+      id: g,
+      label: g === 'kappa' ? 'Kappa' : 'Lightkeeper',
+      ...goalProgress(eligible, doneSet, g)
+      // La source ne marque pas toujours les quêtes (Lightkeeper) : pas de « 0 / 0 » trompeur
+    }))
+    .filter((g) => g.total > 0)
+  const hasKeeper = goals.some((g) => g.id === 'lightkeeper')
+  const unlocks = unlocksOf(eligible)
+  const eligibleById = new Map(eligible.map((q) => [q.id, q]))
+  const tree = view === 'tree' ? questTree(eligible, matches) : []
+  /** Une quête nommée ailleurs : on la montre dans la liste, ouverte */
+  const focusQuest = (q: Quest): void => {
+    setView('list')
+    setTrader('all')
+    setMapFilter('all')
+    setKappaOnly(false)
+    setKeeperOnly(false)
+    setSearch(q.name)
+    setOpen(q.id)
+    requestAnimationFrame(() =>
+      document.querySelector('.quest.open')?.scrollIntoView({ block: 'center' })
+    )
+  }
   const traders = data?.traders ?? []
   const mapName = (id: string | null): string => (id ? (mapById.get(id)?.name ?? '') : '')
 
@@ -187,6 +222,7 @@ export default function QuestsPage({
     <>
       <div className="topbar">
         <h2>Quêtes</h2>
+        <HelpHint id="quests" />
         <span className="spacer" />
         <button onClick={() => void forceRefresh()} disabled={loading || !data}>
           {loading || !data ? 'Chargement…' : data.stale ? 'Mise à jour…' : 'Actualiser'}
@@ -207,11 +243,34 @@ export default function QuestsPage({
         <Card label="Disponibles" value={String(count('available'))} />
         <Card label="En cours" value={String(count('active'))} />
         <Card label="Terminées" value={`${count('done')} / ${eligible.length}`} />
-        <Card label="Kappa restantes" value={String(kappaLeft)} />
+        {goals.map((g) => (
+          <div className="card" key={g.id}>
+            <div className="label">{g.label}</div>
+            <div className="value">
+              {g.done} / {g.total}
+            </div>
+            <progress
+              value={g.done}
+              max={g.total || 1}
+              aria-label={`Quêtes terminées pour ${g.label}`}
+            />
+          </div>
+        ))}
       </div>
 
       <div className="topbar">
+        <Seg
+          label="Affichage des quêtes"
+          value={view}
+          onChange={setView}
+          options={[
+            ['list', 'Liste'],
+            ['tree', 'Arbre']
+          ]}
+        />
+        <HelpHint id="quests-tree" />
         <select
+          hidden={view === 'tree'}
           aria-label="Statut des quêtes"
           value={status}
           onChange={(e) => setStatus(e.target.value as StatusFilter)}
@@ -247,6 +306,16 @@ export default function QuestsPage({
           />{' '}
           Kappa seulement
         </label>
+        {hasKeeper && (
+          <label className="muted">
+            <input
+              type="checkbox"
+              checked={keeperOnly}
+              onChange={(e) => setKeeperOnly(e.target.checked)}
+            />{' '}
+            Lightkeeper seulement
+          </label>
+        )}
         <input
           className="search"
           type="search"
@@ -260,41 +329,75 @@ export default function QuestsPage({
         )}
       </div>
 
-      {data && visible.length === 0 && <p className="muted">Aucune quête pour ces filtres.</p>}
+      {data && (view === 'list' ? visible : tree).length === 0 && (
+        <p className="muted">Aucune quête pour ces filtres.</p>
+      )}
 
-      {traders.map((t) => {
-        const list = visible.filter((q) => q.traderId === t.id)
-        if (list.length === 0) return null
-        return (
-          <section key={t.id} className="trader">
-            <h3>
-              {t.imageLink && <img src={t.imageLink} alt="" />}
-              {t.name} <span className="muted">({list.length})</span>
-            </h3>
-            <div className="quest-list">
-              {list.map((q) => (
-                <QuestRow
-                  key={q.id}
-                  quest={q}
-                  status={statusOf.get(q.id)!}
-                  progress={progress}
-                  received={received.get(q.id)}
-                  open={open === q.id}
-                  onToggle={() => setOpen(open === q.id ? null : q.id)}
-                  mapName={mapName}
-                  questName={(id) => byId.get(id)?.name ?? id}
-                  onStart={(on) => update((p) => setActive(q, p, on))}
-                  onDone={(on) => update((p) => (on ? markDone(q, p, byId) : unmarkDone(q, p)))}
-                  onShowOnMap={(mapId) => {
-                    const m = mapById.get(mapId)
-                    if (m) onShowOnMap({ map: m.normalizedName, quest: q.id })
-                  }}
-                />
-              ))}
-            </div>
-          </section>
-        )
-      })}
+      {view === 'tree' && tree.length > 0 && (
+        <>
+          <p className="muted">
+            Chaque quête est placée sous celle qu’il faut faire juste avant. Les quêtes écartées par
+            les filtres sont sautées. Clique sur un nom pour ouvrir la quête.
+          </p>
+          {/* Les chaînes d'abord ; les quêtes isolées, très nombreuses, se déplient à la demande */}
+          <QuestTreeView
+            nodes={tree.filter((n) => n.children.length > 0)}
+            statusOf={statusOf}
+            onSelect={focusQuest}
+          />
+          {tree.some((n) => n.children.length === 0) && (
+            <details className="quest-singles">
+              <summary>
+                Quêtes sans lien avec les autres (
+                {tree.filter((n) => n.children.length === 0).length})
+              </summary>
+              <QuestTreeView
+                nodes={tree.filter((n) => n.children.length === 0)}
+                statusOf={statusOf}
+                onSelect={focusQuest}
+              />
+            </details>
+          )}
+        </>
+      )}
+
+      {view === 'list' &&
+        traders.map((t) => {
+          const list = visible.filter((q) => q.traderId === t.id)
+          if (list.length === 0) return null
+          return (
+            <section key={t.id} className="trader">
+              <h3>
+                {t.imageLink && <img src={t.imageLink} alt="" />}
+                {t.name} <span className="muted">({list.length})</span>
+              </h3>
+              <div className="quest-list">
+                {list.map((q) => (
+                  <QuestRow
+                    key={q.id}
+                    quest={q}
+                    status={statusOf.get(q.id)!}
+                    progress={progress}
+                    received={received.get(q.id)}
+                    open={open === q.id}
+                    onToggle={() => setOpen(open === q.id ? null : q.id)}
+                    mapName={mapName}
+                    questName={(id) => byId.get(id)?.name ?? id}
+                    before={q.requires.flatMap((r) => eligibleById.get(r.id) ?? [])}
+                    after={unlocks.get(q.id) ?? []}
+                    onSelect={focusQuest}
+                    onStart={(on) => update((p) => setActive(q, p, on))}
+                    onDone={(on) => update((p) => (on ? markDone(q, p, byId) : unmarkDone(q, p)))}
+                    onShowOnMap={(mapId) => {
+                      const m = mapById.get(mapId)
+                      if (m) onShowOnMap({ map: m.normalizedName, quest: q.id })
+                    }}
+                  />
+                ))}
+              </div>
+            </section>
+          )
+        })}
     </>
   )
 }
@@ -322,6 +425,9 @@ function QuestRow({
   onToggle,
   mapName,
   questName,
+  before,
+  after,
+  onSelect,
   onStart,
   onDone,
   onShowOnMap
@@ -334,6 +440,10 @@ function QuestRow({
   onToggle: () => void
   mapName: (id: string | null) => string
   questName: (id: string) => string
+  /** Quêtes demandées avant celle-ci, et celles qu'elle ouvre */
+  before: Quest[]
+  after: Quest[]
+  onSelect: (q: Quest) => void
   onStart: (on: boolean) => void
   onDone: (on: boolean) => void
   onShowOnMap: (mapId: string) => void
@@ -382,6 +492,24 @@ function QuestRow({
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+          )}
+          {(
+            [
+              ['Avant', before],
+              ['Débloque', after]
+            ] as const
+          ).map(
+            ([label, list]) =>
+              list.length > 0 && (
+                <p className="needs" key={label}>
+                  <strong>{label} :</strong>{' '}
+                  {list.map((x) => (
+                    <button className="link quest-jump" key={x.id} onClick={() => onSelect(x)}>
+                      {x.name}
+                    </button>
+                  ))}
+                </p>
+              )
           )}
           {received && received.length > 0 && (
             <p className="needs">
@@ -453,5 +581,42 @@ function QuestRow({
         </div>
       )}
     </div>
+  )
+}
+
+function QuestTreeView({
+  nodes,
+  statusOf,
+  onSelect
+}: {
+  nodes: QuestNode[]
+  statusOf: Map<string, QuestStatus>
+  onSelect: (q: Quest) => void
+}): React.JSX.Element {
+  return (
+    <ul className="quest-tree">
+      {nodes.map(({ quest: q, children, alsoAfter }) => {
+        const status = statusOf.get(q.id)!
+        return (
+          <li key={q.id} className={status}>
+            <button className="link" onClick={() => onSelect(q)}>
+              {q.name}
+            </button>{' '}
+            <span className={`pill ${status}`}>{STATUS_LABEL[status]}</span>
+            {q.kappa && <span className="badge currency">Kappa</span>}
+            {q.lightkeeper && <span className="badge trader">Lightkeeper</span>}
+            {alsoAfter.length > 0 && (
+              <span className="muted small">
+                {' '}
+                aussi après {alsoAfter.map((a) => a.name).join(', ')}
+              </span>
+            )}
+            {children.length > 0 && (
+              <QuestTreeView nodes={children} statusOf={statusOf} onSelect={onSelect} />
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }

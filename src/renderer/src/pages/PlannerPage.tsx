@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests } from '../shared'
 import { emptyMaps, emptyQuests, errorText, useRefreshed } from '../ipc'
@@ -122,6 +123,7 @@ export default function PlannerPage({
     <div className="planner">
       <div className="toolbar">
         <h2>Parcours</h2>
+        <HelpHint id="planner" />
       </div>
       <p className="muted">
         Les quêtes « en cours » et celles que tu as prévues sont regroupées en raids : les maps

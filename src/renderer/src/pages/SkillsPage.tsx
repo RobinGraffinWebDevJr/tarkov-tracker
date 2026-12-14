@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { useMemo, useState } from 'react'
 import { Seg } from '../components/ui'
 import StaticDataNotice from '../components/StaticDataNotice'
@@ -23,6 +24,7 @@ export default function SkillsPage(): React.JSX.Element {
     <div className="skills">
       <div className="toolbar">
         <h2>Compétences</h2>
+        <HelpHint id="skills" />
         <Seg
           label="Section"
           value={section}

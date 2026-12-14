@@ -56,7 +56,9 @@ function createWindow(): void {
     icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: true
+      sandbox: true,
+      // Le jeu passe devant : les minuteurs doivent continuer à sonner à l'heure
+      backgroundThrottling: false
     }
   })
 
@@ -129,8 +131,15 @@ app.whenReady().then(() => {
   ipcMain.handle('maps:get', (_e, mode: GameMode, force?: boolean) =>
     getMaps(asMode(mode), !!force)
   )
-  ipcMain.handle('maps:image', (_e, name: string, level?: number, detailed?: boolean) =>
-    getMapImage(String(name), Number(level) || 0, detailed === true)
+  ipcMain.handle(
+    'maps:image',
+    (_e, name: string, level?: number, detailed?: boolean, layer?: string) =>
+      getMapImage(
+        String(name),
+        Number(level) || 0,
+        detailed === true,
+        typeof layer === 'string' ? layer : null
+      )
   )
   ipcMain.handle('quests:get', (_e, mode: GameMode, force?: boolean) =>
     getQuests(asMode(mode), !!force)
