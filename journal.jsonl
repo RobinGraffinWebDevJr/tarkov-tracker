@@ -1014,3 +1014,5 @@
 {"id":1014,"ts":"2026-12-14 15:50:44","action":"issue_created","ref":"pair-x94j","summary":"Exporter les données du tracker dans un fichier JSON","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1015,"ts":"2026-12-14 15:50:44","action":"crew_ticket","ref":"pair-x94j","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/import-tarkovtracker"}
 {"id":1016,"ts":"2026-12-14 15:50:47","action":"comment_added","ref":"pair-x94j","summary":"Fait sur feat/import-tarkovtracker (non commité) : « Exporter mes données » →...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
+{"id":1017,"ts":"2026-12-14 15:50:47","action":"status_changed","ref":"pair-x94j","summary":"open → paused","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
+{"id":1018,"ts":"2026-12-14 15:50:51","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":96.92861700000005,\"epoch\":1797258405381,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":1.455332}","tags":"cost","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
