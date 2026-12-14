@@ -63,7 +63,7 @@ interface RawTrader {
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `quests-cache-v7-${mode}.json`)
+  join(app.getPath('userData'), `quests-cache-v8-${mode}.json`)
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}/${path}`, { signal: AbortSignal.timeout(60_000) })
@@ -88,6 +88,7 @@ function toObjective(
     type: o.type,
     optional: !!o.optional,
     ...(needs.length ? { needs } : {}),
+    ...(o.requiredKeys?.length ? { requiredKeys: o.requiredKeys } : {}),
     zones: (o.zones ?? [])
       .filter((z) => z.outline && z.outline.length >= 3)
       .map((z) => ({

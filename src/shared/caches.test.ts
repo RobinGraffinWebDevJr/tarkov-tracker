@@ -13,10 +13,12 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
     'quests-cache-v3-regular.json',
     'quests-cache-v4-regular.json',
     'quests-cache-v5-regular.json',
-    'quests-cache-v6-regular.json',
+    'quests-cache-v7-regular.json',
+    'quests-cache-v8-regular.json',
     'maps-cache-v3-pve.json',
     'maps-cache-v4-pve.json',
-    'maps-cache-v5-pve.json',
+    'maps-cache-v8-pve.json',
+    'maps-cache-v9-pve.json',
     'hideout-cache-regular.json',
     'changelog-cache-v1.json',
     'changelog-cache-v2.json',
@@ -31,8 +33,10 @@ test('obsoleteCaches : anciens caches repérés, caches courants et autres fichi
     'quests-cache-v3-regular.json',
     'quests-cache-v4-regular.json',
     'quests-cache-v5-regular.json',
+    'quests-cache-v7-regular.json',
     'maps-cache-v3-pve.json',
     'maps-cache-v4-pve.json',
+    'maps-cache-v8-pve.json',
     'changelog-cache-v1.json'
   ])
 })

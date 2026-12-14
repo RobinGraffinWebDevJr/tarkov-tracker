@@ -39,11 +39,12 @@ interface RawMap extends Partial<RawKeyMap> {
   extracts: { id: string; name: string; faction?: string; position: Pos }[]
   transits: { id: string; description: string; map: string | null; position: Pos }[]
   bosses: { mob: string; spawnChance: number; spawnLocations: { name: string }[] }[]
+  spawns?: { position: Pos & { y: number }; sides: string[]; categories: string[] }[]
 }
 type Translations = Record<string, string>
 
 const dataPath = (mode: GameMode): string =>
-  join(app.getPath('userData'), `maps-cache-v8-${mode}.json`)
+  join(app.getPath('userData'), `maps-cache-v9-${mode}.json`)
 const svgDir = (): string => join(app.getPath('userData'), 'maps')
 
 async function getJson<T>(path: string): Promise<T> {
@@ -172,6 +173,14 @@ async function fetchMaps(mode: GameMode): Promise<MapsData> {
           (p) => isOnMap(view, p.x, p.z),
           (m.locks ?? []).filter((l) => keyItems.has(l.key))
         ),
+        spawns: (m.spawns ?? [])
+          .filter(
+            (s) =>
+              s.categories.includes('player') &&
+              (s.sides.includes('pmc') || s.sides.includes('all')) &&
+              onMap(s.position)
+          )
+          .map((s) => ({ x: s.position.x, y: s.position.y, z: s.position.z })),
         view
       }
     })

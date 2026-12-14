@@ -20,13 +20,13 @@ export interface RouteStopInput {
 }
 
 export interface RoutePoint {
-  kind: 'stop' | 'exit'
+  kind: 'start' | 'stop' | 'exit'
   id: string
   label: string
   x: number
   z: number
   y?: number
-  /** 1, 2, 3… dans l'ordre du chemin (la sortie prend le dernier numéro) */
+  /** 0 pour le spawn, puis 1, 2, 3… dans l'ordre du chemin (la sortie prend le dernier numéro) */
   order: number
 }
 
@@ -43,15 +43,20 @@ const nearestSpot = (spots: RouteSpot[], from: { x: number; z: number }): RouteS
   spots.reduce((best, s) => (dist(s, from) < dist(best, from) ? s : best))
 
 /**
- * Chemin « plus proche voisin » : on part de l'objectif le plus éloigné de la sortie (on arrive en
- * général de l'autre côté de la carte), puis chaque fois vers l'objectif le plus proche, jusqu'à la
- * sortie. Les objectifs sans emplacement sont ignorés (ils restent dans la liste).
+ * Chemin « plus proche voisin » : depuis le spawn s'il est connu, sinon depuis l'objectif le plus
+ * éloigné de la sortie (on arrive en général de l'autre côté de la carte), puis chaque fois vers
+ * l'objectif le plus proche, jusqu'à la sortie. Les objectifs sans emplacement sont ignorés (ils
+ * restent dans la liste).
  */
-export function orderRoute(stops: RouteStopInput[], exit: RouteExit | null): RoutePoint[] {
+export function orderRoute(
+  stops: RouteStopInput[],
+  exit: RouteExit | null,
+  start?: RouteSpot | null
+): RoutePoint[] {
   const todo = stops.filter((s) => s.spots.length > 0)
   const out: RoutePoint[] = []
-  let at: { x: number; z: number } | null = null
-  if (exit && todo.length > 0) {
+  let at: { x: number; z: number } | null = start ?? null
+  if (!start && exit && todo.length > 0) {
     // Départ : l'objectif dont le meilleur emplacement est le plus loin de la sortie
     let first = 0
     let far = -1
@@ -66,7 +71,7 @@ export function orderRoute(stops: RouteStopInput[], exit: RouteExit | null): Rou
     const spot = nearestSpot(s.spots, exit)
     out.push({ kind: 'stop', id: s.id, label: s.label, ...spot, order: 1 })
     at = spot
-  } else if (todo.length > 0) {
+  } else if (!start && todo.length > 0) {
     const s = todo.shift()!
     out.push({ kind: 'stop', id: s.id, label: s.label, ...s.spots[0], order: 1 })
     at = s.spots[0]
@@ -96,6 +101,8 @@ export function orderRoute(stops: RouteStopInput[], exit: RouteExit | null): Rou
       z: exit.z,
       order: out.length + 1
     })
+  if (start && out.length > 0)
+    out.unshift({ kind: 'start', id: 'start', label: 'Ton spawn', ...start, order: 0 })
   return out
 }
 
@@ -126,6 +133,7 @@ export function exitFor(
 export const KEY_REACH = 8
 
 export interface KeyHit {
+  id: string
   name: string
   marked: boolean
 }
@@ -140,24 +148,57 @@ export function keysNear(point: RouteSpot, keys: MapKey[], reach = KEY_REACH): K
           (point.y === undefined || Math.abs(d.y - point.y) <= 4)
       )
     )
-    .map((k) => ({ name: k.name, marked: k.marked }))
+    .map((k) => ({ id: k.id, name: k.name, marked: k.marked }))
 }
 
 /**
  * Tracé complet d'une map : objectifs positionnés enchaînés, puis la sortie (transit vers la map
  * suivante, sinon extract le plus proche du dernier objectif). Quand aucun objectif n'a de position
  * (éliminations, objets à trouver), la sortie seule est tracée si le transit est connu : la carte
- * montre au moins où quitter la map.
+ * montre au moins où quitter la map. Avec un spawn, le chemin en part ; il figure toujours dans le
+ * résultat, même quand il n'y a rien d'autre à tracer.
  */
 export function planRoute(
   stops: RouteStopInput[],
   map: Pick<MapInfo, 'transits' | 'extracts'>,
-  nextTransit: string | undefined
+  nextTransit: string | undefined,
+  start?: RouteSpot | null
 ): RoutePoint[] {
-  const last = orderRoute(stops, null).at(-1) ?? null
+  const last = orderRoute(stops, null, start).findLast((p) => p.kind === 'stop') ?? null
   const exit = exitFor(map, nextTransit, last)
-  const ordered = orderRoute(stops, exit)
-  if (ordered.length === 0 && exit)
-    return [{ kind: 'exit', id: 'exit', label: exit.label, x: exit.x, z: exit.z, order: 1 }]
-  return ordered
+  const ordered = orderRoute(stops, exit, start)
+  if (ordered.length > 0) return ordered
+  const out: RoutePoint[] = start
+    ? [{ kind: 'start', id: 'start', label: 'Ton spawn', ...start, order: 0 }]
+    : []
+  if (exit)
+    out.push({ kind: 'exit', id: 'exit', label: exit.label, x: exit.x, z: exit.z, order: 1 })
+  return out
+}
+
+/** Distance (m) sous laquelle un clic est ramené sur un point de spawn connu. */
+export const SPAWN_SNAP = 40
+
+/**
+ * Départ choisi par un clic : le point de spawn le plus proche s'il est à portée, sinon l'endroit
+ * cliqué (raid Scav, arrivée par transit, carte sans spawns connus).
+ */
+export function snapSpawn(spawns: RouteSpot[], at: RouteSpot): RouteSpot {
+  if (spawns.length === 0) return at
+  const near = nearestSpot(spawns, at)
+  return dist(near, at) <= SPAWN_SNAP ? near : at
+}
+
+/**
+ * Clés qui manquent pour un objectif : un groupe = des clés équivalentes, une seule suffit. Les clés
+ * inconnues de la carte (sans porte ici) ne bloquent pas : le joueur ne pourrait pas les cocher.
+ */
+export function missingKeys(
+  required: string[][] | undefined,
+  keys: MapKey[],
+  owned: ReadonlySet<string>
+): MapKey[][] {
+  return (required ?? [])
+    .map((group) => keys.filter((k) => group.includes(k.id)))
+    .filter((group) => group.length > 0 && !group.some((k) => owned.has(k.id)))
 }

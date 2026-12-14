@@ -8,6 +8,8 @@ export interface MapLayers {
   /** Tracé du raid : chemin pointillé entre les objectifs de la map */
   route: boolean
   story: boolean
+  /** Choix du spawn : le tracé part de l'endroit où le joueur est apparu */
+  spawn: boolean
   labels: boolean
 }
 
@@ -34,6 +36,7 @@ export function defaultLayers(target?: LayerTarget): MapLayers {
     quests: target?.quest !== undefined || target?.route === true,
     route: target?.route === true,
     story: target?.story !== undefined,
+    spawn: target?.raid === true,
     labels: true
   }
 }

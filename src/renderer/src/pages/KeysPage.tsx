@@ -9,6 +9,7 @@ import {
 } from '../../../shared/lootlist'
 import { LOOT_HEIGHT, LOOT_RADIUS, RARITY_LABEL } from '../../../shared/mapkeys'
 import type { MapInfo, MapKey, MapsData } from '../../../shared/types'
+import { useOwnedKeys } from '../plannedQuests'
 import type { MapTarget } from './MapsPage'
 
 /** Clés du jeu : prix au marché, rareté estimée, ce qu'elles ouvrent et le loot possible à proximité */
@@ -23,6 +24,7 @@ export function KeysView({
   const [mapId, setMapId] = useState('')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [owned, toggleOwned] = useOwnedKeys(data?.mode ?? 'regular')
 
   const entries = useMemo(() => groupKeys(data?.maps ?? []), [data])
   const shown = filterKeys(entries, { view, mapId, search })
@@ -68,6 +70,8 @@ export function KeysView({
             open={open === e.key.id}
             onToggle={() => setOpen(open === e.key.id ? null : e.key.id)}
             onShowOnMap={onShowOnMap}
+            owned={owned.has(e.key.id)}
+            onOwned={() => toggleOwned(e.key.id)}
           />
         ))}
       </div>
@@ -85,13 +89,17 @@ function KeyRow({
   only,
   open,
   onToggle,
-  onShowOnMap
+  onShowOnMap,
+  owned,
+  onOwned
 }: {
   entry: KeyEntry
   only: string
   open: boolean
   onToggle: () => void
   onShowOnMap: (t: MapTarget) => void
+  owned: boolean
+  onOwned: () => void
 }): React.JSX.Element {
   const k = entry.key
   return (
@@ -107,12 +115,17 @@ function KeyRow({
           {k.name}
           <span className="tag">{RARITY_LABEL[k.rarity]}</span>
           {k.marked && <span className="tag">marquée</span>}
+          {owned && <span className="tag">je l&apos;ai</span>}
         </span>
         <span className="muted">{entry.maps.map((m) => m.map.name).join(', ')}</span>
         <span className="col-cost">{k.price ? formatRub(k.price) : 'non vendue'}</span>
       </ExpandHead>
       {open && (
         <div className="quest-body">
+          <label>
+            <input type="checkbox" checked={owned} onChange={onOwned} /> Je l&apos;ai (le tracé du
+            raid en tient compte)
+          </label>
           <p className="needs">
             <strong>Prix moyen au marché (24 h) :</strong>{' '}
             {k.price ? formatRub(k.price) : 'non vendue au marché'}

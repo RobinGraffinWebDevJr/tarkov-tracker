@@ -374,6 +374,8 @@ export interface MapInfo {
   keys: MapKey[]
   /** Loot au sol qui peut apparaître sur cette carte, objets précieux d'abord */
   loot: MapLootItem[]
+  /** Points d'apparition PMC, pour choisir d'où part le tracé */
+  spawns: { x: number; y: number; z: number }[]
   view: MapView | null
 }
 
@@ -408,6 +410,8 @@ export interface QuestObjective {
   optional: boolean
   /** Prérequis cachés (clé, arme ou tenue imposées, distance…), en français */
   needs?: string[]
+  /** Clés exigées (ids d'objets) : une seule par groupe suffit */
+  requiredKeys?: string[][]
   zones: QuestZone[]
   /** Emplacements possibles d'un objet de quête */
   points: (MapPoint & { map: string; y: number })[]

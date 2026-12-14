@@ -100,3 +100,15 @@ captures au ticket : le travail restant est le recalage.
 ## Compte rendu rapide à renvoyer
 
 Pour chaque lettre : ✅ ou ❌, la version de l'appli, et le message d'erreur s'il y en a un.
+
+## Route depuis le spawn et plein écran : `pair-4wxj`, `pair-yqwa`
+
+1. Lance un raid PMC (suivi automatique activé) : la carte s'ouvre avec les points de spawn.
+2. Clique sur le tien.
+   - ✅ Le tracé part de ton spawn et suit tes quêtes en cours jusqu'à une sortie.
+3. Lance un second raid sur la même carte.
+   - ✅ Les points de spawn réapparaissent, l'ancien tracé a disparu.
+4. **Plein écran** → **Masquer le panneau**.
+   - ✅ La carte prend toute la largeur ; **Afficher le panneau** le ramène.
+
+**Ferme `pair-4wxj`** si 1 à 3 sont ✅, et `pair-yqwa` si 4 l'est.
