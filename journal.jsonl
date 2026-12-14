@@ -1069,3 +1069,4 @@
 {"id":1069,"ts":"2026-12-14 22:09:51","action":"issue_created","ref":"pair-efdm","summary":"Position en raid à partir du nom des captures d'écran","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1070,"ts":"2026-12-14 22:09:51","action":"crew_ticket","ref":"pair-efdm","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/import-tarkovtracker"}
 {"id":1071,"ts":"2026-12-14 22:11:31","action":"status_changed","ref":"pair-efdm","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/position-capture"}
+{"id":1072,"ts":"2026-12-14 22:13:24","action":"comment_added","ref":"pair-efdm","summary":"Fait sur feat/position-capture (non commité) : option « Position par capture ...","session":"pty-0e29062d","branch":"feat/position-capture"}
