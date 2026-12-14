@@ -1034,3 +1034,4 @@
 {"id":1034,"ts":"2026-12-14 16:03:00","action":"crew_ticket","ref":"pair-ixa7.6","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/import-tarkovtracker"}
 {"id":1035,"ts":"2026-12-14 16:03:01","action":"issue_created","ref":"pair-ixa7.7","summary":"Audit des droits d'exploitation des données et images","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1036,"ts":"2026-12-14 16:03:01","action":"crew_ticket","ref":"pair-ixa7.7","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/import-tarkovtracker"}
+{"id":1037,"ts":"2026-12-14 16:12:23","action":"status_changed","ref":"pair-ixa7.6","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
