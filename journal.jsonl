@@ -979,3 +979,5 @@
 {"id":979,"ts":"2026-12-13 15:41:16","action":"issue_created","ref":"pair-yqwa","summary":"Maps : replier le panneau de droite en plein écran","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
 {"id":980,"ts":"2026-12-13 15:41:16","action":"crew_ticket","ref":"pair-yqwa","summary":"lead:tarkov-tracker 1","tags":"crew-ticket","session":"tarkov-tracker 1","branch":"feat/maps-quetes-cochees"}
 {"id":981,"ts":"2026-12-13 15:41:25","action":"status_changed","ref":"pair-yqwa","summary":"open → in_progress","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
+{"id":982,"ts":"2026-12-13 15:41:54","action":"comment_added","ref":"pair-yqwa","summary":"Fait (non commité) : bouton « Masquer le panneau » / « Afficher le panneau » ...","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
+{"id":983,"ts":"2026-12-13 15:41:55","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":94.39925200000003,\"epoch\":1797168041053,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":3.60244}","tags":"cost","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
