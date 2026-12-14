@@ -1111,3 +1111,4 @@
 {"id":1111,"ts":"2026-12-14 23:41:13","action":"status_changed","ref":"pair-ablb.2","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1112,"ts":"2026-12-14 23:41:13","action":"status_changed","ref":"pair-ablb.3","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
 {"id":1113,"ts":"2026-12-14 23:41:14","action":"status_changed","ref":"pair-ablb.4","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
+{"id":1114,"ts":"2026-12-14 23:41:14","action":"status_changed","ref":"pair-ablb.5","summary":"in_progress → paused","session":"pty-0e29062d","branch":"feat/raid-outils"}
