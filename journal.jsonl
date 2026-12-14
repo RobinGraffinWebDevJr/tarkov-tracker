@@ -982,3 +982,4 @@
 {"id":982,"ts":"2026-12-13 15:41:54","action":"comment_added","ref":"pair-yqwa","summary":"Fait (non commité) : bouton « Masquer le panneau » / « Afficher le panneau » ...","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
 {"id":983,"ts":"2026-12-13 15:41:55","action":"cost_snapshot","ref":"tarkov-tracker 1","summary":"{\"cum\":94.39925200000003,\"epoch\":1797168041053,\"lead\":null,\"model\":\"claude-sonnet-5-5\",\"total\":3.60244}","tags":"cost","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
 {"id":984,"ts":"2026-12-14 08:36:41","action":"comment_added","ref":"pair-4wxj","summary":"Audit OK (critères couverts), commité sur feat/maps-quetes-cochees, non pouss...","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
+{"id":985,"ts":"2026-12-14 08:36:42","action":"status_changed","ref":"pair-4wxj","summary":"in_progress → paused","session":"pty-64610a31","branch":"feat/maps-quetes-cochees"}
