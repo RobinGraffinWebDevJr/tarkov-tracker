@@ -1037,3 +1037,4 @@
 {"id":1037,"ts":"2026-12-14 16:12:23","action":"status_changed","ref":"pair-ixa7.6","summary":"open → in_progress","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1038,"ts":"2026-12-14 16:13:10","action":"comment_added","ref":"pair-ixa7.1","summary":"Fait (non commité). Aperçu, différences, choix par mode, sauvegarde avant rem...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
 {"id":1039,"ts":"2026-12-14 16:13:10","action":"comment_added","ref":"pair-ixa7.2","summary":"Fait (non commité). Personnage, reprise de progression, 5 écrans avec exemple...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
+{"id":1040,"ts":"2026-12-14 16:13:11","action":"comment_added","ref":"pair-ixa7.3","summary":"Fait (non commité). Page Aide = docs/utilisation.md ; test d'une section par ...","session":"pty-0e29062d","branch":"feat/import-tarkovtracker"}
