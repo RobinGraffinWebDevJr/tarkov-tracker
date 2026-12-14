@@ -156,3 +156,11 @@ export async function initSales(): Promise<void> {
   rearm()
   await check()
 }
+
+/** Import d'un fichier de données : remplace les entrées d'un mode, en mémoire et sur disque */
+export async function replaceSales(mode: GameMode, list: Sale[]): Promise<void> {
+  stored[mode] = list
+  rearm()
+  await save()
+  broadcast()
+}

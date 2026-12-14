@@ -52,12 +52,25 @@ export default function HideoutPage(): React.JSX.Element {
 
   // Changement de mode : on recharge la progression de ce mode (fichier séparé) et ses prix
   useEffect(() => {
-    setLoaded(false)
-    void window.api.loadProgress(mode).then((p) => {
-      setProgress(p)
-      setLoaded(true)
-    })
+    let alive = true
+    const load = (): void => {
+      setLoaded(false)
+      void window.api.loadProgress(mode).then((p) => {
+        if (!alive) return
+        setProgress(p)
+        setLoaded(true)
+      })
+    }
+    load()
+    // Progression réécrite hors de la page (import) : on la relit
+    const off = window.api.onProgressChanged((m) => m === mode && load())
     void refresh(false)
+    return () => {
+      alive = false
+      off()
+      // Page masquée : au retour, ne rien enregistrer avant d'avoir relu le fichier
+      setLoaded(false)
+    }
   }, [mode, refresh])
 
   // Sauvegarde auto (après chargement seulement, pour ne pas écraser le fichier du mode)

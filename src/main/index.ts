@@ -7,6 +7,10 @@ import icon from '../../resources/icon.png?asset'
 import { getHideout } from './tarkov'
 import { getChangelog } from './changelog'
 import { getTrackerLog } from './trackerlog'
+import { exportData } from './dataexport'
+import { applyImport, cancelImport, openImport } from './dataimport'
+import { getIssue } from './feedback'
+import { importFromTracker } from './trackerimport'
 import { clearDeeplKey, deeplStatus, setDeeplKey, translateChangelog } from './deepl'
 import { getMapImage, getMaps } from './maps'
 import { getQuests } from './quests'
@@ -148,6 +152,25 @@ app.whenReady().then(() => {
   ipcMain.handle('quests:progress:save', (_e, mode: GameMode, p) =>
     saveQuestProgress(asMode(mode), p)
   )
+  ipcMain.handle('data:export', (e, local: unknown) =>
+    exportData(local, BrowserWindow.fromWebContents(e.sender))
+  )
+  ipcMain.handle('data:import:open', (e, local: unknown) =>
+    openImport(local, BrowserWindow.fromWebContents(e.sender))
+  )
+  ipcMain.handle('data:import:apply', (_e, modes: unknown, local: unknown) =>
+    applyImport(modes, local)
+  )
+  ipcMain.handle('data:import:cancel', () => cancelImport())
+  ipcMain.handle('feedback:issue', (_e, n: unknown) => getIssue(n))
+  ipcMain.handle('tracker:import', async (_e, token: unknown) => {
+    const result = await importFromTracker(token)
+    for (const w of BrowserWindow.getAllWindows()) {
+      w.webContents.send('quests:progress:changed', result.mode)
+      w.webContents.send('progress:changed', result.mode)
+    }
+    return result
+  })
   ipcMain.handle('story:progress:load', (_e, mode: GameMode) => loadStoryProgress(asMode(mode)))
   ipcMain.handle('story:progress:save', (_e, mode: GameMode, p) =>
     saveStoryProgress(asMode(mode), p)
