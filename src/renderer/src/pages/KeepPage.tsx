@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { Banner } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { sharedMaps } from '../shared'
@@ -62,6 +63,7 @@ export default function KeepPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>À garder</h2>
+        <HelpHint id="keep" />
       </div>
 
       <div className="keep-filters">

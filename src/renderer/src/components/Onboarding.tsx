@@ -32,7 +32,7 @@ const TOUR: { title: string; text: string; example: string }[] = [
   },
   {
     title: 'Besoin d’aide',
-    text: 'L’onglet « Aide » détaille chaque écran. En bas du menu : sauvegarder tes données et signaler un bug.',
+    text: 'Les « ? » en surbrillance expliquent chaque fonction ; l’onglet « Aide » suit ce qu’il te reste à découvrir. En bas du menu : sauvegarder tes données et signaler un bug.',
     example: 'Tu peux revoir ce tuto depuis l’onglet « Aide ».'
   }
 ]

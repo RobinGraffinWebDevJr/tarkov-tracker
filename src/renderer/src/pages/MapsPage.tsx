@@ -1,4 +1,7 @@
+import HelpHint from '../components/HelpHint'
 import { activatable, pressable } from '../a11y'
+import { layerOf, levelAt, levelNames } from '../../../shared/floors'
+import { nearestExtracts, usableExtracts, type NearExtract } from '../../../shared/extracts'
 import { usePosition } from '../position'
 import { screenAngle, type PlayerPosition } from '../../../shared/screenshot'
 import { useGameMode } from '../gameMode'
@@ -124,6 +127,8 @@ export default function MapsPage({
   const position = usePosition()
   const [dismissed, setDismissed] = useState(0)
   const capture = position.state?.last ?? null
+  /** Niveau affiché (cartes à plusieurs étages) */
+  const [level, setLevel] = useState(0)
   // La fin du raid (logs) quitte le mode raid
   useEffect(
     () =>
@@ -140,6 +145,7 @@ export default function MapsPage({
     if (target?.raid) {
       setRaid(true)
       setSpawn(null)
+      setLevel(0)
       setMapName(target.map)
       setLayers((l) => ({ ...l, spawn: true, scav: true }))
     }
@@ -159,8 +165,6 @@ export default function MapsPage({
     localStorage.setItem('mapDetail', detailed ? 'off' : 'on')
     setDetailed(!detailed)
   }
-  /** Niveau affiché (cartes à plusieurs étages) */
-  const [level, setLevel] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -220,12 +224,24 @@ export default function MapsPage({
   const captureOnMap = !!capture && !!map?.view && isOnMap(map.view, capture.x, capture.z, 0)
   const here = captureOnMap && capture.at > dismissed ? capture : null
   const start = useMemo(() => (here ? { x: here.x, z: here.z } : spawn), [here, spawn])
-  // Nouvelle capture : on montre le tracé depuis là (ajusté pendant le rendu, sans effet)
-  const [seenCapture, setSeenCapture] = useState(0)
-  if (here && here.at !== seenCapture) {
-    setSeenCapture(here.at)
+  const floors = useMemo(() => map?.view?.floors ?? [], [map])
+  const levels = levelNames(map?.view?.levels, floors)
+  const shownLevel = level < levels.length ? level : 0
+  // Étage d'un plan SVG à montrer (les cartes en tuiles ont leur image par niveau)
+  const layer = layerOf(map?.view?.levels, floors, shownLevel)
+  // Nouvelle capture : le bon étage, et le tracé depuis là (ajusté pendant le rendu, sans effet)
+  const [seenCapture, setSeenCapture] = useState('')
+  const captureKey = here && map ? `${map.normalizedName}:${here.at}` : ''
+  if (here && captureKey !== seenCapture) {
+    setSeenCapture(captureKey)
+    setLevel(levelAt(floors, here.x, here.y, here.z))
     setLayers((l) => ({ ...l, route: true, quests: true }))
   }
+  // Extracts affichés les plus proches du départ (capture ou spawn choisi)
+  const near = useMemo(
+    () => (start && map ? nearestExtracts(usableExtracts(map.extracts, layers), start) : []),
+    [start, map, layers]
+  )
 
   // Quêtes en cours (et celle demandée depuis l'onglet Quêtes) qui ont quelque chose sur cette map
   const allQuests = useMemo(() => quests?.quests ?? [], [quests])
@@ -398,6 +414,7 @@ export default function MapsPage({
     <>
       <div className="topbar">
         <h2>Maps</h2>
+        <HelpHint id="maps" />
         <select
           aria-label="Carte"
           value={map?.normalizedName ?? ''}
@@ -483,19 +500,20 @@ export default function MapsPage({
                 Position par capture
               </Toggle>
             )}
+            {map.view && <HelpHint id="maps-position" />}
             <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
               Quêtes
               {questsHere.length
                 ? ` (${shownQuests < questsHere.length ? `${shownQuests}/` : ''}${questsHere.length})`
                 : ''}
             </Toggle>
-            {map.view?.levels && map.view.levels.length > 1 && (
+            {levels.length > 1 && (
               <select
                 aria-label="Niveau de la carte"
-                value={level}
+                value={shownLevel}
                 onChange={(e) => setLevel(Number(e.target.value))}
               >
-                {map.view.levels.map((l, i) => (
+                {levels.map((l, i) => (
                   <option key={l} value={i}>
                     {l}
                   </option>
@@ -503,7 +521,7 @@ export default function MapsPage({
               </select>
             )}
             <span className="spacer" />
-            {map.view?.detail && (
+            {map.view?.detail && shownLevel === 0 && (
               <button aria-pressed={detailed} onClick={toggleDetailed}>
                 {detailed ? 'Vue schéma' : 'Vue détaillée'}
               </button>
@@ -554,7 +572,7 @@ export default function MapsPage({
             <p className="spawn-hint" role="status">
               {position.state.error ??
                 (here
-                  ? `Ta position à ${new Date(here.at).toLocaleTimeString('fr-FR')} : le tracé part de là.`
+                  ? `Ta position à ${new Date(here.at).toLocaleTimeString('fr-FR')}${levels.length > 1 ? ` (${levels[levelAt(floors, here.x, here.y, here.z)]})` : ''} : le tracé part de là.`
                   : capture && !captureOnMap
                     ? 'Ta dernière capture est hors de cette carte.'
                     : 'En raid, appuie sur ta touche de capture d’écran pour te situer.')}{' '}
@@ -581,9 +599,11 @@ export default function MapsPage({
           )}
           <div className={`map-layout ${sideHidden ? 'side-hidden' : ''}`}>
             <MapCanvas
-              key={`${mode}-${map.normalizedName}-${level}-${detailed}`}
-              level={level}
-              detailed={detailed && map.view?.detail === true}
+              key={`${mode}-${map.normalizedName}-${shownLevel}-${detailed}`}
+              level={shownLevel}
+              layer={layer}
+              near={near}
+              detailed={detailed && shownLevel === 0 && map.view?.detail === true}
               map={map}
               layers={layers}
               raid={raid}
@@ -599,6 +619,7 @@ export default function MapsPage({
               onFocus={setFocus}
             />
             <MapSidebar
+              near={near}
               map={map}
               layers={layers}
               objectives={shownObjectives}
@@ -681,6 +702,8 @@ function MapCanvas({
   onPickSpawn,
   position,
   level,
+  layer,
+  near,
   detailed,
   story,
   keyId,
@@ -690,6 +713,10 @@ function MapCanvas({
 }: {
   map: MapInfo
   level: number
+  /** Étage du plan SVG à montrer en plus du rez-de-chaussée */
+  layer: string | null
+  /** Extracts les plus proches du joueur, mis en évidence */
+  near: NearExtract[]
   detailed: boolean
   layers: Layers
   raid: boolean
@@ -721,14 +748,14 @@ function MapCanvas({
     let alive = true
     if (map.view) {
       window.api
-        .getMapImage(map.normalizedName, level, detailed)
+        .getMapImage(map.normalizedName, level, detailed, layer)
         .then((url) => alive && (url ? setImage(url) : setImageError(true)))
         .catch(() => alive && setImageError(true))
     }
     return () => {
       alive = false
     }
-  }, [map.normalizedName, map.view, level, detailed])
+  }, [map.normalizedName, map.view, level, detailed, layer])
 
   // Taille du cadre : la carte y est posée en entier (comme object-fit: contain)
   useEffect(() => {
@@ -784,7 +811,7 @@ function MapCanvas({
     ...visibleExtracts(map, layers).map((e) => ({
       id: e.id,
       name: e.name,
-      cls: raid ? `${e.faction} ${e.faction === 'scav' ? 'dim' : 'hot'}` : e.faction,
+      cls: `${raid ? `${e.faction} ${e.faction === 'scav' ? 'dim' : 'hot'}` : e.faction}${near.some((n) => n.id === e.id) ? ' near' : ''}`,
       x: e.x,
       z: e.z
     })),
@@ -1071,6 +1098,7 @@ function clampPan(z: Zoom, f: Fit): Zoom {
 }
 
 function MapSidebar({
+  near,
   map,
   layers,
   objectives,
@@ -1091,6 +1119,7 @@ function MapSidebar({
   focus,
   onFocus
 }: {
+  near: NearExtract[]
   map: MapInfo
   layers: Layers
   objectives: MapObjective[]
@@ -1184,6 +1213,25 @@ function MapSidebar({
               )
             })}
           </ul>
+        </section>
+      )}
+      {near.length > 0 && (
+        <section>
+          <h3>Extracts les plus proches</h3>
+          <ul className="near-list">
+            {near.map((e) => (
+              <li key={e.id}>
+                <button className="link" onClick={() => onFocus(e.id)}>
+                  {e.name}
+                </button>{' '}
+                <span className="muted">
+                  {Math.round(e.distance)} m à vol d&apos;oiseau
+                  {e.faction === 'scav' ? ' · Scav' : e.faction === 'shared' ? ' · co-op' : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">Vérifie en raid que la sortie est ouverte pour toi.</p>
         </section>
       )}
       {layers.route && (route.length > 0 || unplaced.length > 0 || blocked.length > 0) && (

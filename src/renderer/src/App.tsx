@@ -1,3 +1,6 @@
+import { useSeenHints } from './hints'
+import { HINTS } from '../../shared/hints'
+import RaidTimers from './components/RaidTimers'
 import { GAME_COLORS } from '../../shared/colors'
 import { Activity, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import HideoutPage from './pages/HideoutPage'
@@ -66,6 +69,7 @@ function App(): React.JSX.Element {
     localStorage.setItem('onboardingDone', '1')
     setTutorial(null)
   }
+  const toDiscover = HINTS.length - useSeenHints().length
   const [update, setUpdate] = useState<UpdateState | null>(null)
   // Avertissements du processus principal : progression restaurée, sauvegarde impossible…
   const [warnings, setWarnings] = useState<string[]>([])
@@ -117,6 +121,7 @@ function App(): React.JSX.Element {
       <aside className="sidebar">
         <h1>TARKOV TRACKER</h1>
         <ProfileBar />
+        <RaidTimers />
         <nav aria-label="Sections">
           {NAV.map((g) => (
             <div
@@ -141,6 +146,11 @@ function App(): React.JSX.Element {
                 >
                   {label}
                   {id === 'changelog' && newBuild && <span className="badge new">nouveau</span>}
+                  {id === 'help' && toDiscover > 0 && (
+                    <span className="badge new" title="Fonctions à découvrir">
+                      {toDiscover}
+                    </span>
+                  )}
                   {id === 'scan' && analysis.busy && (
                     <span className="muted" style={{ display: 'block', fontSize: 11 }}>
                       analyse en cours…{' '}
@@ -264,7 +274,7 @@ function App(): React.JSX.Element {
           />
         )}
         {page('price', <PricePage />)}
-        {page('help', <HelpPage onTutorial={() => setTutorial('tour')} />)}
+        {page('help', <HelpPage onGo={go} onTutorial={() => setTutorial('tour')} />)}
       </main>
       {tutorial && <Onboarding tourOnly={tutorial === 'tour'} onClose={closeTutorial} />}
     </div>

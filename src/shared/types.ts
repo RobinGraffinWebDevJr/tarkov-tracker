@@ -1,3 +1,5 @@
+import type { MapFloor } from './floors'
+import type { RaidClock } from './timers'
 import type { PriceItem, PriceSummary } from './pricecheck'
 import type { KeepReason } from './keep'
 export type GameMode = 'regular' | 'pve'
@@ -295,6 +297,8 @@ export interface MapView {
   levels?: string[]
   /** Une vue détaillée (tuiles) existe en plus du schéma */
   detail?: boolean
+  /** Hauteurs des étages, pour choisir le niveau d'après une capture */
+  floors?: MapFloor[]
 }
 
 export interface MapExtract {
@@ -547,6 +551,8 @@ export interface GameLogStatus {
   /** Map du dernier raid (nom normalisé tarkov.dev) */
   map: string | null
   inRaid: boolean
+  /** Raid en cours lu dans les logs, pour le minuteur */
+  raid: RaidClock | null
   lastEvent: string | null
   questsUpdated: number
   message: string

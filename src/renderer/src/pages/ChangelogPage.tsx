@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { useCallback, useEffect, useState } from 'react'
 import { applyTranslations, FREE_MONTHLY_CHARS, type DeeplStatus } from '../../../shared/deepl'
 import { Seg } from '../components/ui'
@@ -338,6 +339,7 @@ export default function ChangelogPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Nouveautés</h2>
+        <HelpHint id="changelog" />
         <Seg
           label="Source"
           value={section}

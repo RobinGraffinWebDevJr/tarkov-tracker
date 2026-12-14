@@ -24,6 +24,7 @@ Cette page dit précisément ce que l'appli fait et ne fait pas avec ton jeu et 
 | Import de progression (facultatif)            | Ton jeton d'API, envoyé à `api.tarkovtracker.org` pour lire ta progression ; il n'est pas enregistré | Seulement quand tu cliques sur « Importer »                   |
 | Suivi de tes signalements (facultatif)        | Le numéro d'issue, demandé à `api.github.com` sans compte ni jeton                                   | À l'ajout, puis au lancement tant qu'elle est ouverte         |
 | Position par capture (facultative)            | Le **nom** des nouvelles captures du dossier que tu choisis, lu sur ta machine ; rien n'est envoyé   | Seulement si tu l'actives                                     |
+| Étages des cartes                             | Téléchargement d'un fichier public de tarkov.dev sur GitHub ; rien n'est envoyé                      | Avec les données des cartes                                   |
 | Mises à jour                                  | API GitHub Releases                                                                                  | Vérification régulière, téléchargement seulement sur ton clic |
 
 Tout le traitement (OCR, progression, listes) se fait **sur ton ordinateur**. Rien de ce que tu

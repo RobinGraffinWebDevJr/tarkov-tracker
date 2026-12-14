@@ -29,6 +29,7 @@ import { getQuests } from './quests'
 import { getPriceIndex } from './prices'
 import { loadQuestProgress, saveQuestProgress } from './progress'
 import { clearPosition } from './position'
+import { noRaid, trackRaid, type RaidTracking } from '../shared/timers.ts'
 
 /**
  * Suivi automatique (désactivé par défaut) : lecture seule des fichiers de logs que le jeu écrit
@@ -50,6 +51,7 @@ let status: GameLogStatus = {
   mode: null,
   map: null,
   inRaid: false,
+  raid: null,
   lastEvent: null,
   questsUpdated: 0,
   message: '',
@@ -60,6 +62,7 @@ let timer: NodeJS.Timeout | null = null
 const files = new Map<string, { pos: number; rest: string; decoder: StringDecoder }>()
 let folder: string | null = null
 let raidOpenState: RaidOpenState = emptyRaidOpen()
+let tracking: RaidTracking = noRaid()
 /** Premier passage après l'activation : on rattrape l'état sans ouvrir de map */
 let initial = true
 
@@ -275,6 +278,9 @@ async function handle(events: LogEvent[]): Promise<void> {
         broadcast('gamelog:raid-end', null)
       }
     }
+    const next = trackRaid(tracking, e, status.map)
+    if (next.raid !== tracking.raid) emit({ raid: next.raid })
+    tracking = next
     live(e)
     const d = describe(e)
     if (d) emit({ lastEvent: d })
@@ -357,6 +363,11 @@ async function poll(): Promise<void> {
         // Nouvelle session du jeu : ses fichiers sont lus depuis le début (le mode est en tête)
         const fresh = folder !== null && latest !== folder
         if (latest !== folder) {
+          // Jeu relancé : un raid resté ouvert dans l'ancienne session n'existe plus
+          if (fresh) {
+            tracking = noRaid()
+            emit({ inRaid: false, raid: null })
+          }
           files.clear()
           folder = latest
           if (fresh)
@@ -390,6 +401,7 @@ function start(): void {
   folder = null
   initial = true
   raidOpenState = emptyRaidOpen()
+  tracking = noRaid()
   emit({ watching: true, message: 'Recherche des logs du jeu…' })
   void poll()
 }
@@ -397,7 +409,7 @@ function start(): void {
 function stop(): void {
   if (timer) clearTimeout(timer)
   timer = null
-  emit({ watching: false, inRaid: false, live: NO_LIVE })
+  emit({ watching: false, inRaid: false, raid: null, live: NO_LIVE })
   void flushData()
 }
 

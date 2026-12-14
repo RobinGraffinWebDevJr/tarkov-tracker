@@ -3,6 +3,7 @@
  * flea, réputation. Logique pure (testée sans Electron) : reduceLog applique des événements
  * parsés par gamelog.ts à un état, sans jamais garder de pseudo, d'identifiant en clair ni d'IP.
  */
+import { raidStats, type RaidStats } from './raidstats.ts'
 import {
   MAP_BY_NAME_ID,
   type EquipSlot,
@@ -432,6 +433,8 @@ export interface LogDataView {
   sales: { time: string; item: NamedItem | null; items: NamedItem[] }[]
   ratings: { time: string; rating: number }[]
   totals: { rewards: Record<string, number>; sales: Record<string, number> }
+  /** Bilan de tous les raids gardés (pas seulement ceux listés) */
+  stats: RaidStats
 }
 
 const CURRENCY_NAMES: Record<string, string> = { '₽': 'Roubles', $: 'Dollars', '€': 'Euros' }
@@ -482,6 +485,7 @@ export function buildView(
       items: s.items.map(named)
     })),
     ratings: d.ratings.slice(-limit),
+    stats: raidStats(d.raids),
     totals: {
       rewards: sum(d.rewards.map((r) => r.items)),
       sales: sum(d.sales.map((s) => s.items))

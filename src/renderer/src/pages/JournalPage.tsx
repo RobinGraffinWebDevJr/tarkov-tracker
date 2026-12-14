@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { useGameMode } from '../gameMode'
 import { useEffect, useState } from 'react'
 import { Seg } from '../components/ui'
@@ -32,6 +33,10 @@ const duration = (s: number): string =>
   s >= 60
     ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')}`
     : `${Math.round(s)} s`
+const hours = (s: number): string =>
+  s >= 3600
+    ? `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`
+    : `${Math.round(s / 60)} min`
 const money = (totals: Record<string, number>): string =>
   Object.entries(totals)
     .map(([sym, n]) => `${n.toLocaleString('fr-FR')} ${sym}`)
@@ -71,6 +76,8 @@ export default function JournalPage(): React.JSX.Element {
   const [view, setView] = useState<LogDataView | null>(null)
   const [status, setStatus] = useState<GameLogStatus | null>(null)
   const [section, setSection] = useState<Section>('raids')
+  /** Carte choisie dans le bilan : seuls ses raids sont listés */
+  const [onlyMap, setOnlyMap] = useState<string | null | undefined>(undefined)
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -96,6 +103,8 @@ export default function JournalPage(): React.JSX.Element {
     }
   }, [])
 
+  // La carte choisie n'existe plus (autre mode de jeu) : on ne filtre pas
+  const shownMap = view?.stats.byMap.some((m) => m.map === onlyMap) ? onlyMap : undefined
   const p = view?.profile
   const scavIn = p?.savageLockTime ? p.savageLockTime * 1000 - now : null
   const live = status?.live
@@ -107,6 +116,7 @@ export default function JournalPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Journal de jeu</h2>
+        <HelpHint id="journal" />
       </div>
 
       <GameLogPanel />
@@ -179,7 +189,34 @@ export default function JournalPage(): React.JSX.Element {
 
       {view && section === 'raids' && (
         <div className="journal-list">
+          {view.stats.total > 0 && (
+            <>
+              <div className="muted journal-total">
+                {view.stats.total} raid(s) gardé(s)
+                {view.stats.seconds > 0 && ` · ${hours(view.stats.seconds)} en jeu`}
+              </div>
+              <div className="chips" role="group" aria-label="Raids par carte">
+                {view.stats.byMap.map((m) => (
+                  <button
+                    className="chip"
+                    key={m.map ?? '?'}
+                    aria-pressed={shownMap === m.map}
+                    onClick={() => setOnlyMap(shownMap === m.map ? undefined : m.map)}
+                    title={
+                      m.timed
+                        ? `Durée moyenne : ${duration(m.seconds / m.timed)}`
+                        : 'Aucune fin de raid lue'
+                    }
+                  >
+                    <b>{mapLabel(m.map)}</b> {m.count}
+                    {m.timed > 0 && ` · ${hours(m.seconds)}`}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           {view.raids.map((r, idx) => {
+            if (shownMap !== undefined && r.map !== shownMap) return null
             const ping = avgPing(r.net)
             return (
               <div className="journal-row" key={r.start}>

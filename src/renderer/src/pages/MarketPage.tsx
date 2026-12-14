@@ -1,3 +1,4 @@
+import HelpHint from '../components/HelpHint'
 import { Banner, Seg } from '../components/ui'
 import { useGameMode } from '../gameMode'
 import { useRefreshed } from '../ipc'
@@ -258,6 +259,7 @@ export default function MarketPage(): React.JSX.Element {
     <>
       <div className="topbar">
         <h2>Marché (flea)</h2>
+        <HelpHint id="market" />
         <Seg
           label="Vue"
           value={view}
