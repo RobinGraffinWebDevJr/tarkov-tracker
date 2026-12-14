@@ -5,7 +5,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -47,3 +47,7 @@ jobs:
             dist/tarkov-tracker-windows-x64.exe
             dist/tarkov-tracker-windows-x64.exe.sha256
           generate_release_notes: true
+          # Exigé par SignPath sur les pages de téléchargement ; sans puce, donc ignoré par
+          # l'onglet Nouveautés
+          body: |
+            [Code signing policy](https://github.com/${{ github.repository }}/blob/main/CODE_SIGNING_POLICY.md)

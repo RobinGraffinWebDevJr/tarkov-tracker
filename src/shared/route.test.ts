@@ -4,9 +4,11 @@ import type { MapKey } from './types.ts'
 import {
   exitFor,
   keysNear,
+  missingKeys,
   orderRoute,
   planRoute,
   routeLength,
+  snapSpawn,
   type RouteStopInput
 } from './route.ts'
 
@@ -103,7 +105,9 @@ test('keysNear : porte proche et même étage ; clé marquée signalée ; hauteu
     key('Autre étage', false, 3, 20, 0),
     key('Loin', false, 100, 0, 0)
   ]
-  assert.deepEqual(keysNear({ x: 0, z: 0, y: 1 }, keys), [{ name: 'Marquée', marked: true }])
+  assert.deepEqual(keysNear({ x: 0, z: 0, y: 1 }, keys), [
+    { id: 'Marquée', name: 'Marquée', marked: true }
+  ])
   assert.deepEqual(
     keysNear({ x: 0, z: 0 }, keys).map((k) => k.name),
     ['Marquée', 'Autre étage']
@@ -128,4 +132,49 @@ test('planRoute : objectifs puis sortie ; sans position, la sortie seule si le t
   // Aucun objectif positionné et pas de transit : rien à tracer (pas d'extract deviné sans repère)
   assert.deepEqual(planRoute([], map, undefined), [])
   assert.deepEqual(planRoute([{ id: 'x', label: 'x', spots: [] }], map, 'Inconnu'), [])
+})
+
+test('orderRoute : avec un spawn, le chemin en part et va au plus proche', () => {
+  const exit = { label: 'Sortie', x: 0, z: 0 }
+  const route = orderRoute([stop('près', 10, 0), stop('loin', 100, 0)], exit, { x: 0, z: 0 })
+  assert.deepEqual(
+    route.map((p) => [p.order, p.id]),
+    [
+      [0, 'start'],
+      [1, 'près'],
+      [2, 'loin'],
+      [3, 'exit']
+    ]
+  )
+  assert.equal(routeLength(route), 200)
+})
+
+test('planRoute : avec un spawn et rien à faire, le spawn et le transit voulu seulement', () => {
+  const start = { x: 0, z: 0 }
+  assert.deepEqual(
+    planRoute([], map, 'Transit vers les rues', start).map((p) => p.kind),
+    ['start', 'exit']
+  )
+  assert.deepEqual(
+    planRoute([], map, undefined, start).map((p) => p.kind),
+    ['start']
+  )
+})
+
+test('snapSpawn : point connu à portée, sinon l’endroit cliqué', () => {
+  const spawns = [{ x: 100, z: 0 }]
+  assert.deepEqual(snapSpawn(spawns, { x: 80, z: 0 }), { x: 100, z: 0 })
+  assert.deepEqual(snapSpawn(spawns, { x: 0, z: 0 }), { x: 0, z: 0 })
+  assert.deepEqual(snapSpawn([], { x: 1, z: 2 }), { x: 1, z: 2 })
+})
+
+test('missingKeys : une clé du groupe suffit ; une clé sans porte sur la carte ne bloque pas', () => {
+  const keys = [key('a', false, 0, 0, 0), key('b', false, 0, 0, 0)]
+  const ids = (owned: string[], required?: string[][]): string[][] =>
+    missingKeys(required, keys, new Set(owned)).map((g) => g.map((k) => k.id))
+  assert.deepEqual(ids([], [['a', 'b']]), [['a', 'b']])
+  assert.deepEqual(ids(['b'], [['a', 'b']]), [])
+  assert.deepEqual(ids(['a'], [['a'], ['b']]), [['b']])
+  assert.deepEqual(ids([], [['ailleurs']]), [])
+  assert.deepEqual(ids([], undefined), [])
 })

@@ -74,7 +74,12 @@ s'affichent ensuite dans l'onglet Quêtes.
   quêtes que tu comptes faire, elles sont mémorisées par mode de jeu.
 - **Histoire** : les étapes de l'histoire placées sur la carte. Les étapes dont la position n'est
   pas connue restent dans la liste avec leur description.
+- **Vue détaillée** : sur Customs, Usine, Réserve, Littoral, Forêt, Échangeur et Point zéro, la carte
+  s'affiche en vue de dessus réaliste (rez-de-chaussée, tuiles tarkov.dev). Le bouton **Vue schéma**
+  revient au plan dessiné, qui montre les limites et les zones dangereuses. Rues, Phare et Terminal
+  n'ont que le schéma.
 - Molette pour zoomer, glisser pour déplacer, double-clic pour recentrer, bouton **Plein écran**.
+  En plein écran, **Masquer le panneau** replie la colonne de droite (le choix est gardé).
 - Cliquer un repère de quête met en évidence tout l'objectif.
 - Les étapes de l'histoire sans coordonnée publiée peuvent avoir un repère **approximatif** (cercle
   en pointillés) : il montre une zone estimée, pas l'emplacement exact.
@@ -83,7 +88,8 @@ s'affichent ensuite dans l'onglet Quêtes.
 
 Quand le suivi par les logs est activé (voir plus bas) et qu'un raid se charge, la carte de la map
 s'ouvre toute seule : extracts PMC et co-op en avant, extracts Scav atténués (le camp n'apparaît pas
-dans les logs), quêtes affichées. Le bandeau « Raid en cours » se ferme avec le bouton ou à la fin
+dans les logs), points de spawn affichés : un clic sur le tien trace la route (voir « Tracé depuis
+ton spawn »). Le bandeau « Raid en cours » se ferme avec le bouton ou à la fin
 du raid.
 
 ## Loot
@@ -99,7 +105,8 @@ Deux vues, au choix en haut de la page.
 - **Clés** : les clés marquées d'abord, ou toutes les clés, par carte ou par nom. Chaque clé montre
   son prix moyen au marché, sa rareté estimée (une clé marquée est toujours très rare), le nombre de
   portes ou de conteneurs qu'elle ouvre, et le loot possible à proximité. Le bouton **Voir
-  l'emplacement sur la carte** repère ses portes.
+  l'emplacement sur la carte** repère ses portes. La case **Je l'ai** note les clés que tu possèdes
+  (par mode PvP/PvE) : le tracé du raid en tient compte.
 
 « Derrière une clé » et le loot proche d'une porte sont des **estimations** : un point est retenu
 s'il est à moins de 6 m d'une porte (±4 m de hauteur), ce qui ne garantit pas qu'il soit dans la pièce.
@@ -127,8 +134,20 @@ la carte, et le panneau de droite liste les étapes avec la longueur estimée.
 - Une étape près d'une **porte à clé** est signalée (pastille orange) ; si la clé est **marquée**,
   elle est en doré, avec le nom de la clé.
 - Le chemin est une **estimation** (on part de l'objectif le plus éloigné de la sortie, puis on va
-  au plus proche) : le jeu ne publie ni point d'arrivée ni itinéraire, ajuste selon ton spawn.
+  au plus proche) : le jeu ne publie pas d'itinéraire. Les lignes sont droites, sans les murs ni les
+  étages.
 - Seuls les objectifs qui ont une position connue sont tracés ; les autres restent dans la liste.
+
+### Tracé depuis ton spawn
+
+Dans Maps, coche **Mon spawn** puis clique à l'endroit où tu apparais : le clic est ramené sur le
+point de spawn PMC le plus proche (40 m au plus), et le tracé part de là pour enchaîner les quêtes
+affichées jusqu'à la sortie. **Changer de spawn** permet de recommencer.
+
+- Un objectif qui **exige une clé** que tu n'as pas cochée sort du tracé et s'affiche à part.
+- Une porte à clé seulement **proche** d'un objectif est signalée sans le retirer (estimation).
+- La sortie proposée est la plus proche du dernier objectif : le tracker ne sait pas si elle est
+  ouverte pour ton spawn ni si elle est payante, vérifie en raid.
 
 Le parcours est une suggestion : il suit les transits des données publiques et ne tient pas compte
 de ton équipement ni de l'ordre idéal dans chaque map.

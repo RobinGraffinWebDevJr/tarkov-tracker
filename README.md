@@ -60,6 +60,17 @@ La mise à jour est vérifiée par empreinte SHA-256.
 Pas de version publiée pour l'instant. Tu peux compiler depuis les sources (voir
 [Développement](docs/developpement.md)).
 
+### Désinstallation
+
+Ferme l'appli, supprime l'exécutable, puis les dossiers `%APPDATA%\tarkov-tracker` (progression,
+caches) et, si tu as utilisé les images de quêtes, `Documents\Tarkov Tracker`.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). Candidature en cours : les versions publiées ne sont
+pas encore signées. Rôles, confidentialité et détails : [Code signing policy](CODE_SIGNING_POLICY.md).
+
 ## Premiers pas
 
 Le guide complet est dans [docs/utilisation.md](docs/utilisation.md). En bref :
@@ -70,8 +81,9 @@ Le guide complet est dans [docs/utilisation.md](docs/utilisation.md). En bref :
 
 ## Tes données
 
-Tout reste sur ton ordinateur. L'appli ne demande ni compte, ni identifiant du jeu. Elle contacte
-seulement `json.tarkov.dev` et `assets.tarkov.dev` (données publiques) et GitHub (mises à jour).
+Ta progression reste sur ton ordinateur. L'appli ne demande ni compte, ni identifiant du jeu. Elle
+contacte `json.tarkov.dev` et `assets.tarkov.dev` (données publiques), GitHub (mises à jour), le wiki
+Escape from Tarkov (nouveautés du jeu) et DeepL (seulement si tu ajoutes ta clé).
 Détail des dossiers et des caches : [docs/donnees.md](docs/donnees.md).
 
 ## Contribuer

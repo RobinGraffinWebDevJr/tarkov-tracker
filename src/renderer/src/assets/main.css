@@ -506,6 +506,12 @@ button.link {
 .map-stage.full .map-side {
   max-height: 100%;
 }
+.map-stage .map-layout.side-hidden {
+  grid-template-columns: 1fr;
+}
+.map-stage .side-hidden .map-side {
+  display: none;
+}
 .map-frame.empty {
   display: flex;
   align-items: center;
@@ -707,6 +713,14 @@ button.link {
 }
 
 /* Quêtes sur la carte */
+.quest-all {
+  display: flex;
+  gap: var(--space-4);
+  margin: 6px 0;
+}
+.quest-title label {
+  cursor: pointer;
+}
 :root {
   --quest: #ff8c42;
 }
@@ -2538,4 +2552,30 @@ button.sale-main {
 }
 .sale-figure.minor span {
   color: var(--muted);
+}
+
+/* Spawn choisi : le tracé en part */
+.toggle.spawn,
+.marker.spawn {
+  --c: #5ad1ff;
+}
+.marker.spawn {
+  cursor: pointer;
+}
+.marker.route.start {
+  --c: #5ad1ff;
+}
+.spawn-hint {
+  margin: 0 0 8px;
+  color: var(--text);
+}
+.map-side .route-list {
+  list-style: decimal;
+}
+.map-side .route-list li {
+  display: list-item;
+  cursor: default;
+}
+.route-list label.route-key {
+  display: block;
 }

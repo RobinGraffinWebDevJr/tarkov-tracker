@@ -1,6 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ALT_VIEWS, KNOWN_DEVIATIONS, VIEWS, compareViews, type UpstreamMap } from './mapviews.ts'
+import {
+  ALT_VIEWS,
+  DETAIL_TILES,
+  KNOWN_DEVIATIONS,
+  TILES,
+  VIEWS,
+  compareViews,
+  detailView,
+  type UpstreamMap
+} from './mapviews.ts'
 
 const live = (key: string, extra: object): UpstreamMap => ({
   normalizedName: key,
@@ -87,4 +96,21 @@ test('compareViews : carte 2D seule ignorée ; champ absent en amont (tileSize) 
     bounds: lab.bounds
   })
   assert.deepEqual(compareViews(VIEWS, ALT_VIEWS, [upstream]), [])
+})
+
+test('vue détaillée : mêmes repères que le schéma, et un changement de tuiles en amont est signalé', () => {
+  const view = detailView('customs', VIEWS.customs)!
+  assert.deepEqual(view.bounds, VIEWS.customs.bounds)
+  assert.equal(view.rotation, VIEWS.customs.rotation)
+  // Échelles égales : le recadrage des tuiles et la projection des repères coïncident
+  for (const d of Object.values(DETAIL_TILES)) assert.equal(d.transform[0], d.transform[2])
+  assert.equal(detailView('streets-of-tarkov', VIEWS['streets-of-tarkov']), null)
+  const moved: UpstreamMap = {
+    normalizedName: 'customs',
+    maps: [{ ...matching.maps![0], tilePath: `${TILES}/customs_0.17/main/{z}/{x}/{y}.png` }]
+  }
+  assert.deepEqual(
+    compareViews(VIEWS, ALT_VIEWS, [moved]).map((d) => d.field),
+    ['tilePath']
+  )
 })

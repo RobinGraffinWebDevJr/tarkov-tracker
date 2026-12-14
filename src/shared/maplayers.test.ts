@@ -11,6 +11,7 @@ test('defaultLayers : à l’ouverture, seuls les extracts PMC et co-op sont coc
     quests: false,
     route: false,
     story: false,
+    spawn: false,
     labels: true
   })
   assert.deepEqual(defaultLayers({}), defaultLayers())
@@ -26,6 +27,7 @@ test('defaultLayers : ouverte depuis une quête ou une étape, ce calque est coc
 test('defaultLayers : en raid, les extracts Scav restent visibles', () => {
   assert.equal(defaultLayers({ raid: true }).scav, true)
   assert.equal(defaultLayers({ raid: false }).scav, false)
+  assert.equal(defaultLayers({ raid: true }).spawn, true)
 })
 
 test('defaultLayers : ouverte depuis le Parcours, le tracé et les quêtes sont cochés d’office', () => {

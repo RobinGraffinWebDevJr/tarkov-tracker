@@ -1,18 +1,21 @@
 import { activatable, pressable } from '../a11y'
 import { useGameMode } from '../gameMode'
 import { sharedMaps, sharedQuests, setSharedMaps } from '../shared'
-import { fold, loadPlanned } from '../plannedQuests'
+import { fold, loadHidden, loadPlanned, useOwnedKeys } from '../plannedQuests'
 import { emptyMaps, emptyQuests, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { aspectRatio, project } from '../../../shared/mapview'
+import { aspectRatio, project, unproject } from '../../../shared/mapview'
 import { defaultLayers, type MapLayers as Layers } from '../../../shared/maplayers'
 import { keyMarkers, lootMarkers, type Marker } from '../../../shared/mapmarkers'
 import {
   keysNear,
+  missingKeys,
   planRoute,
   routeLength,
+  snapSpawn,
   type KeyHit,
-  type RoutePoint
+  type RoutePoint,
+  type RouteSpot
 } from '../../../shared/route'
 import { objectivesOnMap, type MapObjective } from '../../../shared/quests'
 import {
@@ -98,15 +101,42 @@ export default function MapsPage({
     pve: loadPlanned('pve', mode === 'pve' ? target?.quest : undefined)
   }))
   const planned = plannedAll[mode]
-  /** 'all' = toutes les quêtes en cours, sinon l'id d'une quête */
-  const [questFilter, setQuestFilter] = useState(target?.quest ?? 'all')
+  /** Quêtes décochées, gardées par mode : une nouvelle quête s'affiche d'office */
+  const [hiddenAll, setHiddenAll] = useState<Record<GameMode, string[]>>(() => ({
+    regular: loadHidden('regular'),
+    pve: loadHidden('pve')
+  }))
+  const hidden = hiddenAll[mode]
+  /** Ouverte depuis l'onglet Quêtes : seule cette quête, tant qu'on ne touche pas aux cases */
+  const [only, setOnly] = useState(target?.quest ?? null)
   const [layers, setLayers] = useState<Layers>(() =>
     defaultLayers(target && { ...target, route: target.route !== undefined })
   )
   /** Raid en cours détecté par les logs : extracts mis en avant */
   const [raid, setRaid] = useState(target?.raid === true)
+  /** Spawn choisi d'un clic : le tracé part de là */
+  const [spawn, setSpawn] = useState<RouteSpot | null>(null)
+  const [ownedKeys, toggleOwnedKey] = useOwnedKeys(mode)
   // La fin du raid (logs) quitte le mode raid
-  useEffect(() => window.api.onRaidEnd(() => setRaid(false)), [])
+  useEffect(
+    () =>
+      window.api.onRaidEnd(() => {
+        setRaid(false)
+        setSpawn(null)
+      }),
+    []
+  )
+  // Nouveau raid sur la même carte : la page n'est pas recréée, on repart d'un spawn vierge
+  const [seenTarget, setSeenTarget] = useState(target)
+  if (seenTarget !== target) {
+    setSeenTarget(target)
+    if (target?.raid) {
+      setRaid(true)
+      setSpawn(null)
+      setMapName(target.map)
+      setLayers((l) => ({ ...l, spawn: true, scav: true }))
+    }
+  }
   // L'application passe en affichage épuré tant qu'un raid est suivi
   useEffect(() => {
     onRaidChange?.(raid)
@@ -116,6 +146,12 @@ export default function MapsPage({
     target?.story ? `story:${target.story}` : target?.key ? `key:${target.key}` : null
   )
   const [story, setStory] = useState<StoryProgress>(emptyStoryProgress())
+  /** Vue détaillée (tuiles) plutôt que le schéma, sur les cartes qui ont les deux */
+  const [detailed, setDetailed] = useState(() => localStorage.getItem('mapDetail') !== 'off')
+  const toggleDetailed = (): void => {
+    localStorage.setItem('mapDetail', detailed ? 'off' : 'on')
+    setDetailed(!detailed)
+  }
   /** Niveau affiché (cartes à plusieurs étages) */
   const [level, setLevel] = useState(0)
 
@@ -167,6 +203,7 @@ export default function MapsPage({
     setMapName(name)
     setFocus(null)
     setLevel(0)
+    setSpawn(null)
   }
 
   const maps = data?.maps ?? []
@@ -201,6 +238,18 @@ export default function MapsPage({
     [allQuests, candidates, mapId]
   )
   const questsHere = [...new Map(mapObjectives.map((o) => [o.quest.id, o.quest])).values()]
+  const isShown = (id: string): boolean => (only ? id === only : !hidden.includes(id))
+  const shownQuests = questsHere.filter((q) => isShown(q.id)).length
+  /** Coche ou décoche des quêtes de cette map, sans toucher aux choix faits pour les autres */
+  const setShown = (ids: string[], shown: boolean): void => {
+    const base = only
+      ? [...new Set([...hidden, ...questsHere.map((q) => q.id)])].filter((id) => id !== only)
+      : hidden
+    const next = shown ? base.filter((id) => !ids.includes(id)) : [...new Set([...base, ...ids])]
+    localStorage.setItem(`hiddenQuests-${mode}`, JSON.stringify(next))
+    setHiddenAll((all) => ({ ...all, [mode]: next }))
+    setOnly(null)
+  }
   // Étape du Parcours : ses objectifs s'affichent même si la quête n'est pas « en cours » ici
   const legObjectives = useMemo(() => {
     const tasks = target?.route?.tasks
@@ -214,34 +263,51 @@ export default function MapsPage({
   }, [target, allQuests, mapId, map?.normalizedName])
   const shownObjectives = useMemo(() => {
     if (!layers.quests) return []
-    const base = mapObjectives.filter((o) => questFilter === 'all' || o.quest.id === questFilter)
+    const base = mapObjectives.filter((o) =>
+      only ? o.quest.id === only : !hidden.includes(o.quest.id)
+    )
     const have = new Set(base.map((o) => o.objective.id))
     return [...base, ...legObjectives.filter((o) => !have.has(o.objective.id))]
-  }, [layers.quests, mapObjectives, questFilter, legObjectives])
-  // Tracé du raid : objectifs affichés enchaînés, sortie par le transit vers la map suivante (Parcours)
-  const route = useMemo<RouteStep[]>(() => {
-    if (!layers.route || !map) return []
-    const stops = (legObjectives.length ? legObjectives : shownObjectives).map((o) => ({
-      id: o.objective.id,
-      label: `${o.quest.name} : ${o.objective.text}`,
-      spots: [
+  }, [layers.quests, mapObjectives, only, hidden, legObjectives])
+  // Tracé du raid : objectifs affichés enchaînés depuis le spawn choisi, sortie par le transit vers la
+  // map suivante (Parcours). Avec un spawn, un objectif dont la clé manque sort du chemin.
+  const { route, blocked } = useMemo((): { route: RouteStep[]; blocked: BlockedStop[] } => {
+    if (!layers.route || !map) return { route: [], blocked: [] }
+    const blocked: BlockedStop[] = []
+    const stops = (legObjectives.length ? legObjectives : shownObjectives).flatMap((o) => {
+      const id = o.objective.id
+      const label = `${o.quest.name} : ${o.objective.text}`
+      const keys = spawn ? missingKeys(o.objective.requiredKeys, map.keys, ownedKeys) : []
+      if (keys.length) {
+        blocked.push({ id, label, keys: [...new Set(keys.flat())] })
+        return []
+      }
+      const spots = [
         ...o.zones.map((z) => ({ x: z.x, z: z.z, y: z.y })),
         ...o.points.map((p) => ({ x: p.x, z: p.z, y: p.y }))
       ]
-    }))
+      return [{ id, label, spots }]
+    })
     const wanted = target?.map === map.normalizedName ? target.route?.exit : undefined
-    return planRoute(stops, map, wanted).map((p) => ({
+    const route = planRoute(stops, map, wanted, spawn).map((p) => ({
       point: p,
       keys: p.kind === 'stop' ? keysNear(p, map.keys) : []
     }))
-  }, [layers.route, map, shownObjectives, legObjectives, target])
+    return { route, blocked }
+  }, [layers.route, map, shownObjectives, legObjectives, target, spawn, ownedKeys])
   /** Objectifs de l'étape sans position connue sur cette map : à faire où que l'on soit */
   const unplaced = useMemo(() => {
     if (target?.map !== map?.normalizedName) return []
-    const placed = new Set(route.map((r) => r.point.id))
+    const placed = new Set([...route.map((r) => r.point.id), ...blocked.map((b) => b.id)])
     return (target?.route?.tasks ?? []).filter((t) => !placed.has(t.id))
-  }, [target, map?.normalizedName, route])
+  }, [target, map?.normalizedName, route, blocked])
   const toggle = (k: keyof Layers): void => setLayers((l) => ({ ...l, [k]: !l[k] }))
+  const pickSpawn = (at: RouteSpot): void => {
+    if (!map) return
+    setSpawn(snapSpawn(map.spawns, at))
+    setLayers((l) => ({ ...l, route: true, quests: true }))
+  }
+  const picking = layers.spawn && !spawn && !!map?.view
 
   // Plein écran : la zone carte (filtres au-dessus, carte, liste) prend tout l'écran
   const stage = useRef<HTMLDivElement>(null)
@@ -251,6 +317,12 @@ export default function MapsPage({
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
+  /** Le panneau de droite peut se replier pour laisser toute la place à la carte */
+  const [sideHidden, setSideHidden] = useState(() => localStorage.getItem('mapSide') === 'off')
+  const toggleSide = (): void => {
+    localStorage.setItem('mapSide', sideHidden ? 'on' : 'off')
+    setSideHidden(!sideHidden)
+  }
   const toggleFullscreen = (): void => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void stage.current?.requestFullscreen()
@@ -287,9 +359,7 @@ export default function MapsPage({
   const [filtersOpen, setFiltersOpen] = useState(false)
   // Réglages qui s'écartent de l'affichage par défaut : rappelés sur le bouton « Filtres »
   const activeFilters =
-    (layers.story && storyFilter !== 'started' ? 1 : 0) +
-    (layers.quests && questFilter !== 'all' ? 1 : 0) +
-    (layers.labels ? 0 : 1)
+    (layers.story && storyFilter !== 'started' ? 1 : 0) + (layers.labels ? 0 : 1)
   const startedChapters = new Set(
     CHAPTERS.filter((c) => chapterProgress(c, story).status === 'started').map((c) => c.id)
   )
@@ -369,8 +439,23 @@ export default function MapsPage({
             <Toggle on={layers.route} cls="route" onClick={() => toggle('route')}>
               Tracé du raid
             </Toggle>
+            {map.view && (
+              <Toggle
+                on={layers.spawn}
+                cls="spawn"
+                onClick={() => {
+                  setSpawn(null)
+                  toggle('spawn')
+                }}
+              >
+                Mon spawn
+              </Toggle>
+            )}
             <Toggle on={layers.quests} cls="quest" onClick={() => toggle('quests')}>
-              Quêtes{questsHere.length ? ` (${questsHere.length})` : ''}
+              Quêtes
+              {questsHere.length
+                ? ` (${shownQuests < questsHere.length ? `${shownQuests}/` : ''}${questsHere.length})`
+                : ''}
             </Toggle>
             {map.view?.levels && map.view.levels.length > 1 && (
               <select
@@ -386,12 +471,20 @@ export default function MapsPage({
               </select>
             )}
             <span className="spacer" />
+            {map.view?.detail && (
+              <button aria-pressed={detailed} onClick={toggleDetailed}>
+                {detailed ? 'Vue schéma' : 'Vue détaillée'}
+              </button>
+            )}
             <button
               aria-expanded={filtersOpen}
               aria-controls="map-filters"
               onClick={() => setFiltersOpen((o) => !o)}
             >
               Filtres{activeFilters > 0 ? ` (${activeFilters})` : ''} {filtersOpen ? '▴' : '▾'}
+            </button>
+            <button aria-pressed={sideHidden} onClick={toggleSide}>
+              {sideHidden ? 'Afficher le panneau' : 'Masquer le panneau'}
             </button>
             <button onClick={toggleFullscreen}>
               {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
@@ -414,20 +507,6 @@ export default function MapsPage({
                   ))}
                 </select>
               )}
-              {layers.quests && questsHere.length > 0 && (
-                <select
-                  aria-label="Quête affichée"
-                  value={questFilter}
-                  onChange={(e) => setQuestFilter(e.target.value)}
-                >
-                  <option value="all">Toutes les quêtes ici</option>
-                  {questsHere.map((q) => (
-                    <option key={q.id} value={q.id}>
-                      {q.name}
-                    </option>
-                  ))}
-                </select>
-              )}
               <label className="muted">
                 <input type="checkbox" checked={layers.labels} onChange={() => toggle('labels')} />{' '}
                 Noms sur la carte
@@ -439,15 +518,31 @@ export default function MapsPage({
               )}
             </div>
           )}
-          <div className="map-layout">
+          {picking && (
+            <p className="spawn-hint">
+              Clique sur la carte à l&apos;endroit où tu apparais : le tracé partira de là.
+            </p>
+          )}
+          {layers.spawn && spawn && (
+            <p className="spawn-hint">
+              Tracé depuis ton spawn.{' '}
+              <button className="link" onClick={() => setSpawn(null)}>
+                Changer de spawn
+              </button>
+            </p>
+          )}
+          <div className={`map-layout ${sideHidden ? 'side-hidden' : ''}`}>
             <MapCanvas
-              key={`${mode}-${map.normalizedName}-${level}`}
+              key={`${mode}-${map.normalizedName}-${level}-${detailed}`}
               level={level}
+              detailed={detailed && map.view?.detail === true}
               map={map}
               layers={layers}
               raid={raid}
               objectives={shownObjectives}
               route={route}
+              picking={picking}
+              onPickSpawn={pickSpawn}
               story={storyShown}
               keyId={target?.key}
               lootId={target?.loot}
@@ -458,14 +553,20 @@ export default function MapsPage({
               map={map}
               layers={layers}
               objectives={shownObjectives}
+              questsHere={questsHere}
+              isShown={isShown}
+              onShow={setShown}
               route={route}
               unplaced={unplaced}
+              blocked={blocked}
+              ownedKeys={ownedKeys}
+              onOwnedKey={toggleOwnedKey}
               hasActive={questProgress.active.length > 0}
               addable={addable}
               planned={planned.filter((id) => !activeQuests.includes(id))}
               onAdd={(id) => {
                 setPlannedSaved((p) => [...p, id])
-                setQuestFilter('all')
+                setShown([id], true)
               }}
               onRemove={(id) => setPlannedSaved((p) => p.filter((x) => x !== id))}
               story={storyShown}
@@ -498,6 +599,13 @@ function Toggle({
   )
 }
 
+/** Objectif retiré du tracé faute de clé */
+interface BlockedStop {
+  id: string
+  label: string
+  keys: MapInfo['keys']
+}
+
 /** Étape du tracé avec les clés dont une porte est proche */
 interface RouteStep {
   point: RoutePoint
@@ -520,7 +628,10 @@ function MapCanvas({
   raid,
   objectives,
   route,
+  picking,
+  onPickSpawn,
   level,
+  detailed,
   story,
   keyId,
   lootId,
@@ -529,10 +640,14 @@ function MapCanvas({
 }: {
   map: MapInfo
   level: number
+  detailed: boolean
   layers: Layers
   raid: boolean
   objectives: MapObjective[]
   route: RouteStep[]
+  /** Le prochain clic sur la carte choisit le spawn */
+  picking: boolean
+  onPickSpawn: (at: RouteSpot) => void
   story: StoryHere[]
   /** Clé dont on repère les portes (ouverte depuis la page Clés) */
   keyId?: string
@@ -554,14 +669,14 @@ function MapCanvas({
     let alive = true
     if (map.view) {
       window.api
-        .getMapImage(map.normalizedName, level)
+        .getMapImage(map.normalizedName, level, detailed)
         .then((url) => alive && (url ? setImage(url) : setImageError(true)))
         .catch(() => alive && setImageError(true))
     }
     return () => {
       alive = false
     }
-  }, [map.normalizedName, map.view, level])
+  }, [map.normalizedName, map.view, level, detailed])
 
   // Taille du cadre : la carte y est posée en entier (comme object-fit: contain)
   useEffect(() => {
@@ -654,13 +769,26 @@ function MapCanvas({
     ]),
     ...route.map(({ point, keys }) => ({
       id: `route:${point.order}`,
-      name: `${point.order}. ${point.label}`,
-      detail: `${point.order}. ${point.label}${keyText(keys)}`,
-      cls: `route ${point.kind === 'exit' ? 'exit' : ''} ${keys.some((k) => k.marked) ? 'marked' : keys.length ? 'locked' : ''}`,
-      badge: String(point.order),
+      name: point.kind === 'start' ? point.label : `${point.order}. ${point.label}`,
+      detail:
+        point.kind === 'start' ? point.label : `${point.order}. ${point.label}${keyText(keys)}`,
+      cls: `route ${point.kind === 'stop' ? '' : point.kind} ${keys.some((k) => k.marked) ? 'marked' : keys.length ? 'locked' : ''}`,
+      badge: point.kind === 'start' ? '★' : String(point.order),
+      // Les textes d'objectifs se chevauchent : le numéro renvoie à la liste, le clic les affiche
+      quiet: point.kind === 'stop',
       x: point.x,
       z: point.z
     })),
+    ...(picking
+      ? map.spawns.map((s, i) => ({
+          id: `spawn:${i}`,
+          name: 'Point de spawn',
+          cls: 'spawn',
+          quiet: true,
+          x: s.x,
+          z: s.z
+        }))
+      : []),
     ...keyLootMarkers,
     // Histoire : position exacte ou secteur (zone approximative)
     ...story.flatMap((s) =>
@@ -744,10 +872,17 @@ function MapCanvas({
         d.y = e.clientY
         setZoom((z) => clampPan({ ...z, x: z.x + dx, y: z.y + dy }, fit))
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
         const click = drag.current && !drag.current.moved
         drag.current = null
-        if (click) onFocus(null)
+        if (!click) return
+        const r = canvas.current?.getBoundingClientRect()
+        if (picking && r) {
+          const u = (e.clientX - r.left) / r.width
+          const v = (e.clientY - r.top) / r.height
+          if (u >= 0 && u <= 1 && v >= 0 && v <= 1) onPickSpawn(unproject(view, u, v))
+        }
+        onFocus(null)
       }}
       onDoubleClick={() => setZoom(NO_ZOOM)}
     >
@@ -801,9 +936,13 @@ function MapCanvas({
                 aria-label={m.detail ?? m.name}
                 aria-pressed={focus === g}
                 onPointerDown={(e) => e.stopPropagation()}
-                {...pressable(() => onFocus(focus === g ? null : g))}
+                {...pressable(() =>
+                  m.cls === 'spawn'
+                    ? onPickSpawn({ x: m.x, z: m.z })
+                    : onFocus(focus === g ? null : g)
+                )}
                 // Des centaines de points de loot : pas un arrêt de tabulation chacun (liste de la page Loot)
-                {...(m.cls.startsWith('loot') ? { tabIndex: -1 } : {})}
+                {...(m.cls.startsWith('loot') || m.cls === 'spawn' ? { tabIndex: -1 } : {})}
               >
                 <span className="pin">{m.badge}</span>
                 {((layers.labels && first && !m.quiet) || focus === g) && (
@@ -857,8 +996,14 @@ function MapSidebar({
   map,
   layers,
   objectives,
+  questsHere,
+  isShown,
+  onShow,
   route,
   unplaced,
+  blocked,
+  ownedKeys,
+  onOwnedKey,
   hasActive,
   addable,
   planned,
@@ -871,8 +1016,14 @@ function MapSidebar({
   map: MapInfo
   layers: Layers
   objectives: MapObjective[]
+  questsHere: Quest[]
+  isShown: (id: string) => boolean
+  onShow: (ids: string[], shown: boolean) => void
   route: RouteStep[]
   unplaced: { id: string; questId: string; quest: string; text: string }[]
+  blocked: BlockedStop[]
+  ownedKeys: ReadonlySet<string>
+  onOwnedKey: (id: string) => void
   hasActive: boolean
   addable: Quest[]
   planned: string[]
@@ -901,6 +1052,14 @@ function MapSidebar({
     : []
   const byQuest = new Map<string, MapObjective[]>()
   for (const o of objectives) byQuest.set(o.quest.id, [...(byQuest.get(o.quest.id) ?? []), o])
+  // Une quête décochée reste listée, sans ses objectifs, pour pouvoir la recocher. Les objectifs
+  // d'une étape du Parcours s'ajoutent à la liste même sans quête « en cours ».
+  const listed = [
+    ...questsHere,
+    ...[...byQuest.values()]
+      .map((o) => o[0].quest)
+      .filter((q) => !questsHere.some((h) => h.id === q.id))
+  ].map((quest) => ({ quest, objs: byQuest.get(quest.id) ?? [] }))
   return (
     <div className="map-side">
       {layers.story && (
@@ -949,19 +1108,36 @@ function MapSidebar({
           </ul>
         </section>
       )}
-      {layers.route && (route.length > 0 || unplaced.length > 0) && (
+      {layers.route && (route.length > 0 || unplaced.length > 0 || blocked.length > 0) && (
         <section>
           <h3>Tracé du raid</h3>
-          {route.length === 0 && (
-            <p className="muted">
-              Aucun objectif de cette étape n’a de position connue : rien à tracer.
-            </p>
+          {!route.some((r) => r.point.kind !== 'start') && (
+            <p className="muted">Aucun objectif avec une position connue : rien à tracer.</p>
           )}
           <p className="muted" hidden={route.length < 2}>
             Chemin estimé (plus proche voisin), environ{' '}
             {Math.round(routeLength(route.map((r) => r.point)))} m. Le jeu ne publie pas
-            d’itinéraire : à ajuster selon ton point d’arrivée.
+            d’itinéraire : lignes droites, sans les murs ni les étages. Vérifie en raid que la
+            sortie est ouverte pour toi.
           </p>
+          {blocked.length > 0 && (
+            <>
+              <h4>Hors tracé : clé manquante</h4>
+              <ul className="route-list">
+                {blocked.map((b) => (
+                  <li key={b.id}>
+                    {b.label}
+                    {b.keys.map((k) => (
+                      <label key={k.id} className="route-key">
+                        <input type="checkbox" checked={false} onChange={() => onOwnedKey(k.id)} />{' '}
+                        J’ai {k.name}
+                      </label>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {unplaced.length > 0 && (
             <>
               <h4>Sans position connue (à faire où que tu sois)</h4>
@@ -975,20 +1151,27 @@ function MapSidebar({
             </>
           )}
           <ol className="route-list">
-            {route.map(({ point, keys }) => (
-              <li key={point.order}>
-                <button className="link" onClick={() => onFocus(`route:${point.order}`)}>
-                  {point.label}
-                </button>
-                {keys.length > 0 && (
-                  <span className={keys.some((k) => k.marked) ? 'route-key marked' : 'route-key'}>
-                    {' '}
-                    🔑 {keys.some((k) => k.marked) ? 'clé marquée' : 'clé'} :{' '}
-                    {keys.map((k) => k.name).join(', ')}
-                  </span>
-                )}
-              </li>
-            ))}
+            {route
+              .filter((r) => r.point.kind !== 'start')
+              .map(({ point, keys }) => (
+                <li key={point.order} value={point.order}>
+                  <button className="link" onClick={() => onFocus(`route:${point.order}`)}>
+                    {point.label}
+                  </button>
+                  {keys.map((k) => (
+                    <label key={k.id} className={k.marked ? 'route-key marked' : 'route-key'}>
+                      <input
+                        type="checkbox"
+                        checked={ownedKeys.has(k.id)}
+                        onChange={() => onOwnedKey(k.id)}
+                      />{' '}
+                      🔑 {k.name}
+                      {k.marked ? ' (marquée)' : ''} : porte proche
+                      {ownedKeys.has(k.id) ? ', tu as la clé' : ''}
+                    </label>
+                  ))}
+                </li>
+              ))}
           </ol>
         </section>
       )}
@@ -1017,32 +1200,70 @@ function MapSidebar({
               + {q.name}
             </button>
           ))}
-          {byQuest.size === 0 && (
+          {questsHere.length > 1 && (
+            <div className="quest-all">
+              <button
+                className="link"
+                onClick={() =>
+                  onShow(
+                    questsHere.map((q) => q.id),
+                    true
+                  )
+                }
+              >
+                Tout cocher
+              </button>
+              <button
+                className="link"
+                onClick={() =>
+                  onShow(
+                    questsHere.map((q) => q.id),
+                    false
+                  )
+                }
+              >
+                Tout décocher
+              </button>
+            </div>
+          )}
+          {questsHere.length === 0 && byQuest.size === 0 && (
             <p className="muted">
               {hasActive
                 ? 'Aucun objectif positionné ici pour tes quêtes en cours.'
                 : 'Passe des quêtes « en cours » dans l’onglet Quêtes pour les voir ici.'}
             </p>
           )}
-          {[...byQuest.values()].map((objs) => (
-            <div key={objs[0].quest.id} className="quest-block">
+          {listed.map(({ quest, objs }) => (
+            <div key={quest.id} className="quest-block">
               <div className="quest-title">
-                {objs[0].quest.name}
-                {planned.includes(objs[0].quest.id) && (
+                {questsHere.some((q) => q.id === quest.id) ? (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={isShown(quest.id)}
+                      onChange={(e) => onShow([quest.id], e.target.checked)}
+                    />{' '}
+                    {quest.name}
+                  </label>
+                ) : (
+                  quest.name
+                )}
+                {planned.includes(quest.id) && (
                   <button
                     className="quest-remove"
                     title="Ne plus afficher cette quête"
-                    onClick={() => onRemove(objs[0].quest.id)}
+                    onClick={() => onRemove(quest.id)}
                   >
                     ×
                   </button>
                 )}
               </div>
-              {objs[0].quest.needs?.map((n) => (
-                <div key={n} className="needs">
-                  {n}
-                </div>
-              ))}
+              {objs.length > 0 &&
+                quest.needs?.map((n) => (
+                  <div key={n} className="needs">
+                    {n}
+                  </div>
+                ))}
               <ul>
                 {objs.map((o) => (
                   <li
