@@ -512,7 +512,9 @@ export function restoreLogData(raw: unknown): LogData {
   if (!isObj(raw) || raw.version !== 1) return base
   const rp = isObj(raw.pending) ? raw.pending : {}
   const raids = objList(raw.raids) as unknown as RaidRecord[]
-  const open = rp.open
+  // Une entrée retirée décale les indices : l'index du raid ouvert n'est alors plus fiable
+  const rawOpen = Array.isArray(raw.raids) && raw.raids.length === raids.length ? rp.open : -1
+  const open = rawOpen
   const pending: LogData['pending'] = {
     ...base.pending,
     candidates: objList(rp.candidates).filter(

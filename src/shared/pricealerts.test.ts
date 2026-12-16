@@ -124,3 +124,19 @@ test('alerte enregistrée sans historique : amorcée avec sa référence', () =>
   assert.equal(r.hits.length, 1)
   assert.equal(r.alerts[0].history?.length, 1)
 })
+
+test('historique abîmé (non tableau, points invalides) : ignoré sans planter', () => {
+  const now = 1_000_000
+  const bad = alert({ dropPercent: 20, history: 'nimporte quoi' as never })
+  assert.doesNotThrow(() => evaluateAlerts([bad], () => 50, now))
+  const half = alert({
+    dropPercent: 20,
+    history: [
+      { t: now - 10, p: 100 },
+      { t: NaN, p: 5 },
+      { t: now - 5, p: 'x' as never }
+    ]
+  })
+  const r = evaluateAlerts([half], () => 70, now)
+  assert.equal(r.hits.length, 1, 'le point valide (100) sert de référence')
+})

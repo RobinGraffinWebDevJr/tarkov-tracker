@@ -32,6 +32,9 @@ export interface PricePoint {
 }
 
 /** Fenêtre de la référence « plus haut » : 7 jours glissants */
+/** Plafond dur de points gardés par alerte */
+const MAX_HISTORY = 500
+
 export const BASELINE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
@@ -81,7 +84,13 @@ export function evaluateAlerts(
     const price = priceOf(a.itemId)
     if (price == null) return a
     // Plus haut de la fenêtre AVANT ce relevé ; les alertes anciennes sont amorcées avec leur référence
-    const before = (a.history ?? (a.baseline != null ? [{ t: now, p: a.baseline }] : [])).filter(
+    // Un historique abîmé (fichier importé ou modifié à la main) est ignoré point par point
+    const stored = Array.isArray(a.history)
+      ? a.history
+          .filter((h) => h && Number.isFinite(h.t) && Number.isFinite(h.p))
+          .slice(-MAX_HISTORY)
+      : null
+    const before = (stored ?? (a.baseline != null ? [{ t: now, p: a.baseline }] : [])).filter(
       (h) => h.t > now - BASELINE_WINDOW_MS
     )
     const baseline = before.length > 0 ? Math.max(...before.map((h) => h.p)) : price

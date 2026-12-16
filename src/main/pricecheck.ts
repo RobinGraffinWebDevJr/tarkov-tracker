@@ -13,6 +13,7 @@ import {
 import { join } from 'path'
 import { existsSync } from 'fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'fs/promises'
+import { writeFileAtomic } from './safejson'
 import { is } from '@electron-toolkit/utils'
 import { createWorker, OEM, type Worker } from 'tesseract.js'
 import { matchItem, priceSummary } from '../shared/pricecheck'
@@ -317,7 +318,7 @@ function applyHotkey(): string | null {
 async function saveSettings(patch: Partial<PriceCheckSettings>): Promise<string | null> {
   const merged = mergeSettings(settings, patch)
   settings = merged.settings
-  await writeFile(settingsPath(), JSON.stringify(settings)).catch(() => {})
+  await writeFileAtomic(settingsPath(), JSON.stringify(settings)).catch(() => {})
   const hotkeyError = applyHotkey()
   return merged.error ?? hotkeyError
 }

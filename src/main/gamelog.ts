@@ -553,7 +553,10 @@ export async function initGameLog(): Promise<void> {
     e.preventDefault()
     flushedForQuit = true
     stop()
-    void flushData().finally(() => app.quit())
+    // Délai maximal : une écriture bloquée (antivirus) ne doit pas empêcher de fermer
+    void Promise.race([flushData(), new Promise((r) => setTimeout(r, 5000))]).finally(() =>
+      app.quit()
+    )
   })
   if (settings.enabled) start()
 }

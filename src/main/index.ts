@@ -112,10 +112,14 @@ app.whenReady().then(() => {
     .catch(() => {})
 
   // Aucune permission web (caméra, micro, géolocalisation, notifications web…) : l'appli n'en a pas besoin
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>
-    callback(false)
+  // Seules exceptions : le plein écran de la carte et la copie dans le presse-papiers
+  const ALLOWED_PERMISSIONS = new Set(['fullscreen', 'clipboard-sanitized-write'])
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) =>
+    callback(ALLOWED_PERMISSIONS.has(permission))
   )
-  session.defaultSession.setPermissionCheckHandler(() => false)
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) =>
+    ALLOWED_PERMISSIONS.has(permission)
+  )
 
   // Set app user model id for windows
   electronApp.setAppUserModelId('dev.tarkov-tracker.app')

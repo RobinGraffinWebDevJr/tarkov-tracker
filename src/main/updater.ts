@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { createHash } from 'crypto'
 import { createWriteStream } from 'fs'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'fs/promises'
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { spawn } from 'child_process'
@@ -180,7 +180,16 @@ async function cleanScriptDirs(): Promise<void> {
   await Promise.all(
     names
       .filter((n) => n.startsWith(SCRIPT_DIR_PREFIX))
-      .map((n) => rm(join(tmpdir(), n), { recursive: true, force: true }).catch(() => undefined))
+      .map(async (n) => {
+        const dir = join(tmpdir(), n)
+        // Pas le dossier d'une mise à jour qui vient de démarrer : son script tourne peut-être encore
+        const age = await stat(dir).then(
+          (s) => Date.now() - s.mtimeMs,
+          () => 0
+        )
+        if (age > 60 * 60 * 1000)
+          await rm(dir, { recursive: true, force: true }).catch(() => undefined)
+      })
   )
 }
 
