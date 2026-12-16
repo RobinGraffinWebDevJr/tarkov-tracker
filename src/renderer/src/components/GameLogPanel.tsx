@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { errorText } from '../ipc'
+import { mapLabel } from '../../../shared/logdata'
 import type { GameLogSettings, GameLogStatus } from '../../../shared/types'
 
 /** Réglage et état du suivi automatique par les logs du jeu (désactivé par défaut) */
@@ -9,10 +11,13 @@ export default function GameLogPanel(): React.JSX.Element | null {
   const [imported, setImported] = useState<string | null>(null)
 
   useEffect(() => {
-    void window.api.getGameLog().then((r) => {
-      setSettings(r.settings)
-      setStatus(r.status)
-    })
+    window.api
+      .getGameLog()
+      .then((r) => {
+        setSettings(r.settings)
+        setStatus(r.status)
+      })
+      .catch((e: unknown) => setImported(`Suivi par les logs illisible : ${errorText(e)}`))
     return window.api.onGameLog(setStatus)
   }, [])
 
@@ -72,7 +77,7 @@ export default function GameLogPanel(): React.JSX.Element | null {
             Logs : {status.logsPath ?? 'à choisir'}
             {status.folder ? ` · session ${status.folder.replace(/^log_/, '')}` : ''}
             {status.mode ? ` · ${status.mode === 'pve' ? 'PvE' : 'PvP'}` : ''}
-            {status.inRaid ? ` · en raid${status.map ? ` (${status.map})` : ''}` : ''}
+            {status.inRaid ? ` · en raid${status.map ? ` (${mapLabel(status.map)})` : ''}` : ''}
           </div>
           {status.lastEvent && <div>Dernier événement : {status.lastEvent}</div>}
           {status.questsUpdated > 0 && <div>{status.questsUpdated} mise(s) à jour de quêtes</div>}

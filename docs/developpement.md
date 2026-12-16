@@ -28,17 +28,19 @@ Pile : Electron, electron-vite, React 19, TypeScript. OCR : tesseract.js.
 | `src/preload`      | Pont sécurisé (`window.api`) entre le processus principal et l'interface.                                                                                          |
 | `src/renderer/src` | Interface React : une page par onglet dans `pages/`, composants partagés dans `components/`.                                                                       |
 | `src/shared`       | Logique **pure**, sans Electron, testée avec `node --test` : calculs de planque, statut des quêtes, liste à garder, classes d'objets, analyse des logs, prérequis. |
-| `src/shared/story` | Données et logique de l'histoire : un fichier par chapitre dans `chapters/`, positions dans `places.ts`.                                                           |
+| `src/shared/story` | Squelette de l'histoire : liste des chapitres dans `chapters.ts`, positions dans `places.ts`.                                                                      |
 | `resources`        | Icône et données de langue de l'OCR.                                                                                                                               |
 
 Règle : toute logique testable va dans `src/shared`, avec son fichier `.test.ts` à côté.
 
 ## Ajouter ou corriger un chapitre d'histoire
 
-Les chapitres sont des données dans `src/shared/story/chapters/`. Chaque étape a un `id` stable :
-**ne le change jamais**, il sert de clé dans la progression sauvegardée. Pour placer une étape sur
-une carte, ajoute un lieu dans `places.ts` (précision `exact` ou `secteur`) et référence-le avec
-`place:`. Cite le wiki en source et vérifie les coordonnées sur la carte.
+La liste des chapitres est dans `src/shared/story/chapters.ts` : identifiant, nom officiel français
+(tarkov.dev), nom anglais, ordre, maps, lien wiki et clés de lieux. L'`id` d'un chapitre est stable :
+**ne le change jamais**, il sert de clé dans la progression sauvegardée. N'y recopie **aucun texte
+du wiki** (CC BY-NC-SA, incompatible avec la licence MIT du dépôt) : on met seulement un lien. Pour
+repérer un lieu sur une carte, ajoute-le dans `places.ts` (précision `exact` ou `secteur`, avec sa
+source) et référence sa clé dans `places` du chapitre.
 
 ## Ajouter des images de lieux pour une quête
 
@@ -54,4 +56,9 @@ partagée.
 ## Publication
 
 L'exécutable Windows est un portable publié dans les Releases GitHub avec son empreinte SHA-256
-(`tarkov-tracker-windows-x64.exe`). La version vient de `package.json`.
+(`tarkov-tracker-windows-x64.exe`). **Le tag fait foi** : à
+chaque tag `vX.Y.Z`, la CI écrit `X.Y.Z` dans `package.json` avant de compiler (la mise à jour
+intégrée compare cette version à celle de la dernière release). La version de `package.json`
+dans le dépôt n'est qu'un repère, à réaligner sur le dernier tag de temps en temps. La CI exécute
+`npm run typecheck`, `npm test` et `npm run lint` avant de compiler, et refuse un tag dont le commit
+n'est pas sur `main`.

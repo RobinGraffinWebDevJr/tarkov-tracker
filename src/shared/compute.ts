@@ -68,5 +68,10 @@ function addReq(acc: Map<string, MissingItem>, req: HideoutReq, stationName: str
   })
 }
 
-export const formatRub = (n: number | null): string =>
-  n == null ? '—' : `${Math.round(n).toLocaleString('fr-FR')} ₽`
+/** « 1 234 567 ₽ » (espaces simples, pas d'espaces fines : rendu identique partout) ; « — » si inconnu */
+export const formatRub = (n: number | null | undefined): string =>
+  n == null
+    ? '—'
+    : `${Math.round(n)
+        .toLocaleString('fr-FR')
+        .replace(/[\u202f\u00a0]/g, ' ')} ₽`

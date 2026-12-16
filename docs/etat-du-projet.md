@@ -1,8 +1,18 @@
 # État du projet et reprise
 
-Document de reprise, rédigé le 26/11/2026 à la fin de la session de travail. Il dit où en est le
-tracker, comment il est construit, ce qui a été mesuré (y compris ce qui n'a PAS marché), comment
-tester, et quoi faire ensuite. À lire avant de reprendre.
+> **Document archivé, rédigé le 26/11/2026.** Il décrit le projet à l'époque où il se limitait à la
+> planque, au marché, aux quêtes et au scan d'inventaire. Depuis, l'appli a gagné les cartes
+> interactives (position en raid, route, extracts), le parcours de quêtes, l'histoire, les
+> compétences, « À garder », le loot, le raccourci prix, les alertes et ventes, le journal de jeu et
+> le suivi automatique par les logs, les nouveautés, l'import TarkovTracker et la mise à jour
+> intégrée. **Les sections 1 à 3 et 5 à 8 ci-dessous sont donc en partie dépassées** ; la liste
+> réelle des écrans est dans `src/shared/nav.ts`, l'usage dans [utilisation.md](utilisation.md), la
+> confidentialité dans [confidentialite.md](confidentialite.md) et la construction dans
+> [developpement.md](developpement.md). Seuls le §4 (scan et reconnaissance, avec ses mesures et ses
+> pistes écartées) et le §9 (pièges) gardent leur valeur d'archive.
+
+Il dit où en était le tracker, comment il était construit, ce qui avait été mesuré (y compris ce qui
+n'avait PAS marché), comment tester, et quoi faire ensuite.
 
 ## 1. But du projet
 
@@ -20,13 +30,13 @@ le précédent, jamais un cumul.
 
 ## 2. Ce qui existe (au 26/11/2026)
 
-| Onglet | État | Fichiers clés |
-|---|---|---|
-| **Planque** | Fonctionne. Vue « Priorités » (ordre des améliorations), réglage des niveaux par zone, « Marquer comme construite » (monte le niveau et retire les objets de l'inventaire), vues « Par item » et « Par zone ». | `src/shared/priorities.ts`, `src/renderer/src/pages/HideoutPriorities.tsx`, `HideoutPage.tsx`, `src/main/tarkov.ts` |
-| **Loot** | Fonctionne (non vérifié visuellement au 08/12/2026). Où trouver un objet (points d'apparition, accès libre ou derrière une clé), page des clés (prix marché, portes, loot proche estimé) ; repères sur la carte ouverts depuis la page. | `src/shared/{mapkeys,lootspawns,lootlist,mapmarkers}.ts`, `LootPage.tsx`, `ItemsView.tsx`, `KeysPage.tsx`, `src/main/maps.ts` |
-| **Marché** | Fonctionne. Prix tarkov.dev (cache 15 min), favoris, classement par prix par case, variation 48 h. | `src/main/market.ts`, `MarketPage.tsx` |
-| **Quêtes** | Fonctionne. Import ponctuel depuis les logs du jeu, filtre « En cours » par défaut, objectifs / prérequis / objets et prix, statut modifiable. | `src/main/questLogs.ts`, `src/main/tasks.ts`, `src/shared/quests.ts`, `QuestsPage.tsx` |
-| **Scan inventaire** | Capture des pages de la « Recherche d'objet » du stash, puis **reconnaissance des objets** (nouveau, en test). | voir §4 |
+| Onglet              | État                                                                                                                                                                                                                                    | Fichiers clés                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Planque**         | Fonctionne. Vue « Priorités » (ordre des améliorations), réglage des niveaux par zone, « Marquer comme construite » (monte le niveau et retire les objets de l'inventaire), vues « Par item » et « Par zone ».                          | `src/shared/priorities.ts`, `src/renderer/src/pages/HideoutPriorities.tsx`, `HideoutPage.tsx`, `src/main/tarkov.ts`           |
+| **Loot**            | Fonctionne (non vérifié visuellement au 08/12/2026). Où trouver un objet (points d'apparition, accès libre ou derrière une clé), page des clés (prix marché, portes, loot proche estimé) ; repères sur la carte ouverts depuis la page. | `src/shared/{mapkeys,lootspawns,lootlist,mapmarkers}.ts`, `LootPage.tsx`, `ItemsView.tsx`, `KeysPage.tsx`, `src/main/maps.ts` |
+| **Marché**          | Fonctionne. Prix tarkov.dev (cache 15 min), favoris, classement par prix par case, variation 48 h.                                                                                                                                      | `src/main/market.ts`, `MarketPage.tsx`                                                                                        |
+| **Quêtes**          | Fonctionne. Import ponctuel depuis les logs du jeu, filtre « En cours » par défaut, objectifs / prérequis / objets et prix, statut modifiable.                                                                                          | `src/main/questLogs.ts`, `src/main/tasks.ts`, `src/shared/quests.ts`, `QuestsPage.tsx`                                        |
+| **Scan inventaire** | Capture des pages de la « Recherche d'objet » du stash, puis **reconnaissance des objets** (nouveau, en test).                                                                                                                          | voir §4                                                                                                                       |
 
 Pas encore fait : lecture de l'argent et des quantités de piles, équipement porté / présentoirs /
 mannequin, carte des quêtes, comparaison entre deux scans, mémoire des confirmations (voir §7).
@@ -127,7 +137,7 @@ pour le croisement avec le nom :
 - Cas restants à confirmer par l'utilisateur : Clé USB sécurisée / chiffrée (même nom et même icône),
   SpecterDR / FDE, et trois noms illisibles (Zm apt. 2 = « Zm apt. 20 » tronqué, USB militaire, Code 2).
 
-## 5. Quêtes depuis les logs (`questLogs.ts`, `shared/quests.ts`)
+## 5. Quêtes depuis les logs (état du 26/11/2026, dépassé : le suivi automatique est désormais continu, optionnel et désactivé par défaut, voir [confidentialite.md](confidentialite.md))
 
 - Lecture **ponctuelle et en lecture seule** de `C:\Battlestate Games\Escape from Tarkov\Logs`
   (fichiers `*notifications*.log`, messages `ChatMessageReceived` de type 10 début / 11 échec / 12 fin).
@@ -137,7 +147,7 @@ pour le croisement avec le nom :
 - Les logs ne donnent ni l'avancement des objectifs, ni la planque, ni le niveau, ni l'inventaire.
 - Aide aux quêtes sans quitter le tracker (cartes, captures du wiki) : voir `docs/aide-quetes.md`.
 
-## 6. Risque de ban
+## 6. Risque de ban (état du 26/11/2026 ; formulation à jour : confidentialite.md)
 
 Aucune confirmation officielle de Battlestate. Le tracker ne lit que des **captures d'écran** de la
 fenêtre du jeu et, ponctuellement, des **fichiers de logs** sur le disque ; il ne touche ni à la
@@ -163,7 +173,7 @@ logs, pas de raccourci clavier dans le jeu. À faire : demander à Battlestate.
 6. Équipement porté, présentoirs d'armes et d'équipement, mannequin ; carte des quêtes
    (`docs/aide-quetes.md`) ; page « Que vendre » liant l'inventaire au marché.
 7. Munitions et grenades : écartées pour l'instant, à affiner plus tard.
-8. Publier une version : `package.json` est en 0.1.2, les nouveautés ne sont pas dans une release.
+8. ~~Publier une version~~ : fait depuis (le tag fait foi pour la version, voir developpement.md).
 
 ## 8. Tester et déboguer
 

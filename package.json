@@ -1,7 +1,15 @@
 {
   "name": "tarkov-tracker",
-  "version": "0.1.5",
-  "description": "Compagnon de bureau pour Escape from Tarkov : planque, prix du flea, inventaire",
+  "version": "0.1.7",
+  "description": "Compagnon de bureau pour Escape from Tarkov : planque, quêtes, cartes, prix du marché aux puces, journal des raids",
+  "homepage": "https://github.com/RobinGraffinWebDevJr/tarkov-tracker#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RobinGraffinWebDevJr/tarkov-tracker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/RobinGraffinWebDevJr/tarkov-tracker/issues"
+  },
   "main": "./out/main/index.js",
   "author": "Tarkov Tracker contributors",
   "license": "MIT",

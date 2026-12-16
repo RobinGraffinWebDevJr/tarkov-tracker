@@ -36,9 +36,9 @@ const BUILD_AT_VERIFICATION = '1.3.5.1.48982'
 export const STATIC_DATA: StaticData[] = [
   {
     id: 'skills',
-    label: 'Compétences et maîtrise d’armes',
+    label: 'Compétences (liste) et maîtrise d’armes (seuils)',
     files: ['src/shared/skills.ts', 'src/shared/skillnames.ts'],
-    source: 'Wiki : Character skills, Weapon mastery (traduit)',
+    source: 'tarkov.dev (noms, seuils de maîtrise) ; liens vers les pages du wiki',
     wikiPages: ['Character skills', 'Weapon mastery'],
     method: 'manual',
     verifiedAt: '2026-12-06',
@@ -48,9 +48,9 @@ export const STATIC_DATA: StaticData[] = [
   },
   {
     id: 'story',
-    label: 'Histoire (10 chapitres)',
-    files: ['src/shared/story/model.ts', 'src/shared/story/chapters'],
-    source: 'Wiki : une page par chapitre (rédigé en français)',
+    label: 'Histoire (10 chapitres : noms, ordre, maps, liens)',
+    files: ['src/shared/story/model.ts', 'src/shared/story/chapters.ts'],
+    source: 'Noms officiels tarkov.dev ; liens vers une page du wiki par chapitre',
     wikiPages: [
       'Accidental Witness',
       'Batya',
@@ -71,7 +71,7 @@ export const STATIC_DATA: StaticData[] = [
   },
   {
     id: 'story-places',
-    label: 'Positions des étapes d’histoire',
+    label: 'Positions des lieux d’histoire',
     files: ['src/shared/story/places.ts'],
     source: 'Portes et extracts tarkov.dev, mod ManimalTerminal, carte interactive',
     wikiPages: [],
@@ -96,7 +96,7 @@ export const STATIC_DATA: StaticData[] = [
   {
     id: 'map-views',
     label: 'Cartes : bounds et rotation en dur',
-    files: ['src/main/maps.ts'],
+    files: ['src/shared/mapviews.ts', 'src/main/maps.ts'],
     source: 'Carte interactive tarkov.dev (src/data/maps.json sur GitHub), comparée par check-data',
     wikiPages: [],
     method: 'auto',

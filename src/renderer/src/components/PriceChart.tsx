@@ -21,6 +21,7 @@ export default function PriceChart({
   target?: number
 }): React.JSX.Element {
   const [hover, setHover] = useState<number | null>(null)
+  if (points.length === 0) return <p className="muted">Pas encore d&apos;historique de prix.</p>
   const values = points.flatMap((p) => [p.min, p.avg]).concat(target ? [target] : [])
   const lo = Math.min(...values)
   const hi = Math.max(...values)

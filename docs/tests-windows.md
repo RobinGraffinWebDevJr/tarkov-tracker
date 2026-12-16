@@ -1,7 +1,7 @@
 # Checklist de test sous Windows
 
-Ce que seul un test sur ta machine Windows (avec le jeu) peut confirmer. Chaque bloc dit quoi faire,
-ce qu'on doit voir, et quel ticket PaiR fermer si c'est bon. Durée totale : environ 30 minutes, dont
+Ce que seul un test sur ta machine Windows (avec le jeu) peut confirmer. Chaque bloc dit quoi faire
+et ce qu'on doit voir. Durée totale : environ 30 minutes, dont
 un raid.
 
 **Avant de commencer** : installe la version à tester (build de la branche ou release), lance
@@ -12,7 +12,7 @@ numéro du point : c'est ce qu'il faut pour corriger.
 
 ---
 
-## A. Scan et lecture des noms (OCR) : `pair-derl`
+## A. Scan et lecture des noms (OCR)
 
 1. Onglet **Scan inventaire** → **Démarrer le scan**, puis fais défiler ton inventaire dans le jeu.
    Arrête le scan.
@@ -28,9 +28,7 @@ numéro du point : c'est ce qu'il faut pour corriger.
    veux tester le repli_ : l'appli doit alors lire avec la langue du profil, ou dire clairement que
    la lecture est impossible.
 
-**Ferme `pair-derl`** si 2 et 3 sont ✅.
-
-## B. Suivi automatique par les logs : `pair-j9hu`
+## B. Suivi automatique par les logs
 
 1. Onglet **Journal de jeu** → panneau « Suivi automatique » → **Activer…** → lis l'avertissement →
    **J'ai compris, activer**.
@@ -40,31 +38,26 @@ numéro du point : c'est ce qu'il faut pour corriger.
 3. Clique **Rattraper l'historique**.
    - ✅ Un message donne un nombre d'événements et de sessions, sans erreur.
 
-**Ferme `pair-j9hu`** si 2 et 3 sont ✅.
-
-## C. Données tirées des logs (après B) : `pair-xu71.1` à `pair-xu71.6`, puis `pair-xu71`
+## C. Données tirées des logs (après B)
 
 Dans l'onglet **Journal de jeu**, après le rattrapage :
 
-| Ticket                   | Où regarder                                                                                    | ✅ attendu                                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `xu71.1` Profil          | Cartes « Niveau », « Faction · édition », « Prochain scav » ; barre latérale (niveau, faction) | Ton niveau et ta faction réels (pas ceux d'un coéquipier) ; la date « lu le … » est récente                 |
-| `xu71.2` Gains de quêtes | Section **Gains de quêtes**                                                                    | Les quêtes terminées montrent les roubles et objets réellement reçus                                        |
-| `xu71.3` Ventes flea     | Section **Marché aux puces**                                                                   | Tes ventes (objet, quantité, gain, date), total, courbe de réputation ; aucun pseudo d'acheteur             |
-| `xu71.4` Raids           | Section **Raids**                                                                              | Une ligne par raid : carte, PMC/scav, heure, durée, temps de recherche et de chargement                     |
-| `xu71.5` Diagnostic      | Carte « Réseau en direct » pendant un raid ; section **Problèmes** après                       | Ping et pertes qui bougent en quelques secondes ; coupures et échecs listés en français ; aucune IP visible |
-| `xu71.6` Équipement      | Ligne d'un raid                                                                                | Arme et armure de départ avec leur nom                                                                      |
+| Point           | Où regarder                                                                                    | ✅ attendu                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Profil          | Cartes « Niveau », « Faction · édition », « Prochain scav » ; barre latérale (niveau, faction) | Ton niveau et ta faction réels (pas ceux d'un coéquipier) ; la date « lu le … » est récente                 |
+| Gains de quêtes | Section **Gains de quêtes**                                                                    | Les quêtes terminées montrent les roubles et objets réellement reçus                                        |
+| Ventes flea     | Section **Marché aux puces**                                                                   | Tes ventes (objet, quantité, gain, date), total, courbe de réputation ; aucun pseudo d'acheteur             |
+| Raids           | Section **Raids**                                                                              | Une ligne par raid : carte, PMC/scav, heure, durée, temps de recherche et de chargement                     |
+| Diagnostic      | Carte « Réseau en direct » pendant un raid ; section **Problèmes** après                       | Ping et pertes qui bougent en quelques secondes ; coupures et échecs listés en français ; aucune IP visible |
+| Équipement      | Ligne d'un raid                                                                                | Arme et armure de départ avec leur nom                                                                      |
 
-Le point `xu71.5` et le suivi en direct demandent **un vrai raid** (voir D).
-
-**Fermer chaque sous-ticket** dont la ligne est ✅. **Ferme `pair-xu71` (epic)** quand les six le
-sont.
+Les points « Diagnostic » et le suivi en direct demandent **un vrai raid** (voir D).
 
 Contrôle de confidentialité à faire une fois : ouvre
 `%APPDATA%\<nom de l'appli>\logdata-regular.json` (ou `-pve`) et vérifie qu'on n'y trouve ni
 pseudo, ni identifiant de compte en clair, ni adresse IP.
 
-## D. Carte en raid : `pair-blzu` (étape 1)
+## D. Carte en raid (étape 1)
 
 Suivi automatique activé, case « ouvrir la carte au lancement d'un raid » cochée.
 
@@ -77,23 +70,18 @@ Suivi automatique activé, case « ouvrir la carte au lancement d'un raid » coc
 3. Lance ensuite un raid **scav** (sans recherche de partie classique).
    - ✅ La carte s'ouvre aussi (correctif du 2026-12-06).
 
-**Ferme `pair-blzu`** si 1 à 3 sont ✅, **et laisse ouverte l'étape 2** (position du joueur par les
-captures d'écran) : c'est une décision à part, à noter dans le ticket.
+## E. Raccourci prix
 
-## E. Raccourci prix : `pair-kml5`
-
-1. Onglet **Prix** → case **Raccourci actif**, touche F7 (ou une autre).
+1. Onglet **Prix** : le raccourci est **désactivé par défaut**. Vérifie qu'il l'est après une
+   installation neuve, puis coche **Raccourci actif**, touche F7 (ou une autre).
 2. Jeu en fenêtré sans bordure, survole un objet dans l'inventaire (infobulle visible), appuie sur la
    touche.
    - ✅ Une fenêtre s'affiche par-dessus le jeu sans lui prendre le focus : nom de l'objet, prix flea,
      prix par case, meilleur marchand, besoin quête/planque/histoire.
    - ❌ Mauvais objet ou rien de lu : c'est le recalage de la zone de lecture. Clique **Ouvrir le
-     dossier des captures** et garde 3 ou 4 captures représentatives (planque, raid) : elles servent
-     à régler la zone.
+     dossier des captures** et garde 3 ou 4 captures de la zone lue (planque, raid) : elles servent
+     à régler la zone. Seule la zone autour de la souris est enregistrée, jamais l'écran entier.
 3. Refais l'essai dans un raid, et avec une résolution différente si tu en as une.
-
-**Ferme `pair-kml5`** seulement si les objets sont reconnus de façon fiable. Sinon, joins les
-captures au ticket : le travail restant est le recalage.
 
 ---
 
@@ -101,7 +89,7 @@ captures au ticket : le travail restant est le recalage.
 
 Pour chaque lettre : ✅ ou ❌, la version de l'appli, et le message d'erreur s'il y en a un.
 
-## Route depuis le spawn et plein écran : `pair-4wxj`, `pair-yqwa`
+## Route depuis le spawn et plein écran
 
 1. Lance un raid PMC (suivi automatique activé) : la carte s'ouvre avec les points de spawn.
 2. Clique sur le tien.
@@ -111,9 +99,7 @@ Pour chaque lettre : ✅ ou ❌, la version de l'appli, et le message d'erreur s
 4. **Plein écran** → **Masquer le panneau**.
    - ✅ La carte prend toute la largeur ; **Afficher le panneau** le ramène.
 
-**Ferme `pair-4wxj`** si 1 à 3 sont ✅, et `pair-yqwa` si 4 l'est.
-
-## Position par capture d'écran : `pair-efdm`
+## Position par capture d'écran
 
 - [ ] En raid, appuyer sur la touche de capture, puis copier **le nom exact** du fichier créé dans
       `Documents\Escape From Tarkov\Screenshots` (c'est la première chose à vérifier).
@@ -124,7 +110,7 @@ Pour chaque lettre : ✅ ou ❌, la version de l'appli, et le message d'erreur s
 - [ ] Essayer sur une carte tournée (Douanes, Usine) et sur une carte à étages.
 - [ ] Fin de raid avec le suivi des logs : le point disparaît.
 
-## Outils de raid : `pair-ablb`
+## Outils de raid
 
 - [ ] Capture à l'étage (dortoirs de Douanes) et en sous-sol : le bon niveau s'affiche.
 - [ ] Les trois extracts les plus proches sont plausibles.

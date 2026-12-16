@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { currentPrice, evaluateAlerts, isValidAlert, type PriceAlert } from './pricealerts.ts'
+import {
+  BASELINE_WINDOW_MS,
+  currentPrice,
+  evaluateAlerts,
+  isValidAlert,
+  pushPrice,
+  type PriceAlert
+} from './pricealerts.ts'
 
 const alert = (p: Partial<PriceAlert> = {}): PriceAlert => ({
   id: 'a1',
@@ -80,4 +87,40 @@ test('prix visé prioritaire sur la baisse, prix inconnu sans effet', () => {
 test('alerte sans condition valable : jamais déclenchée', () => {
   const r = evaluateAlerts([alert({ target: 0, dropPercent: 0 })], () => 5, 1)
   assert.equal(r.hits.length, 0)
+})
+
+test('pushPrice : ne garde que les candidats au plus haut, hors fenêtre exclus', () => {
+  let h = pushPrice([], 100, 0)
+  h = pushPrice(h, 80, 10)
+  assert.deepEqual(h, [
+    { t: 0, p: 100 },
+    { t: 10, p: 80 }
+  ])
+  h = pushPrice(h, 120, 20)
+  assert.deepEqual(h, [{ t: 20, p: 120 }], 'les points plus bas sont dépassés')
+  h = pushPrice(h, 90, 20 + BASELINE_WINDOW_MS)
+  assert.deepEqual(h, [{ t: 20 + BASELINE_WINDOW_MS, p: 90 }], 'le 120 est sorti des 7 jours')
+})
+
+test('baisse en % : le plus haut ancien de plus de 7 jours n’est plus la référence', () => {
+  const day = 24 * 60 * 60 * 1000
+  let r = evaluateAlerts([alert({ dropPercent: 10 })], () => 200, 0)
+  r = evaluateAlerts(r.alerts, () => 150, 1 * day)
+  assert.equal(r.hits.length, 1, '25 % sous le 200 de la veille, encore dans la fenêtre')
+  // alerte neuve : le plus haut quitte la fenêtre, la référence redescend
+  r = evaluateAlerts([alert({ dropPercent: 10 })], () => 200, 0)
+  r = evaluateAlerts(r.alerts, () => 195, 3 * day)
+  r = evaluateAlerts(r.alerts, () => 190, 8 * day)
+  assert.equal(r.alerts[0].baseline, 195, 'le 200 de J0 est sorti, le 195 de J3 reste')
+  assert.equal(r.hits.length, 0)
+  r = evaluateAlerts(r.alerts, () => 170, 8 * day + 1)
+  assert.equal(r.hits.length, 1)
+  assert.match(r.hits[0].message, /13 %/)
+})
+
+test('alerte enregistrée sans historique : amorcée avec sa référence', () => {
+  const old = alert({ dropPercent: 10, baseline: 200 })
+  const r = evaluateAlerts([old], () => 150, 5)
+  assert.equal(r.hits.length, 1)
+  assert.equal(r.alerts[0].history?.length, 1)
 })

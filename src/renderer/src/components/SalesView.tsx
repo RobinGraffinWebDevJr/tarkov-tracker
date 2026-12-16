@@ -3,6 +3,7 @@ import { formatRub } from '../../../shared/compute'
 import { DEFAULT_KEEP_FILTERS } from '../../../shared/keep'
 import type { SaleView } from '../../../shared/sales'
 import type { GameMode, PriceSearchItem } from '../../../shared/types'
+import { errorText } from '../ipc'
 import PriceDetail from './PriceDetail'
 import { Banner } from './ui'
 
@@ -29,7 +30,10 @@ export default function SalesView({
   const detail = sales.find((s) => s.id === open)
 
   const reload = useCallback(() => {
-    void window.api.listSales(mode).then(setSales)
+    window.api
+      .listSales(mode)
+      .then(setSales)
+      .catch((e: unknown) => setError(`Ventes illisibles : ${errorText(e)}`))
   }, [mode])
   useEffect(() => {
     reload()
@@ -53,7 +57,12 @@ export default function SalesView({
     setText(value)
     setItem(null)
     const n = ++seq.current
-    void window.api.searchPriceItems(mode, value).then((r) => n === seq.current && setResults(r))
+    window.api
+      .searchPriceItems(mode, value)
+      .then((r) => n === seq.current && setResults(r))
+      .catch(
+        (e: unknown) => n === seq.current && setError(`Recherche impossible : ${errorText(e)}`)
+      )
   }
   const pick = (it: PriceSearchItem): void => {
     setItem(it)
@@ -64,12 +73,17 @@ export default function SalesView({
   const add = async (): Promise<void> => {
     setError('')
     if (!item) return setError('Choisis un objet dans la liste.')
-    const ok = await window.api.addSale(mode, {
-      itemId: item.id,
-      name: item.name,
-      quantity: Number(quantity),
-      target: Number(target)
-    })
+    let ok: boolean
+    try {
+      ok = await window.api.addSale(mode, {
+        itemId: item.id,
+        name: item.name,
+        quantity: Number(quantity),
+        target: Number(target)
+      })
+    } catch (e) {
+      return setError(`Vente non enregistrée : ${errorText(e)}`)
+    }
     if (!ok) return setError('Indique une quantité (nombre entier) et un prix positif.')
     setText('')
     setItem(null)
@@ -90,6 +104,12 @@ export default function SalesView({
             aria-label="Objet à vendre"
             placeholder="Chercher un objet…"
             onChange={(e) => onSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && results.length > 0) {
+                e.stopPropagation()
+                setResults([])
+              }
+            }}
           />
           {results.length > 0 && (
             <ul className="alert-results">
@@ -158,7 +178,11 @@ export default function SalesView({
                 <button
                   aria-label={`Retirer ${s.name}`}
                   title="Retirer"
-                  onClick={() => void window.api.removeSale(mode, s.id)}
+                  onClick={() =>
+                    window.api
+                      .removeSale(mode, s.id)
+                      .catch((e: unknown) => setError(`Retrait impossible : ${errorText(e)}`))
+                  }
                 >
                   ✕
                 </button>

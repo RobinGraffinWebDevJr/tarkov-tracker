@@ -35,6 +35,9 @@ test('isoDate : format du wiki, mois inconnu, texte illisible', () => {
   assert.equal(isoDate('24 November 2026'), '2026-11-24')
   assert.equal(isoDate('3 Smarch 2026'), null)
   assert.equal(isoDate('hier'), null)
+  assert.equal(isoDate('31 February 2026'), null, 'jour hors du mois')
+  assert.equal(isoDate('0 May 2026'), null)
+  assert.equal(isoDate('29 February 2028'), '2028-02-29', 'année bissextile')
 })
 
 test('cleanWiki : liens, gras, modèles, références et HTML retirés', () => {

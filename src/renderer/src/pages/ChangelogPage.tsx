@@ -55,7 +55,10 @@ function GameChangelog(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    void window.api.getDeeplStatus().then(setDeepl)
+    window.api
+      .getDeeplStatus()
+      .then(setDeepl)
+      .catch((e: unknown) => setFrError(errorText(e)))
   }, [])
   // Une clé est enregistrée : on traduit ce qui est affiché (le cache disque évite de payer deux fois)
   const fetchedAt = data?.fetchedAt
@@ -73,10 +76,14 @@ function GameChangelog(): React.JSX.Element {
     }
   }
   const removeKey = async (): Promise<void> => {
-    await window.api.clearDeeplKey()
-    setFr({})
-    setFrError(null)
-    setDeepl(await window.api.getDeeplStatus())
+    try {
+      await window.api.clearDeeplKey()
+      setFr({})
+      setFrError(null)
+      setDeepl(await window.api.getDeeplStatus())
+    } catch (e) {
+      setFrError(errorText(e))
+    }
   }
   const changeFr = (v: boolean): void => {
     setShowFr(v)
@@ -264,10 +271,13 @@ function TrackerChangelog(): React.JSX.Element {
 
   useEffect(() => {
     void refresh(false)
-    void window.api.getUpdateState().then((u) => {
-      setCurrent(u.version)
-      setLatest(u.latest ?? null)
-    })
+    window.api
+      .getUpdateState()
+      .then((u) => {
+        setCurrent(u.version)
+        setLatest(u.latest ?? null)
+      })
+      .catch(() => undefined) // version non affichée : la liste des versions reste utilisable
   }, [refresh])
   useRefreshed('trackerlog', 'regular', setData, () => window.api.getTrackerLog(false))
 

@@ -40,7 +40,10 @@ export default function IconPicker(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    void window.api.getAppIcon().then(setCurrent)
+    window.api
+      .getAppIcon()
+      .then(setCurrent)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [])
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export default function IconPicker(): React.JSX.Element {
 
   return (
     <div className="icon-picker">
-      <button className="link" onClick={() => setOpen(!open)}>
+      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
         Icône : {current ? current.name : 'par défaut'}
       </button>
       {open && (

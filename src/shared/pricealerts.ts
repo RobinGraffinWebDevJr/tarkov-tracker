@@ -13,12 +13,35 @@ export interface PriceAlert {
   target: number | null
   /** Baisse en % par rapport au plus haut récent */
   dropPercent: number | null
-  /** Plus haut récent, référence de la baisse (null tant qu'aucun prix n'a été lu) */
+  /** Plus haut des 7 derniers jours, référence de la baisse (null tant qu'aucun prix n'a été lu) */
   baseline: number | null
+  /**
+   * Prix relevés sur la fenêtre glissante, réduits aux seuls candidats au « plus haut » (les prix
+   * décroissants dans le temps). Absent sur les alertes enregistrées avant cette fenêtre.
+   */
+  history?: PricePoint[]
   /** Alerte déjà envoyée : réarmée quand le prix ne remplit plus la condition */
   fired: boolean
   lastPrice: number | null
   firedAt: number | null
+}
+
+export interface PricePoint {
+  t: number
+  p: number
+}
+
+/** Fenêtre de la référence « plus haut » : 7 jours glissants */
+export const BASELINE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * Ajoute un prix à la fenêtre glissante et retire les points sortis de la fenêtre. Les points
+ * plus bas que le nouveau sont inutiles (il les dépasse et leur survit) : le premier est le plus haut.
+ */
+export function pushPrice(history: PricePoint[], price: number, now: number): PricePoint[] {
+  const kept = history.filter((h) => h.t > now - BASELINE_WINDOW_MS && h.p > price)
+  kept.push({ t: now, p: price })
+  return kept
 }
 
 export interface AlertHit {
@@ -57,7 +80,11 @@ export function evaluateAlerts(
   const next = alerts.map((a) => {
     const price = priceOf(a.itemId)
     if (price == null) return a
-    const baseline = a.baseline ?? price
+    // Plus haut de la fenêtre AVANT ce relevé ; les alertes anciennes sont amorcées avec leur référence
+    const before = (a.history ?? (a.baseline != null ? [{ t: now, p: a.baseline }] : [])).filter(
+      (h) => h.t > now - BASELINE_WINDOW_MS
+    )
+    const baseline = before.length > 0 ? Math.max(...before.map((h) => h.p)) : price
     const byTarget = a.target != null && a.target > 0 && price <= a.target
     const byDrop =
       a.dropPercent != null &&
@@ -65,13 +92,17 @@ export function evaluateAlerts(
       baseline > 0 &&
       price <= baseline * (1 - a.dropPercent / 100)
     if (byTarget || byDrop) {
-      if (a.fired) return { ...a, lastPrice: price, baseline: byDrop ? price : baseline }
+      // Après une baisse signalée, la nouvelle référence est ce prix (fenêtre repartie de zéro)
+      const history = byDrop ? [{ t: now, p: price }] : pushPrice(before, price, now)
+      const nextBaseline = byDrop ? price : baseline
+      if (a.fired) return { ...a, lastPrice: price, baseline: nextBaseline, history }
       const updated = {
         ...a,
         lastPrice: price,
         fired: true,
         firedAt: now,
-        baseline: byDrop ? price : baseline
+        baseline: nextBaseline,
+        history
       }
       const reason = byTarget ? 'target' : 'drop'
       const message =
@@ -81,7 +112,8 @@ export function evaluateAlerts(
       hits.push({ alert: updated, price, reason, message })
       return updated
     }
-    return { ...a, lastPrice: price, fired: false, baseline: Math.max(baseline, price) }
+    const history = pushPrice(before, price, now)
+    return { ...a, lastPrice: price, fired: false, baseline: history[0].p, history }
   })
   return { alerts: next, hits }
 }

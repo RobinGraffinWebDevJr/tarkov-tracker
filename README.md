@@ -10,7 +10,7 @@ interactives et prix, en français, avec séparation PvP / PvE.
   <img src="docs/screenshots/planque.png" alt="Planque : ce qu'il manque pour chaque module" width="49%">
   <img src="docs/screenshots/maps.png" alt="Maps : extracts, transits et quêtes sur la carte" width="49%">
   <img src="docs/screenshots/quetes.png" alt="Quêtes : suivi par marchand, filtre Kappa" width="49%">
-  <img src="docs/screenshots/histoire.png" alt="Histoire : chapitres, choix et fins" width="49%">
+  <img src="docs/screenshots/histoire.png" alt="Histoire : chapitres" width="49%">
 </p>
 
 <p align="center"><a href="https://robingraffinwebdevjr.github.io/tarkov-tracker/">Voir la démo en grand (carousel et plein écran)</a></p>
@@ -21,13 +21,13 @@ interactives et prix, en français, avec séparation PvP / PvE.
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Planque**         | Ce qu'il manque pour monter chaque module, avec l'icône de chaque zone, ses prérequis (autres zones, marchands, compétences) et le coût estimé au prix moyen du marché aux puces.                                        |
 | **Marché**          | Prix du flea, favoris, classement par prix par case.                                                                                                                                                                     |
-| **Maps**            | Cartes avec extracts, transits, boss, quêtes en cours ou prévues et étapes de l'histoire. À l'ouverture, seuls les extracts sont affichés : le reste se coche. Plein écran disponible.                                   |
+| **Maps**            | Cartes avec extracts, transits, boss, quêtes en cours ou prévues et lieux de l'histoire. À l'ouverture, seuls les extracts sont affichés : le reste se coche. Plein écran disponible.                                    |
 | **Loot**            | **Où trouver un objet** : cartes et points d'apparition, avec ce qu'il faut pour y accéder (accès libre ou clé nécessaire). **Clés** : prix au marché, portes ouvertes, loot possible à proximité, bouton vers la carte. |
 | **Quêtes**          | Suivi par marchand, filtre Kappa, disponibilité selon le niveau et les prérequis. Recherche par nom, prérequis cachés (clés, arme imposée, tenue, heure du raid…) et récompenses prévues (XP, objets, réputation…).      |
 | **Parcours**        | Tes quêtes regroupées en raids : les maps reliées par un transit s'enchaînent dans le même raid, avec objectifs, prérequis et bouton vers la carte.                                                                      |
-| **Compétences**     | Toutes les compétences par catégorie (effets, niveau Élite, comment les monter, quêtes qui aident), maîtrise d'armes (EXP par arme) et règles de progression avec calculateur de points.                                 |
-| **Histoire**        | Les 10 chapitres, l'arbre des choix du Ticket et les 4 fins (Sauveur, Débiteur, Survivant, Sombré), avec avancement éditable.                                                                                            |
-| **À garder**        | Les objets à ne pas vendre : quêtes, planque et histoire, avec filtres.                                                                                                                                                  |
+| **Compétences**     | Les compétences par catégorie (liens vers le wiki pour les effets), maîtrise d'armes (EXP par arme) et calculateur de points entre deux niveaux.                                                                         |
+| **Histoire**        | Les 10 chapitres (noms officiels, maps, lien vers le wiki) avec une progression fait / pas fait par chapitre.                                                                                                            |
+| **À garder**        | Les objets à ne pas vendre : quêtes et planque, avec filtres.                                                                                                                                                            |
 | **Prix**            | Raccourci en jeu : survole un objet, appuie sur la touche, le prix s'affiche à côté de la souris. **Alertes** : une notification quand le prix d'un objet passe sous ton prix visé ou baisse d'un pourcentage donné.     |
 | **Scan inventaire** | En préparation : capture la fenêtre du jeu pour calibrer la reconnaissance.                                                                                                                                              |
 
@@ -39,7 +39,7 @@ quêtes et ouvre la carte de la map quand un raid se charge. Il alimente aussi l
 **Journal de jeu** : niveau, faction et prochain scav lus automatiquement, ping et pertes en
 direct pendant un raid, historique des raids (map, durée, attente, transits, équipement de
 départ), problèmes réseau et de chargement expliqués, gains réels des quêtes et ventes au marché
-aux puces. Tout reste sur ta machine, sans pseudo, identifiant ni IP. Il est **expérimental**.
+aux puces. Tout reste sur ta machine, sans pseudo, identifiant de compte en clair ni IP. Il est **expérimental**.
 
 État détaillé, architecture, mesures et prochaines étapes : [`docs/etat-du-projet.md`](docs/etat-du-projet.md).
 
@@ -83,7 +83,8 @@ Le guide complet est dans [docs/utilisation.md](docs/utilisation.md). En bref :
 
 ## Tes données
 
-Ta progression reste sur ton ordinateur. L'appli ne demande ni compte, ni identifiant du jeu. Elle
+Ta progression reste sur ton ordinateur. L'appli ne demande aucun compte et n'enregistre ni ton pseudo ni ton identifiant de compte en
+clair. Elle
 contacte `json.tarkov.dev` et `assets.tarkov.dev` (données publiques), GitHub (mises à jour), le wiki
 Escape from Tarkov (nouveautés du jeu), TarkovTracker.org (seulement si tu importes ta progression) et DeepL (seulement si tu ajoutes ta clé).
 « Exporter mes données », en bas du menu, en écrit une copie dans un fichier JSON (progression PvP et PvE,
@@ -115,14 +116,16 @@ dossier, HUD, affiche, classique). Des illustrations de fond peuvent être dépo
 
 ## Licence
 
-[MIT](LICENSE). Le code est libre ; les contenus du jeu (noms, images, données) restent la
-propriété de Battlestate Games et de leurs auteurs.
+[MIT](LICENSE), pour le **code du dépôt** uniquement. Les contenus du jeu (noms, images, données)
+restent la propriété de Battlestate Games et de leurs auteurs. Les contenus tiers que l'appli
+télécharge ou embarque (cartes SVG sous CC BY-NC-SA, polices, OCR) ont leurs propres licences :
+voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Remerciements et sources
 
 - [tarkov.dev](https://tarkov.dev) : données de jeu, cartes et positions (projet communautaire).
-- [Wiki Escape from Tarkov](https://escapefromtarkov.fandom.com) : récits et étapes des chapitres
-  d'histoire (liens vers chaque page dans l'appli). Ses images ne sont pas redistribuées.
+- [Wiki Escape from Tarkov](https://escapefromtarkov.fandom.com) : l'appli y renvoie par des liens
+  (chapitres, compétences) ; aucun de ses textes ni de ses images n'est redistribué.
 
 _Escape from Tarkov est une marque de Battlestate Games. Cet outil n'est ni approuvé ni soutenu
 par eux. Utilise-le à tes propres risques._

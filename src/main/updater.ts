@@ -1,19 +1,20 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { createHash } from 'crypto'
 import { createWriteStream } from 'fs'
-import { readFile, rm, writeFile } from 'fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
 import { join } from 'path'
 import { spawn } from 'child_process'
 import { Readable } from 'stream'
 import { pipeline } from 'stream/promises'
 import { isNewer } from '../shared/version'
-import { REPO } from '../shared/trackerlog'
-import { UPDATE_SCRIPT, updateScriptArgs } from '../shared/updatescript'
+import { REPO } from '../shared/feedback'
+import { UPDATE_SCRIPT, isTrustedAssetUrl, updateScriptArgs } from '../shared/updatescript'
 import type { UpdateState } from '../shared/types'
 
 /**
  * Mise à jour depuis les Releases GitHub (même principe que poe2-tracker) :
- * vérification au lancement puis toutes les 5 minutes, téléchargement SEULEMENT sur clic,
+ * vérification au lancement puis toutes les 15 minutes, téléchargement SEULEMENT sur clic,
  * contrôle de l'empreinte SHA-256 publiée avec la release, puis remplacement de l'exe par un
  * script détaché une fois l'appli fermée (voir shared/updatescript.ts) et relance.
  * Actif uniquement pour l'exe portable Windows (variable PORTABLE_EXECUTABLE_FILE posée par
@@ -21,8 +22,14 @@ import type { UpdateState } from '../shared/types'
  */
 const LATEST = `https://api.github.com/repos/${REPO}/releases/latest`
 const ASSET = 'tarkov-tracker-windows-x64.exe'
-/** Bien sous la limite de l'API GitHub sans compte (60 requêtes par heure). */
-const EVERY_MS = 5 * 60 * 1000
+/** Bien sous la limite de l'API GitHub sans compte (60 requêtes par heure, partagées par IP). */
+const EVERY_MS = 15 * 60 * 1000
+/** Délai maximal d'une requête de contrôle, d'un téléchargement de l'exe (connexion lente) */
+const CHECK_TIMEOUT_MS = 20_000
+const SHA_TIMEOUT_MS = 20_000
+const DOWNLOAD_TIMEOUT_MS = 10 * 60 * 1000
+/** Préfixe du dossier temporaire qui contient le script de remplacement */
+const SCRIPT_DIR_PREFIX = 'tarkov-tracker-update-'
 const USER_AGENT = `tarkov-tracker/${app.getVersion()}`
 
 interface Release {
@@ -54,7 +61,7 @@ async function check(): Promise<void> {
   try {
     const res = await fetch(LATEST, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/vnd.github+json' },
-      signal: AbortSignal.timeout(20_000)
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS)
     })
     if (!res.ok) throw new Error(`GitHub : HTTP ${res.status}`)
     const rel = (await res.json()) as Release
@@ -75,10 +82,15 @@ async function check(): Promise<void> {
       })
       return
     }
+    if (
+      !isTrustedAssetUrl(exe.browser_download_url, REPO) ||
+      !isTrustedAssetUrl(sha.browser_download_url, REPO)
+    )
+      throw new Error('adresse de téléchargement inattendue (hors des releases du dépôt)')
     pending = { latest, exeUrl: exe.browser_download_url, shaUrl: sha.browser_download_url }
     set({ kind: 'available', version: app.getVersion(), latest, checkedAt: Date.now() })
   } catch (e) {
-    // Hors ligne ou limite GitHub : on garde le type d'état, on réessaiera dans 5 minutes,
+    // Hors ligne ou limite GitHub : on garde le type d'état, on réessaiera dans 15 minutes,
     // mais l'erreur reste visible dans l'interface.
     set({
       ...state,
@@ -96,12 +108,23 @@ async function install(): Promise<void> {
   try {
     set({ kind: 'downloading', version: app.getVersion(), latest })
 
-    const shaText = await (await fetch(shaUrl, { headers: { 'User-Agent': USER_AGENT } })).text()
+    // Adresses revérifiées ici : ce sont elles qui partent sur le réseau
+    if (!isTrustedAssetUrl(exeUrl, REPO) || !isTrustedAssetUrl(shaUrl, REPO))
+      throw new Error('adresse de téléchargement inattendue')
+    const shaRes = await fetch(shaUrl, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(SHA_TIMEOUT_MS)
+    })
+    if (!shaRes.ok) throw new Error(`empreinte : HTTP ${shaRes.status}`)
+    const shaText = await shaRes.text()
     const expected = shaText.trim().split(/\s+/)[0]?.toLowerCase()
     if (!expected || !/^[0-9a-f]{64}$/.test(expected))
       throw new Error('empreinte SHA-256 illisible')
 
-    const res = await fetch(exeUrl, { headers: { 'User-Agent': USER_AGENT } })
+    const res = await fetch(exeUrl, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS)
+    })
     if (!res.ok || !res.body) throw new Error(`téléchargement : HTTP ${res.status}`)
     const hash = createHash('sha256')
     const out = createWriteStream(staged)
@@ -113,7 +136,8 @@ async function install(): Promise<void> {
 
     // L'exe portable reste verrouillé tant que l'appli tourne (EBUSY au renommage, issue #5) :
     // un script détaché fait le remplacement après la fermeture, puis relance l'appli.
-    const script = join(app.getPath('temp'), 'tarkov-tracker-update.ps1')
+    // Dossier à nom aléatoire (mkdtemp) : pas de script à un emplacement prévisible et partagé
+    const script = join(await mkdtemp(join(tmpdir(), SCRIPT_DIR_PREFIX)), 'update.ps1')
     // BOM : Windows PowerShell 5.1 lit sinon le script en ANSI (accents des messages)
     await writeFile(script, `\uFEFF${UPDATE_SCRIPT}`, 'utf8')
     await rm(errorLog(), { force: true })
@@ -150,6 +174,16 @@ async function install(): Promise<void> {
   }
 }
 
+/** Dossiers de scripts laissés par les mises à jour précédentes (le script ne supprime que lui-même) */
+async function cleanScriptDirs(): Promise<void> {
+  const names = await readdir(tmpdir()).catch(() => [] as string[])
+  await Promise.all(
+    names
+      .filter((n) => n.startsWith(SCRIPT_DIR_PREFIX))
+      .map((n) => rm(join(tmpdir(), n), { recursive: true, force: true }).catch(() => undefined))
+  )
+}
+
 export function initUpdater(): void {
   ipcMain.handle('update:get', () => state)
   ipcMain.handle('update:install', () => install())
@@ -177,6 +211,7 @@ export function initUpdater(): void {
   // Restes de la mise à jour précédente : l'ancien exe mis de côté, un téléchargement interrompu
   void rm(`${target}.old`, { force: true }).catch(() => undefined)
   void rm(`${target}.new`, { force: true }).catch(() => undefined)
+  void cleanScriptDirs()
   set({ kind: 'up-to-date', version: app.getVersion(), message: 'Vérification en cours…' })
   void (async () => {
     // Échec signalé par le script de remplacement lors de la dernière mise à jour

@@ -2,7 +2,8 @@
  * Historique des versions du tracker lui-même, lu sur les Releases GitHub du dépôt (déjà interrogées
  * pour la mise à jour). Les notes sont écrites en français (titres des pull requests). Logique pure.
  */
-export const REPO = 'RobinGraffinWebDevJr/tarkov-tracker'
+import { REPO } from './feedback.ts'
+
 export const RELEASES_URL = `https://github.com/${REPO}/releases`
 
 export interface TrackerItem {

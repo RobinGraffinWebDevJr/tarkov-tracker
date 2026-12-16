@@ -2,8 +2,8 @@ import { app } from 'electron'
 import { join } from 'path'
 import { readFile, writeFile } from 'fs/promises'
 import { swr } from './swr'
+import { REPO } from '../shared/feedback'
 import {
-  REPO,
   emptyTrackerLog,
   toRelease,
   type RawRelease,

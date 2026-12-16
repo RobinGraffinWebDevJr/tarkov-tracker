@@ -53,6 +53,9 @@ export function isoDate(text: string): string | null {
   if (!m) return null
   const month = MONTHS.indexOf(m[2].toLowerCase())
   if (month < 0) return null
+  const [year, day] = [Number(m[3]), Number(m[1])]
+  // Jour hors du mois (31 février, 0…) : date refusée plutôt qu'affichée fausse
+  if (day < 1 || day > new Date(Date.UTC(year, month + 1, 0)).getUTCDate()) return null
   return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`
 }
 

@@ -1,6 +1,7 @@
 import { Banner } from './ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatRub } from '../../../shared/compute'
+import { errorText } from '../ipc'
 import type { GameMode, PriceAlertView, PriceSearchItem } from '../../../shared/types'
 
 /** Alertes de prix : surveiller un objet et être prévenu quand son prix passe sous un seuil */
@@ -15,7 +16,10 @@ export default function PriceAlerts({ mode }: { mode: GameMode }): React.JSX.Ele
   const seq = useRef(0)
 
   const reload = useCallback(() => {
-    void window.api.listPriceAlerts(mode).then(setAlerts)
+    window.api
+      .listPriceAlerts(mode)
+      .then(setAlerts)
+      .catch((e: unknown) => setError(`Alertes illisibles : ${errorText(e)}`))
   }, [mode])
   useEffect(() => {
     reload()
@@ -26,7 +30,12 @@ export default function PriceAlerts({ mode }: { mode: GameMode }): React.JSX.Ele
     setText(value)
     setItem(null)
     const n = ++seq.current
-    void window.api.searchPriceItems(mode, value).then((r) => n === seq.current && setResults(r))
+    window.api
+      .searchPriceItems(mode, value)
+      .then((r) => n === seq.current && setResults(r))
+      .catch(
+        (e: unknown) => n === seq.current && setError(`Recherche impossible : ${errorText(e)}`)
+      )
   }
   const pick = (it: PriceSearchItem): void => {
     setItem(it)
@@ -42,12 +51,17 @@ export default function PriceAlerts({ mode }: { mode: GameMode }): React.JSX.Ele
     if ((t != null && !(t > 0)) || (d != null && !(d > 0 && d < 100)))
       return setError('Prix visé positif et baisse entre 1 et 99 %.')
     if (t == null && d == null) return setError('Indique un prix visé ou une baisse en %.')
-    const ok = await window.api.addPriceAlert(mode, {
-      itemId: item.id,
-      name: item.name,
-      target: t,
-      dropPercent: d
-    })
+    let ok: boolean
+    try {
+      ok = await window.api.addPriceAlert(mode, {
+        itemId: item.id,
+        name: item.name,
+        target: t,
+        dropPercent: d
+      })
+    } catch (e) {
+      return setError(`Alerte non enregistrée : ${errorText(e)}`)
+    }
     if (!ok) return setError('Alerte refusée.')
     setText('')
     setItem(null)
@@ -70,6 +84,12 @@ export default function PriceAlerts({ mode }: { mode: GameMode }): React.JSX.Ele
             value={text}
             placeholder="Chercher un objet…"
             onChange={(e) => onSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && results.length > 0) {
+                e.stopPropagation()
+                setResults([])
+              }
+            }}
           />
           {results.length > 0 && (
             <ul className="alert-results">
@@ -125,7 +145,15 @@ export default function PriceAlerts({ mode }: { mode: GameMode }): React.JSX.Ele
                 {a.price ? formatRub(a.price) : '—'}
                 {a.fired && <small> déclenchée</small>}
               </div>
-              <button onClick={() => void window.api.removePriceAlert(mode, a.id)}>Retirer</button>
+              <button
+                onClick={() =>
+                  window.api
+                    .removePriceAlert(mode, a.id)
+                    .catch((e: unknown) => setError(`Retrait impossible : ${errorText(e)}`))
+                }
+              >
+                Retirer
+              </button>
             </div>
           ))}
         </div>

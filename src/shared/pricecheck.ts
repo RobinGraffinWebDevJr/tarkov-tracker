@@ -2,6 +2,7 @@
  * Raccourci prix : retrouver l'objet à partir du texte lu (OCR) dans l'infobulle du jeu, puis
  * résumer ses prix. Logique pure, testée sans Electron.
  */
+import { formatRub } from './compute.ts'
 
 export interface PriceItem {
   id: string
@@ -156,8 +157,5 @@ export function priceSummary(item: PriceItem): PriceSummary {
   return { flea, trader, best, perSlot: top == null ? null : Math.round(top / slots), slots }
 }
 
-export function formatRub(n: number): string {
-  return `${Math.round(n)
-    .toLocaleString('fr-FR')
-    .replace(/[\u202f\u00a0]/g, ' ')} ₽`
-}
+/** Formatage unique des prix (voir compute.ts), réexporté pour les composants de prix */
+export { formatRub }
