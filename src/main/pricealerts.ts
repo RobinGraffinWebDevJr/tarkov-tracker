@@ -1,11 +1,13 @@
 import { app, BrowserWindow, ipcMain, Notification } from 'electron'
 import { join } from 'path'
-import { readFile, writeFile } from 'fs/promises'
 import { randomUUID } from 'crypto'
 import { normalizeName } from '../shared/pricecheck'
 import { currentPrice, evaluateAlerts, isValidAlert, type PriceAlert } from '../shared/pricealerts'
 import type { GameMode, PriceAlertView, PriceSearchItem } from '../shared/types'
 import { getPriceIndex } from './prices'
+import { readJson, writeJson } from './safejson'
+import { addWarning } from './warnings'
+import { asMode } from './ipcvalidate'
 
 /**
  * Alertes de prix du marché aux puces. Les prix viennent du même fichier public que le raccourci
@@ -22,7 +24,13 @@ const filePath = (): string => join(app.getPath('userData'), 'price-alerts.json'
 const modes: GameMode[] = ['regular', 'pve']
 
 async function save(): Promise<void> {
-  await writeFile(filePath(), JSON.stringify(stored)).catch(() => {})
+  try {
+    await writeJson(filePath(), stored)
+  } catch (e) {
+    addWarning(
+      `Alertes de prix : sauvegarde impossible (${e instanceof Error ? e.message : String(e)}).`
+    )
+  }
 }
 
 function broadcast(): void {
@@ -112,22 +120,39 @@ async function search(mode: GameMode, text: string): Promise<PriceSearchItem[]> 
 }
 
 export async function initPriceAlerts(): Promise<void> {
+  stored = { regular: [], pve: [] }
   try {
-    const raw = JSON.parse(await readFile(filePath(), 'utf-8')) as Partial<Stored>
-    stored = { regular: raw.regular ?? [], pve: raw.pve ?? [] }
-  } catch {
-    stored = { regular: [], pve: [] }
+    const r = await readJson<Partial<Stored>>(filePath())
+    if (r.kind === 'ok' || r.kind === 'recovered') {
+      const raw = r.value
+      stored = {
+        regular: Array.isArray(raw?.regular) ? raw.regular : [],
+        pve: Array.isArray(raw?.pve) ? raw.pve : []
+      }
+      if (r.kind === 'recovered')
+        addWarning('Alertes de prix : fichier illisible, dernière sauvegarde restaurée.')
+    } else if (r.kind === 'corrupt')
+      addWarning('Alertes de prix : fichier illisible et aucune sauvegarde, liste vide.')
+  } catch (e) {
+    // Erreur d'E/S : on garde le fichier tel quel et on ne le réécrit pas avant le prochain essai
+    addWarning(
+      `Alertes de prix : lecture impossible (${e instanceof Error ? e.message : String(e)}).`
+    )
   }
   rearm()
-  ipcMain.handle('pricealerts:list', (_e, mode: GameMode) => view(mode))
-  ipcMain.handle('pricealerts:search', (_e, mode: GameMode, text: string) => search(mode, text))
+  ipcMain.handle('pricealerts:list', (_e, mode: GameMode) => view(asMode(mode)))
+  ipcMain.handle('pricealerts:search', (_e, mode: GameMode, text: string) =>
+    search(asMode(mode), text)
+  )
   ipcMain.handle(
     'pricealerts:add',
     async (
       _e,
-      mode: GameMode,
+      rawMode: GameMode,
       a: { itemId: string; name: string; target: number | null; dropPercent: number | null }
     ) => {
+      const mode = asMode(rawMode)
+      if (!a || typeof a !== 'object') return false
       const target = a.target != null && a.target > 0 ? Math.round(a.target) : null
       const dropPercent = a.dropPercent != null && a.dropPercent > 0 ? a.dropPercent : null
       if (!isValidAlert({ target, dropPercent })) return false
@@ -149,7 +174,8 @@ export async function initPriceAlerts(): Promise<void> {
       return true
     }
   )
-  ipcMain.handle('pricealerts:remove', async (_e, mode: GameMode, id: string) => {
+  ipcMain.handle('pricealerts:remove', async (_e, rawMode: GameMode, id: string) => {
+    const mode = asMode(rawMode)
     stored[mode] = stored[mode].filter((a) => a.id !== id)
     rearm()
     await save()

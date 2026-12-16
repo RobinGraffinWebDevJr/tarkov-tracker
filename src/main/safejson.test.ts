@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, writeFile, rm } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, readdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readJson, writeJson } from './safejson.ts'
+import { isTransientIoError, readJson, writeFileAtomic, writeJson } from './safejson.ts'
 
 const tmp = (): Promise<string> => mkdtemp(join(tmpdir(), 'safejson-'))
 
@@ -95,5 +95,61 @@ test('échec d’écriture : l’erreur remonte, l’ancien fichier est intact, 
   assert.deepEqual(await readJson(f), { kind: 'ok', value: { n: 1 } })
   await writeJson(f, { n: 2 })
   assert.deepEqual(await readJson(f), { kind: 'ok', value: { n: 2 } })
+  await rm(d, { recursive: true })
+})
+
+test('erreurs d’E/S passagères reconnues (EBUSY, EPERM, EACCES), pas les autres', () => {
+  for (const code of ['EBUSY', 'EPERM', 'EACCES'])
+    assert.equal(isTransientIoError(Object.assign(new Error('x'), { code })), true)
+  for (const code of ['ENOENT', 'EISDIR', undefined])
+    assert.equal(isTransientIoError(Object.assign(new Error('x'), { code })), false)
+  assert.equal(isTransientIoError(null), false)
+})
+
+test(
+  'fichier illisible par erreur d’E/S (droits) : erreur remontée, pas de quarantaine',
+  { skip: process.platform === 'win32' || process.getuid?.() === 0 },
+  async () => {
+    const d = await tmp()
+    const f = join(d, 'a.json')
+    await writeFile(f, '{"n":1}')
+    await chmod(f, 0o000)
+    try {
+      await assert.rejects(readJson(f))
+    } finally {
+      await chmod(f, 0o600)
+    }
+    // Le fichier est toujours là, intact, sans copie « corrupt »
+    assert.deepEqual(await readdir(d), ['a.json'])
+    assert.deepEqual(await readJson(f), { kind: 'ok', value: { n: 1 } })
+    await rm(d, { recursive: true })
+  }
+)
+
+test('JSON valide mais inattendu (null) : ok, pas de quarantaine', async () => {
+  const d = await tmp()
+  const f = join(d, 'a.json')
+  await writeFile(f, 'null')
+  assert.deepEqual(await readJson(f), { kind: 'ok', value: null })
+  await rm(d, { recursive: true })
+})
+
+test('writeFileAtomic : contenu binaire écrit, pas de .tmp, ancien contenu remplacé', async () => {
+  const d = await tmp()
+  const f = join(d, 'sous', 'img.bin')
+  await writeFileAtomic(f, new Uint8Array([1, 2, 3]))
+  await writeFileAtomic(f, new Uint8Array([9, 8]))
+  assert.deepEqual([...(await readFile(f))], [9, 8])
+  assert.deepEqual(await readdir(join(d, 'sous')), ['img.bin'])
+  await rm(d, { recursive: true })
+})
+
+test('writeFileAtomic : écritures concurrentes sérialisées, fichier toujours entier', async () => {
+  const d = await tmp()
+  const f = join(d, 'k.bin')
+  await Promise.all(
+    Array.from({ length: 20 }, (_, i) => writeFileAtomic(f, String(i).repeat(10_000)))
+  )
+  assert.equal(await readFile(f, 'utf-8'), '19'.repeat(10_000))
   await rm(d, { recursive: true })
 })

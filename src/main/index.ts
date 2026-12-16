@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, session } from 'electron'
 import { join } from 'path'
 import { readdir, rm } from 'fs/promises'
 import { obsoleteCaches } from '../shared/caches'
@@ -41,9 +41,13 @@ import { initRecognition } from './recognition'
 import { initOcr } from './ocr'
 import { applyAppIcon, initAppIcon } from './appicon'
 import type { GameMode } from '../shared/types'
-
-/** Le mode sert dans des noms de fichiers et des URL : seules deux valeurs sont acceptées. */
-const asMode = (m: unknown): GameMode => (m === 'pve' ? 'pve' : 'regular')
+import type { StoryProgress } from '../shared/story/model.ts'
+import {
+  asMode,
+  validateProgress,
+  validateQuestProgress,
+  validateStoryProgress
+} from './ipcvalidate'
 
 function createWindow(): void {
   // Create the browser window.
@@ -57,6 +61,10 @@ function createWindow(): void {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
       // Le jeu passe devant : les minuteurs doivent continuer à sonner à l'heure
       backgroundThrottling: false
     }
@@ -102,6 +110,12 @@ app.whenReady().then(() => {
       Promise.all(obsoleteCaches(names).map((n) => rm(join(dir, n), { force: true })))
     )
     .catch(() => {})
+
+  // Aucune permission web (caméra, micro, géolocalisation, notifications web…) : l'appli n'en a pas besoin
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>
+    callback(false)
+  )
+  session.defaultSession.setPermissionCheckHandler(() => false)
 
   // Set app user model id for windows
   electronApp.setAppUserModelId('dev.tarkov-tracker.app')
@@ -159,8 +173,8 @@ app.whenReady().then(() => {
         w.webContents.send('quests:progress:changed', m)
     }
   )
-  ipcMain.handle('quests:progress:save', (_e, mode: GameMode, p) =>
-    saveQuestProgress(asMode(mode), p)
+  ipcMain.handle('quests:progress:save', (_e, mode: GameMode, p: unknown) =>
+    saveQuestProgress(asMode(mode), validateQuestProgress(p))
   )
   ipcMain.handle('data:export', (e, local: unknown) =>
     exportData(local, BrowserWindow.fromWebContents(e.sender))
@@ -182,15 +196,17 @@ app.whenReady().then(() => {
     return result
   })
   ipcMain.handle('story:progress:load', (_e, mode: GameMode) => loadStoryProgress(asMode(mode)))
-  ipcMain.handle('story:progress:save', (_e, mode: GameMode, p) =>
-    saveStoryProgress(asMode(mode), p)
+  ipcMain.handle('story:progress:save', (_e, mode: GameMode, p: unknown) =>
+    saveStoryProgress(asMode(mode), validateStoryProgress(p) as unknown as StoryProgress)
   )
   initQuestMedia()
   ipcMain.handle('keep:get', (_e, mode: GameMode, f: Partial<KeepFilters>) =>
     getKeepList(asMode(mode), { ...DEFAULT_KEEP_FILTERS, ...f })
   )
   ipcMain.handle('progress:load', (_e, mode: GameMode) => loadProgress(asMode(mode)))
-  ipcMain.handle('progress:save', (_e, mode: GameMode, p) => saveProgress(asMode(mode), p))
+  ipcMain.handle('progress:save', (_e, mode: GameMode, p: unknown) =>
+    saveProgress(asMode(mode), validateProgress(p))
+  )
 
   initWarnings()
   // Mise à jour de données en arrière-plan terminée (ou échouée) : les pages ouvertes se rafraîchissent

@@ -12,10 +12,14 @@ const EXT: Record<string, string> = {
   gif: 'image/gif'
 }
 
+/** `Object.hasOwn` : un identifiant comme « __proto__ » ou « constructor » n'est pas une entrée */
+const mediaSet = (id: string): (typeof QUEST_MEDIA)[string] | undefined =>
+  Object.hasOwn(QUEST_MEDIA, id) ? QUEST_MEDIA[id] : undefined
+
 const rootDir = (): string => join(app.getPath('documents'), 'Tarkov Tracker', 'images-quetes')
 
 async function load(questId: string): Promise<QuestMediaView | null> {
-  const set = QUEST_MEDIA[questId]
+  const set = mediaSet(questId)
   if (!set) return null
   const dir = join(rootDir(), set.folder)
   await mkdir(dir, { recursive: true }).catch(() => {})
@@ -38,7 +42,7 @@ async function load(questId: string): Promise<QuestMediaView | null> {
 export function initQuestMedia(): void {
   ipcMain.handle('questmedia:get', (_e, questId: string) => load(String(questId)))
   ipcMain.handle('questmedia:open', async (_e, questId: string) => {
-    const set = QUEST_MEDIA[String(questId)]
+    const set = mediaSet(String(questId))
     if (!set) return
     const dir = join(rootDir(), set.folder)
     await mkdir(dir, { recursive: true })

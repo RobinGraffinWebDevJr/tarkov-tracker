@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeImage } from 'electron'
 import { join } from 'path'
-import { readFile, rm, writeFile } from 'fs/promises'
+import { readFile, rm } from 'fs/promises'
+import { writeFileAtomic } from './safejson'
 import { bossIcons, isPortraitUrl, type BossIcon, type RawMob } from '../shared/bossicons'
 import { NO_ITEMS, toFrench } from '../shared/questfr'
 
@@ -37,7 +38,7 @@ async function listBosses(): Promise<BossIcon[]> {
     const mobs = Object.values(maps.data.mobs ?? {})
     // Noms encore en anglais dans maps_fr (Infected Tagilla…) : même traduction que les maps
     const bosses = bossIcons(mobs, tr.data).map((b) => ({ ...b, name: toFrench(b.name, NO_ITEMS) }))
-    await writeFile(cachePath(), JSON.stringify({ at: Date.now(), bosses })).catch(() => {})
+    await writeFileAtomic(cachePath(), JSON.stringify({ at: Date.now(), bosses })).catch(() => {})
     return bosses
   } catch (e) {
     if (cached) return cached.bosses
@@ -80,8 +81,8 @@ async function setIcon(
   const img = nativeImage.createFromDataURL(png)
   if (img.isEmpty()) throw new Error('icône illisible')
   custom = img
-  await writeFile(iconPath(), img.toPNG())
-  await writeFile(choicePath(), JSON.stringify(choice))
+  await writeFileAtomic(iconPath(), img.toPNG())
+  await writeFileAtomic(choicePath(), JSON.stringify(choice))
   for (const w of BrowserWindow.getAllWindows()) apply(w)
 }
 

@@ -196,7 +196,7 @@ export function reduceLog(prev: LogData, events: LogEvent[]): LogData {
   /** Ferme le raid en cours ; sans heure de fin, sa fin reste inconnue (pas de durée inventée) */
   const close = (time: string | null): void => {
     const r = open()
-    if (r && !r.end && time) r.end = time
+    if (r && time) r.end = time
     p.open = -1
   }
 
@@ -292,6 +292,8 @@ export function reduceLog(prev: LogData, events: LogEvent[]): LogData {
       case 'net-stats': {
         const r = open()
         if (r) {
+          // Des mesures arrivent : la déconnexion était passagère
+          r.end = null
           r.net.samples++
           r.net.pingSum += e.rtt
           r.net.pingMax = Math.max(r.net.pingMax, e.rtt)
@@ -310,12 +312,16 @@ export function reduceLog(prev: LogData, events: LogEvent[]): LogData {
         )
         break
       }
-      case 'net-state':
+      case 'net-state': {
+        const r = open()
+        if (!r) break
+        // Une déconnexion en plein raid ne le clôt pas pour de bon : la fin est provisoire (dernière
+        // heure connue si le jeu ferme ensuite) et disparaît à la reconnexion ; raid-end la remplace.
         if (e.state === 'disconnected') {
-          const r = open()
-          if (r && !r.end) r.end = e.time
-        }
+          if (!r.end) r.end = e.time
+        } else r.end = null
         break
+      }
       case 'position-fix': {
         const r = open()
         if (r) r.positionFixes++
@@ -493,14 +499,62 @@ export function buildView(
   }
 }
 
-/** Recharge un état lu sur le disque, en complétant ce qui manque */
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v)
+const objList = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(isObj) : [])
+
+/**
+ * Recharge un état lu sur le disque (ou dans un fichier importé), en complétant ce qui manque :
+ * les listes sont des tableaux d'objets, `pending.open` pointe un raid existant ou vaut -1.
+ */
 export function restoreLogData(raw: unknown): LogData {
   const base = emptyLogData()
-  if (!raw || typeof raw !== 'object' || (raw as { version?: unknown }).version !== 1) return base
-  const r = raw as Partial<LogData>
+  if (!isObj(raw) || raw.version !== 1) return base
+  const rp = isObj(raw.pending) ? raw.pending : {}
+  const raids = objList(raw.raids) as unknown as RaidRecord[]
+  const open = rp.open
+  const pending: LogData['pending'] = {
+    ...base.pending,
+    candidates: objList(rp.candidates).filter(
+      (c) => isObj(c.profile) && typeof c.time === 'string'
+    ) as unknown as LogData['pending']['candidates'],
+    selfHashes: Array.isArray(rp.selfHashes)
+      ? rp.selfHashes.filter((x): x is string => typeof x === 'string')
+      : [],
+    side: rp.side === 'pmc' || rp.side === 'scav' ? rp.side : null,
+    timeVariant: typeof rp.timeVariant === 'string' ? rp.timeVariant : null,
+    map: typeof rp.map === 'string' ? rp.map : null,
+    matchingSec: typeof rp.matchingSec === 'number' ? rp.matchingSec : null,
+    loadSec: typeof rp.loadSec === 'number' ? rp.loadSec : null,
+    equipment: objList(rp.equipment) as unknown as EquipSlot[],
+    transit: rp.transit === true,
+    open:
+      typeof open === 'number' && Number.isInteger(open) && open >= 0 && open < raids.length
+        ? open
+        : -1
+  }
   return {
     ...base,
-    ...r,
-    pending: { ...base.pending, ...(r.pending ?? {}) }
-  } as LogData
+    version: 1,
+    lastTime: typeof raw.lastTime === 'string' ? raw.lastTime : '',
+    accountHash: typeof raw.accountHash === 'string' ? raw.accountHash : null,
+    profile: isObj(raw.profile) ? (raw.profile as unknown as ProfileInfo) : null,
+    raids,
+    issues: objList(raw.issues) as unknown as Issue[],
+    rewards: objList(raw.rewards) as unknown as QuestReward[],
+    sales: objList(raw.sales) as unknown as FleaSale[],
+    ratings: objList(raw.ratings) as unknown as LogData['ratings'],
+    pending
+  }
+}
+
+/**
+ * Journal tel qu'il est exporté : ni empreinte du compte ni état de travail (candidats de profil,
+ * empreintes d'identifiants). L'import les reconstruit en relisant les logs.
+ */
+export function exportLogData(d: LogData): Omit<LogData, 'accountHash' | 'pending'> {
+  const { accountHash: _a, pending: _p, ...rest } = d
+  void _a
+  void _p
+  return rest
 }

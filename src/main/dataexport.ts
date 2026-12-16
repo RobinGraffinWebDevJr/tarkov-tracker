@@ -5,7 +5,7 @@ import { loadProgress, loadQuestProgress, loadStoryProgress } from './progress'
 import { flushData } from './gamelog'
 import { readJson } from './safejson'
 import { EXPORTED_LOCAL_KEYS, exportFileName, pickLocal } from '../shared/dataexport'
-import { emptyLogData } from '../shared/logdata'
+import { exportLogData, restoreLogData } from '../shared/logdata'
 import { EXPORT_FORMAT } from '../shared/dataimport'
 import type { GameMode } from '../shared/types'
 
@@ -19,7 +19,8 @@ const modeData = async (mode: GameMode): Promise<object> => ({
   hideout: await loadProgress(mode),
   quests: await loadQuestProgress(mode),
   story: await loadStoryProgress(mode),
-  gameLog: (await stored(`logdata-${mode}.json`)) ?? emptyLogData()
+  // Sans empreinte du compte ni état de travail : ils ne servent qu'à cette installation
+  gameLog: exportLogData(restoreLogData(await stored(`logdata-${mode}.json`)))
 })
 
 const NONE = { regular: [], pve: [] }

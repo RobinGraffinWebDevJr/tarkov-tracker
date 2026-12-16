@@ -21,3 +21,9 @@ win:
 portable:
   artifactName: tarkov-tracker-windows-x64.${ext}
 npmRebuild: false
+# Fuses Electron : l'exécutable ne peut plus servir d'interpréteur Node ni être piloté par des
+# variables d'environnement ou des options de débogage.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false

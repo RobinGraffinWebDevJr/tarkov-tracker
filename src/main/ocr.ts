@@ -3,7 +3,7 @@ import { execFile } from 'child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { parseOcrOutput } from './ocrparse'
+import { imagesAreValid, parseOcrOutput } from './ocrparse'
 
 /**
  * Lecture des noms affichés sur les cases avec l'OCR intégré à Windows (Windows.Media.Ocr, via
@@ -13,7 +13,6 @@ import { parseOcrOutput } from './ocrparse'
  */
 
 const MAX_IMAGES = 6000
-const MAX_IMAGE_BYTES = 300_000
 const TIMEOUT_MS = 240_000
 
 // Pas de caractère d'échappement PowerShell (accent grave) ici : le script est dans une chaîne JS.
@@ -66,13 +65,13 @@ function run(file: string, args: string[]): Promise<string | null> {
 }
 
 async function readNames(pngs: Uint8Array[], lang: string): Promise<OcrResult> {
+  if (!Array.isArray(pngs)) return { reads: [], error: 'Images invalides.' }
   const empty = pngs.map(() => '')
   if (process.platform !== 'win32')
     return { reads: empty, error: "La lecture des noms n'est disponible que sous Windows." }
-  if (!Array.isArray(pngs) || pngs.length === 0) return { reads: [] }
+  if (pngs.length === 0) return { reads: [] }
   if (pngs.length > MAX_IMAGES) return { reads: empty, error: 'Trop d’images à lire.' }
-  if (pngs.some((p) => !(p instanceof Uint8Array) || p.length > MAX_IMAGE_BYTES))
-    return { reads: empty, error: 'Image invalide.' }
+  if (!imagesAreValid(pngs)) return { reads: empty, error: 'Image invalide.' }
   const safeLang = /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$/.test(lang) ? lang : 'fr-FR'
 
   const dir = await mkdtemp(join(tmpdir(), 'tarkov-tracker-ocr-'))

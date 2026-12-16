@@ -40,10 +40,13 @@ type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []
+/** Plafond d'une quantité ou d'un niveau importé */
+const MAX_COUNT = 1_000_000_000
 const counts = (v: unknown): Record<string, number> =>
   Object.fromEntries(
     Object.entries(isObj(v) ? v : {}).filter(
-      (e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1]) && e[1] >= 0
+      (e): e is [string, number] =>
+        typeof e[1] === 'number' && Number.isSafeInteger(e[1]) && e[1] >= 0 && e[1] <= MAX_COUNT
     )
   )
 
@@ -73,13 +76,12 @@ const storyOf = (v: unknown): StoryProgress | undefined =>
 
 function logOf(v: unknown): LogData | undefined {
   if (!isObj(v) || v.version !== 1 || !Array.isArray(v.raids)) return undefined
-  const log = restoreLogData(v)
-  // Une entrée abîmée ferait planter la page du journal
-  for (const key of ['raids', 'issues', 'rewards', 'sales', 'ratings'] as const) {
-    const list: unknown = log[key]
-    Object.assign(log, { [key]: Array.isArray(list) ? list.filter(isObj) : [] })
-  }
-  return log
+  // restoreLogData vérifie les listes et `pending.open` (une entrée abîmée ferait planter la page)
+  // L'empreinte du compte et l'état de travail d'un fichier ne sont jamais repris : ils se reconstruisent
+  const { accountHash: _a, pending: _p, ...rest } = restoreLogData(v)
+  void _a
+  void _p
+  return restoreLogData(rest)
 }
 
 /** Ventes et alertes : on garde les entrées qui ont de quoi être affichées et surveillées */

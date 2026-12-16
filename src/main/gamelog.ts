@@ -1,8 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { existsSync } from 'fs'
-import { open, readdir, readFile, stat, writeFile } from 'fs/promises'
+import { open, readdir, readFile, stat } from 'fs/promises'
 import { basename, dirname, join } from 'path'
-import { StringDecoder } from 'string_decoder'
 import {
   applyQuestEvent,
   emptyRaidOpen,
@@ -29,6 +28,9 @@ import { getQuests } from './quests'
 import { getPriceIndex } from './prices'
 import { loadQuestProgress, saveQuestProgress } from './progress'
 import { clearPosition } from './position'
+import { readJson, writeJson } from './safejson'
+import { addWarning } from './warnings'
+import { newTail, rewindIfTruncated, type TailState } from './logtail'
 import { noRaid, trackRaid, type RaidTracking } from '../shared/timers.ts'
 
 /**
@@ -58,8 +60,12 @@ let status: GameLogStatus = {
   live: NO_LIVE
 }
 let timer: NodeJS.Timeout | null = null
+/** Change à chaque démarrage/arrêt : un passage d'une ancienne génération s'arrête sans rien écrire */
+let generation = 0
+/** Passage en cours : jamais deux en parallèle */
+let inFlight: Promise<void> | null = null
 /** Position lue et reste à relire, par fichier */
-const files = new Map<string, { pos: number; rest: string; decoder: StringDecoder }>()
+const files = new Map<string, TailState>()
 let folder: string | null = null
 let raidOpenState: RaidOpenState = emptyRaidOpen()
 let tracking: RaidTracking = noRaid()
@@ -92,23 +98,57 @@ export async function replaceLogData(mode: GameMode, d: LogData): Promise<void> 
 async function getData(mode: GameMode): Promise<LogData> {
   let d = data.get(mode)
   if (!d) {
-    d = await readFile(dataPath(mode), 'utf-8')
-      .then((t) => restoreLogData(JSON.parse(t)))
-      .catch(() => emptyLogData())
+    const r = await readJson<unknown>(dataPath(mode)) // erreur d'E/S : propagée, rien n'est mis en cache
+    if (r.kind === 'ok') d = restoreLogData(r.value)
+    else if (r.kind === 'missing') d = emptyLogData()
+    else {
+      const kept = r.corruptCopy ? ` Le fichier abîmé est conservé : ${r.corruptCopy}.` : ''
+      if (r.kind === 'recovered') {
+        addWarning(`Journal de jeu : fichier illisible, dernière sauvegarde restaurée.${kept}`)
+        d = restoreLogData(r.value)
+      } else {
+        addWarning(`Journal de jeu : fichier illisible et aucune sauvegarde, journal vide.${kept}`)
+        d = emptyLogData()
+      }
+    }
     data.set(mode, d)
   }
   return d
 }
 
-export async function flushData(): Promise<void> {
+let flushing: Promise<void> = Promise.resolve()
+
+/** Écrit les journaux modifiés. Un mode n'est retiré de `dirty` qu'une fois l'écriture réussie. */
+export function flushData(): Promise<void> {
+  flushing = flushing.then(doFlush, doFlush)
+  return flushing
+}
+
+async function doFlush(): Promise<void> {
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = null
+  let failed = false
   for (const mode of [...dirty]) {
-    dirty.delete(mode)
     const d = data.get(mode)
-    if (d) await writeFile(dataPath(mode), JSON.stringify(d)).catch(() => {})
+    if (!d) {
+      dirty.delete(mode)
+      continue
+    }
+    try {
+      await writeJson(dataPath(mode), d)
+      // Modifié pendant l'écriture : reste à écrire
+      if (data.get(mode) === d) dirty.delete(mode)
+      else failed = true
+    } catch (e) {
+      failed = true
+      addWarning(
+        `Journal de jeu : sauvegarde impossible (${e instanceof Error ? e.message : String(e)}).`
+      )
+    }
     broadcast('gamelog:data:changed', mode)
   }
+  // Nouvel essai plus tard pour ce qui n'a pas pu être écrit
+  if (failed && dirty.size && !saveTimer) saveTimer = setTimeout(() => void flushData(), SAVE_MS)
 }
 
 function setData(mode: GameMode, d: LogData): void {
@@ -323,10 +363,10 @@ async function readNew(path: string, fromStart: boolean): Promise<LogEvent[]> {
   let f = files.get(path)
   const size = (await stat(path)).size
   if (!f) {
-    f = { pos: fromStart ? 0 : size, rest: '', decoder: new StringDecoder('utf8') }
+    f = newTail(fromStart ? 0 : size)
     files.set(path, f)
   }
-  if (size < f.pos) f.pos = 0 // fichier recréé
+  rewindIfTruncated(f, size) // fichier recréé ou tronqué
   if (size === f.pos) return []
   const fh = await open(path, 'r')
   try {
@@ -341,8 +381,7 @@ async function readNew(path: string, fromStart: boolean): Promise<LogEvent[]> {
   }
 }
 
-async function poll(): Promise<void> {
-  if (!settings.enabled) return
+async function pollOnce(g: number): Promise<void> {
   try {
     const { path: logs, detail } = await findLogsPath()
     if (!logs) {
@@ -384,29 +423,45 @@ async function poll(): Promise<void> {
         }
         // Les fichiers sont lus l'un après l'autre : on remet les événements dans l'ordre
         events.sort((a, b) => a.time.localeCompare(b.time))
+        if (g !== generation) return // arrêté ou redémarré pendant la lecture
         await handle(events)
         initial = false
         emit({ logsPath: logs, folder: latest, message: '' })
       }
     }
   } catch (e) {
-    emit({ message: e instanceof Error ? e.message : String(e) })
+    if (g === generation) emit({ message: e instanceof Error ? e.message : String(e) })
   }
-  if (settings.enabled) timer = setTimeout(() => void poll(), POLL_MS)
+}
+
+/** Un passage, puis le suivant dans POLL_MS ; abandonné si une nouvelle génération a démarré. */
+async function poll(g: number): Promise<void> {
+  if (g !== generation || !settings.enabled) return
+  const run = pollOnce(g)
+  inFlight = run
+  await run
+  if (inFlight === run) inFlight = null
+  if (g === generation && settings.enabled) timer = setTimeout(() => void poll(g), POLL_MS)
 }
 
 function start(): void {
   stop()
-  files.clear()
-  folder = null
-  initial = true
-  raidOpenState = emptyRaidOpen()
-  tracking = noRaid()
+  const g = generation
   emit({ watching: true, message: 'Recherche des logs du jeu…' })
-  void poll()
+  // On attend la fin d'un éventuel passage de l'ancienne génération avant de repartir de zéro
+  void (inFlight ?? Promise.resolve()).then(() => {
+    if (g !== generation) return
+    files.clear()
+    folder = null
+    initial = true
+    raidOpenState = emptyRaidOpen()
+    tracking = noRaid()
+    return poll(g)
+  })
 }
 
 function stop(): void {
+  generation++
   if (timer) clearTimeout(timer)
   timer = null
   emit({ watching: false, inRaid: false, raid: null, live: NO_LIVE })
@@ -464,7 +519,7 @@ async function saveSettings(patch: Partial<GameLogSettings>): Promise<GameLogSet
     openMap: patch.openMap ?? settings.openMap,
     logsPath: patch.logsPath === undefined ? settings.logsPath : patch.logsPath || null
   }
-  await writeFile(settingsPath(), JSON.stringify(settings)).catch(() => {})
+  await writeJson(settingsPath(), settings).catch(() => {})
   if (settings.enabled) start()
   else stop()
   return settings
@@ -491,6 +546,14 @@ export async function initGameLog(): Promise<void> {
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     return r.canceled || !r.filePaths[0] ? settings : saveSettings({ logsPath: r.filePaths[0] })
   })
-  app.on('before-quit', () => void flushData())
+  // Fermeture : on attend que le journal soit écrit avant de quitter vraiment
+  let flushedForQuit = false
+  app.on('before-quit', (e) => {
+    if (flushedForQuit) return
+    e.preventDefault()
+    flushedForQuit = true
+    stop()
+    void flushData().finally(() => app.quit())
+  })
   if (settings.enabled) start()
 }

@@ -274,7 +274,8 @@ export async function startAnalysis(): Promise<void> {
 
     const init: Record<string, string> = {}
     // Seules les reconnaissances fiables sont comptées d'office ; les autres attendent ton choix
-    for (const r of out) init[r.key] = r.j.reliable ? r.res.candidates[0].id : NONE
+    for (const r of out)
+      init[r.key] = r.j.reliable && r.res.candidates.length ? r.res.candidates[0].id : NONE
     // Mode développement : l'analyse complète est écrite à côté du scan, pour l'examiner hors de l'application
     if (import.meta.env.DEV)
       void window.api.saveAnalysis(
@@ -342,7 +343,15 @@ export async function saveInventory(): Promise<void> {
       if (p.inventory[id] !== undefined) inventory[id] = p.inventory[id]
     } else inventory[id] = n
   }
-  await window.api.saveProgress(mode, { ...p, inventory }).catch(() => undefined) // échec signalé par la bannière
+  try {
+    await window.api.saveProgress(mode, { ...p, inventory })
+  } catch (e) {
+    // Pas de message de succès : l'inventaire n'est pas enregistré (la bannière détaille la cause)
+    emit({
+      saved: `Inventaire NON enregistré : ${e instanceof Error ? e.message : String(e)}`
+    })
+    return
+  }
   const total = [...counts.values()].reduce((s, n) => s + n, 0)
   emit({
     saved: `Inventaire enregistré (${mode === 'pve' ? 'PvE' : 'PvP'}) : ${total} objets, ${counts.size} différents. L'ancien inventaire est remplacé.`

@@ -1,6 +1,7 @@
 import HelpHint from '../components/HelpHint'
 import { useGameMode } from '../gameMode'
 import { levelPrereqs } from '../../../shared/prereqs'
+import { canAutoSave } from '../../../shared/loadguard'
 import { Card, Seg, StationIcon } from '../components/ui'
 import { emptyHideout, errorText, keepWithError, useRefreshed } from '../ipc'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -12,7 +13,13 @@ import {
 } from '../../../shared/compute'
 import { computeUpgrades, type Upgrade } from '../../../shared/priorities'
 import { LevelsEditor, Priorities } from './HideoutPriorities'
-import { emptyProgress, type HideoutData, type Progress, type ReqKind } from '../../../shared/types'
+import {
+  emptyProgress,
+  type GameMode,
+  type HideoutData,
+  type Progress,
+  type ReqKind
+} from '../../../shared/types'
 
 type View = 'priorities' | 'items' | 'zones'
 type KindFilter = 'all' | ReqKind
@@ -27,7 +34,8 @@ const KIND_LABEL: Record<ReqKind, string> = {
 export default function HideoutPage(): React.JSX.Element {
   const [data, setData] = useState<HideoutData | null>(null)
   const [progress, setProgress] = useState<Progress>(emptyProgress())
-  const [loaded, setLoaded] = useState(false)
+  // Mode dont la progression en mémoire a été lue (null : lecture en cours)
+  const [loadedFor, setLoadedFor] = useState<GameMode | null>(null)
   const [loading, setLoading] = useState(false)
   const { mode } = useGameMode()
   const [view, setView] = useState<View>('priorities')
@@ -55,11 +63,11 @@ export default function HideoutPage(): React.JSX.Element {
   useEffect(() => {
     let alive = true
     const load = (): void => {
-      setLoaded(false)
+      setLoadedFor(null)
       void window.api.loadProgress(mode).then((p) => {
         if (!alive) return
         setProgress(p)
-        setLoaded(true)
+        setLoadedFor(mode)
       })
     }
     load()
@@ -70,14 +78,14 @@ export default function HideoutPage(): React.JSX.Element {
       alive = false
       off()
       // Page masquée : au retour, ne rien enregistrer avant d'avoir relu le fichier
-      setLoaded(false)
+      setLoadedFor(null)
     }
   }, [mode, refresh])
 
   // Sauvegarde auto (après chargement seulement, pour ne pas écraser le fichier du mode)
   useEffect(() => {
-    if (loaded) window.api.saveProgress(mode, progress).catch(() => undefined) // échec signalé par la bannière
-  }, [progress, loaded, mode])
+    if (canAutoSave(loadedFor, mode)) window.api.saveProgress(mode, progress).catch(() => undefined) // échec signalé par la bannière
+  }, [progress, loadedFor, mode])
 
   const stations = data?.stations ?? []
   const missing = useMemo(

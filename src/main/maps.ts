@@ -1,7 +1,8 @@
 import { swr } from './swr'
 import { app } from 'electron'
 import { join } from 'path'
-import { mkdir, readFile, stat, writeFile } from 'fs/promises'
+import { mkdir, readFile, stat } from 'fs/promises'
+import { writeFileAtomic } from './safejson'
 import type { Faction, GameMode, MapBoss, MapInfo, MapsData, MapView } from '../shared/types'
 import { gameToTile, isOnMap } from '../shared/mapview.ts'
 import {
@@ -212,7 +213,7 @@ async function fetchMaps(mode: GameMode): Promise<MapsData> {
 
   const data: MapsData = { mode, maps, fetchedAt: Date.now(), fromCache: false }
   // Sans les objets, pas de cache : le prochain appel réessaie au lieu de garder 6 h de clés vides
-  if (itemsOk) await writeFile(dataPath(mode), JSON.stringify(data))
+  if (itemsOk) await writeFileAtomic(dataPath(mode), JSON.stringify(data))
   return data
 }
 
@@ -273,8 +274,7 @@ export async function getMapImage(
       const res = await fetch(view.svgPath, { signal: AbortSignal.timeout(60_000) })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       svg = await res.text()
-      await mkdir(svgDir(), { recursive: true })
-      await writeFile(file, svg)
+      await writeFileAtomic(file, svg).catch(() => undefined)
     } catch (e) {
       // Hors ligne : une vieille copie vaut mieux que rien
       svg = await readFile(file, 'utf-8').catch(() => {
@@ -376,7 +376,7 @@ async function tile(url: string, file: string): Promise<Buffer | null> {
     if (res.status === 404) return null
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const buf = Buffer.from(await res.arrayBuffer())
-    await writeFile(file, buf)
+    await writeFileAtomic(file, buf).catch(() => undefined)
     return buf
   } catch {
     // Hors ligne : une vieille copie vaut mieux que rien

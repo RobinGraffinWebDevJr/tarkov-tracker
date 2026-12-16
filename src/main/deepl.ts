@@ -1,6 +1,7 @@
 import { app, safeStorage } from 'electron'
 import { join } from 'path'
-import { readFile, rm, writeFile } from 'fs/promises'
+import { readFile, rm } from 'fs/promises'
+import { writeFileAtomic } from './safejson'
 import { getChangelog } from './changelog'
 import {
   FREE_MONTHLY_CHARS,
@@ -70,7 +71,7 @@ export async function setDeeplKey(raw: unknown): Promise<DeeplStatus> {
   const stored = safeStorage.isEncryptionAvailable()
     ? { enc: safeStorage.encryptString(key).toString('base64') }
     : { plain: key }
-  await writeFile(keyPath(), JSON.stringify(stored), { mode: 0o600 })
+  await writeFileAtomic(keyPath(), JSON.stringify(stored), 0o600)
   return deeplStatus()
 }
 
@@ -144,6 +145,6 @@ export async function translateChangelog(): Promise<DeeplResult> {
     error = text(e)
   }
   // Ce qui a été traduit avant une éventuelle erreur est gardé : on ne paie jamais deux fois
-  if (sent > 0) await writeFile(cachePath(), JSON.stringify(trimCache(cache)))
+  if (sent > 0) await writeFileAtomic(cachePath(), JSON.stringify(trimCache(cache)))
   return { translations: pick(), usage: { ...usage, used: usage.used + sent }, sent, error }
 }

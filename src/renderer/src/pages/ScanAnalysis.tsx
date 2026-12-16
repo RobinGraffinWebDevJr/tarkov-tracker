@@ -25,7 +25,7 @@ const tier = (j: Judgement): { label: string; color: string } =>
 const groupRows = (list: Row[]): Row[][] => [
   ...list
     .reduce((m, r) => {
-      const k = `${r.cell.w}x${r.cell.h}:${r.res.candidates[0].id}`
+      const k = `${r.cell.w}x${r.cell.h}:${r.res.candidates[0]?.id ?? ''}`
       m.set(k, [...(m.get(k) ?? []), r])
       return m
     }, new Map<string, Row[]>())
@@ -107,7 +107,7 @@ function RowsTable({
                 )}
               </td>
               <td className="stations">
-                {(needs.get(cur) ?? needs.get(r.res.candidates[0].id) ?? []).join(', ')}
+                {(needs.get(cur) ?? needs.get(r.res.candidates[0]?.id ?? '') ?? []).join(', ')}
               </td>
               <td style={{ color: t.color }}>
                 {t.label} : {r.j.why}

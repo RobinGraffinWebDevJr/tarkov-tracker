@@ -427,10 +427,11 @@ test('reduceLog : le raid ouvert reste juste après la purge des plus anciens', 
 test('restoreLogData : fichier absent, ancien ou incomplet', () => {
   assert.deepEqual(restoreLogData(null), emptyLogData())
   assert.deepEqual(restoreLogData({ version: 99 }), emptyLogData())
-  const r = restoreLogData({ version: 1, lastTime: 'x', pending: { open: 2 } })
+  const r = restoreLogData({ version: 1, lastTime: 'x', raids: [{}, {}, {}], pending: { open: 2 } })
   assert.equal(r.lastTime, 'x')
   assert.equal(r.pending.open, 2)
-  assert.deepEqual(r.raids, [])
+  assert.equal(restoreLogData({ version: 1, pending: { open: 2 } }).pending.open, -1)
+  assert.equal(r.raids.length, 3)
 })
 
 test('reduceLog : raid jamais terminé dans les logs, puis nouvelle session', () => {

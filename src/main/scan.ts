@@ -221,8 +221,20 @@ async function tick(): Promise<void> {
   if (status.running) timer = setTimeout(() => void tick(), fast ? FAST_MS : INTERVAL_MS)
 }
 
+/** Démarrage en cours (création du dossier) : un second appel ne lance pas une seconde boucle */
+let starting = false
+
 async function start(): Promise<void> {
-  if (status.running) return
+  if (status.running || starting) return
+  starting = true
+  try {
+    await begin()
+  } finally {
+    starting = false
+  }
+}
+
+async function begin(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
   const dir = join(app.getPath('documents'), 'Tarkov Tracker', 'scans', stamp)
   await mkdir(dir, { recursive: true })

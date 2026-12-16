@@ -157,8 +157,10 @@ function parseJson(s: string | null): Record<string, unknown> | null {
 }
 
 /**
- * Empreinte non réversible en pratique (cyrb53) : sert seulement à reconnaître un identifiant
- * d'une session à l'autre sans le garder en clair. Pure, utilisable sans Node.
+ * Empreinte courte non cryptographique (cyrb53) : sert à reconnaître un identifiant d'une session
+ * à l'autre sans le garder en clair. Elle n'est PAS réversible à coup sûr (un identifiant connu
+ * peut être retrouvé par essais), c'est pourquoi elle reste dans le dossier de l'appli et n'est
+ * jamais exportée. Pure, utilisable sans Node.
  */
 export function hashId(s: string): string {
   let h1 = 0xdeadbeef

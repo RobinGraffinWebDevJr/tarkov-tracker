@@ -17,14 +17,32 @@ export type ReadResult<T> =
 
 const isMissing = (e: unknown): boolean => (e as NodeJS.ErrnoException)?.code === 'ENOENT'
 
+const TRANSIENT = new Set(['EPERM', 'EBUSY', 'EACCES'])
+
+/** Erreur d'E/S passagère (fichier tenu par un antivirus, par exemple) : jamais une corruption. */
+export const isTransientIoError = (e: unknown): boolean =>
+  TRANSIENT.has((e as NodeJS.ErrnoException)?.code ?? '')
+
+async function readWithRetry(path: string): Promise<string> {
+  for (let i = 0; ; i++) {
+    try {
+      return await readFile(path, 'utf-8')
+    } catch (e) {
+      if (i >= 4 || !isTransientIoError(e)) throw e
+      await new Promise((r) => setTimeout(r, 40 * (i + 1)))
+    }
+  }
+}
+
+/** `corrupt` = le contenu n'est pas du JSON ; `io` = erreur d'E/S (le fichier n'est pas touché). */
 async function tryParse(
   path: string
-): Promise<{ ok: true; value: unknown } | { ok: false; missing: boolean }> {
+): Promise<{ ok: true; value: unknown } | { ok: false; missing: boolean; io?: unknown }> {
   let text: string
   try {
-    text = await readFile(path, 'utf-8')
+    text = await readWithRetry(path)
   } catch (e) {
-    return { ok: false, missing: isMissing(e) }
+    return { ok: false, missing: isMissing(e), io: isMissing(e) ? undefined : e }
   }
   try {
     return { ok: true, value: JSON.parse(text) }
@@ -48,6 +66,8 @@ export async function readJson<T>(path: string): Promise<ReadResult<T>> {
   const main = await tryParse(path)
   if (main.ok) return { kind: 'ok', value: main.value as T }
   if (main.missing) return { kind: 'missing' }
+  // Erreur d'E/S persistante : on ne touche pas au fichier, l'appelant voit l'erreur
+  if (main.io !== undefined) throw main.io
   const corruptCopy = await quarantine(path)
   const bak = await tryParse(`${path}.bak`)
   if (bak.ok) return { kind: 'recovered', value: bak.value as T, corruptCopy }
@@ -78,6 +98,31 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
       await new Promise((r) => setTimeout(r, 40 * (i + 1)))
     }
   }
+}
+
+/** Écriture atomique d'un fichier binaire ou texte (fichier temporaire puis renommage). */
+export function writeFileAtomic(
+  path: string,
+  data: string | Uint8Array,
+  mode?: number
+): Promise<void> {
+  return serialized(path, async () => {
+    await mkdir(dirname(path), { recursive: true })
+    const tmp = `${path}.tmp`
+    try {
+      const f = await open(tmp, 'w', mode)
+      try {
+        await f.writeFile(data)
+        await f.sync()
+      } finally {
+        await f.close()
+      }
+      await renameWithRetry(tmp, path)
+    } catch (e) {
+      await rm(tmp, { force: true }).catch(() => undefined)
+      throw e
+    }
+  })
 }
 
 export function writeJson(path: string, data: unknown): Promise<void> {

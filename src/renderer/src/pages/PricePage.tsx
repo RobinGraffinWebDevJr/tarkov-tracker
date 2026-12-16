@@ -1,3 +1,4 @@
+import { errorText } from '../ipc'
 import HelpHint from '../components/HelpHint'
 import { Banner } from '../components/ui'
 import { useEffect, useState } from 'react'
@@ -15,21 +16,30 @@ export default function PricePage(): React.JSX.Element {
   const [last, setLast] = useState<PriceCheckResult | null>(null)
 
   useEffect(() => {
-    void window.api.getPriceSettings().then((s) => {
-      setSettings(s.settings)
-      setError(s.error)
-    })
-    void window.api.getLastPrice().then(setLast)
+    window.api
+      .getPriceSettings()
+      .then((s) => {
+        setSettings(s.settings)
+        setError(s.error)
+      })
+      .catch((e: unknown) => setError(`Réglages illisibles : ${errorText(e)}`))
+    window.api
+      .getLastPrice()
+      .then(setLast)
+      .catch((e: unknown) => setError(`Dernière lecture illisible : ${errorText(e)}`))
     return window.api.onPrice(setLast)
   }, [])
 
   const save = (patch: Partial<PriceCheckSettings>): void =>
-    void window.api.savePriceSettings(patch).then((s) => {
-      setSettings(s.settings)
-      setError(s.error)
-    })
+    void window.api
+      .savePriceSettings(patch)
+      .then((s) => {
+        setSettings(s.settings)
+        setError(s.error)
+      })
+      .catch((e: unknown) => setError(`Réglage non enregistré : ${errorText(e)}`))
 
-  if (!settings) return <p className="muted">Chargement…</p>
+  if (!settings) return error ? <Banner>{error}</Banner> : <p className="muted">Chargement…</p>
   const keys = KEYS.includes(settings.accelerator) ? KEYS : [settings.accelerator, ...KEYS]
 
   return (
@@ -57,8 +67,8 @@ export default function PricePage(): React.JSX.Element {
 
       <Banner>
         Version de test : la zone lue autour de la souris n&apos;est pas encore recalée sur de
-        vraies images du jeu. Chaque pression enregistre sa capture (les 20 dernières) pour la
-        régler.
+        vraies images du jeu. Chaque pression enregistre la zone lue autour de la souris (les 20
+        dernières, jamais l&apos;écran entier) pour la régler.
       </Banner>
 
       <div className="price-settings">

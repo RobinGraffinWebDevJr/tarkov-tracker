@@ -3,6 +3,8 @@ import { mkdir, readdir, readFile, stat, writeFile } from 'fs/promises'
 import { join, resolve, sep } from 'path'
 import type { CatalogData, CatalogEntry, GameMode, ScanPage } from '../shared/types'
 import { getJson, LANG } from './tarkov'
+import { asMode } from './ipcvalidate'
+import { writeFileAtomic } from './safejson'
 
 /**
  * Données de la reconnaissance : catalogue des objets, images de référence (en cache sur disque)
@@ -65,7 +67,7 @@ async function getCatalog(mode: GameMode, force: boolean): Promise<CatalogData> 
         gridUrl: i.gridImageLink as string
       }))
     const data: CatalogData = { mode, items: entries, fetchedAt: Date.now() }
-    await writeFile(catalogPath(mode), JSON.stringify(data))
+    await writeFileAtomic(catalogPath(mode), JSON.stringify(data)).catch(() => undefined)
     return data
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e)
@@ -85,7 +87,7 @@ async function gridBytes(id: string, url: string): Promise<Uint8Array | null> {
     const res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
     if (!res.ok) return null
     const buf = new Uint8Array(await res.arrayBuffer())
-    await writeFile(file, buf)
+    await writeFileAtomic(file, buf).catch(() => undefined)
     return buf
   } catch {
     return null
@@ -158,7 +160,7 @@ async function saveAnalysis(dir: string, json: string): Promise<boolean> {
 
 export function initRecognition(): void {
   ipcMain.handle('recog:catalog', (_e, mode: GameMode, force?: boolean) =>
-    getCatalog(mode, !!force)
+    getCatalog(asMode(mode), !!force)
   )
   ipcMain.handle('recog:grids', (_e, wanted: { id: string; url: string }[]) => getGrids(wanted))
   ipcMain.handle('recog:session', () => latestSession())
