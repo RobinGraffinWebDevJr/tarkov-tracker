@@ -35,18 +35,15 @@ import {
   type QuestsData
 } from '../../../shared/types'
 import {
-  allSteps,
-  chapterProgress,
   CHAPTERS,
   emptyStoryProgress,
-  pathSteps,
+  isChapterDone,
   PLACES,
   PRECISION_LABEL,
   type StoryChapter,
   type PlacePrecision,
   type StoryPlace,
-  type StoryProgress,
-  type StoryStep
+  type StoryProgress
 } from '../../../shared/story/index.ts'
 
 const FACTION_LABEL: Record<Faction, string> = {
@@ -62,7 +59,7 @@ const FACTION_ORDER: Faction[] = ['pmc', 'shared', 'scav', 'unknown']
 export interface MapTarget {
   map: string
   quest?: string
-  /** Id d'une étape de l'histoire */
+  /** Lieu d'histoire : `chapitre/lieu` */
   story?: string
   /** Id d'une clé : ses portes sont repérées sur la carte */
   key?: string
@@ -78,12 +75,13 @@ export interface MapTarget {
   }
 }
 
-/** Étape de l'histoire sur la map affichée, avec sa position si on en connaît une */
+/** Lieu lié à un chapitre de l'histoire sur la map affichée (position mesurée) */
 interface StoryHere {
-  step: StoryStep
+  /** `chapitre/lieu` : identifiant du repère et cible « voir sur la carte » */
+  id: string
   chapter: StoryChapter
   done: boolean
-  pos: { x: number; z: number; kind: PlacePrecision; place?: StoryPlace } | null
+  pos: { x: number; z: number; kind: PlacePrecision; place: StoryPlace }
 }
 
 export default function MapsPage({
@@ -363,49 +361,40 @@ export default function MapsPage({
     else void stage.current?.requestFullscreen()
   }
 
-  // Histoire : étapes à faire du parcours du joueur sur cette map (plus celle demandée)
+  // Histoire : lieux des chapitres pas encore faits sur cette map (plus celui demandé)
   const targetStep = target?.story
   const storyHere = useMemo((): StoryHere[] => {
     const name = map?.normalizedName
     if (!name) return []
-    const done = new Set(story.done)
-    const here = (chapter: StoryChapter, step: StoryStep): StoryHere => {
-      const place = step.place ? PLACES[step.place as keyof typeof PLACES] : undefined
-      const pos =
-        place && place.map === name
-          ? { x: place.x, z: place.z, kind: place.precision, place }
-          : null
-      return { step, chapter, done: done.has(step.id), pos }
-    }
     const out: StoryHere[] = []
-    for (const chapter of CHAPTERS)
-      for (const step of pathSteps(chapter, story.choices))
-        if (step.map === name && (!done.has(step.id) || step.id === targetStep))
-          out.push(here(chapter, step))
-    // Étape demandée hors du parcours (branche pas choisie) : l'afficher quand même
-    if (targetStep && !out.some((s) => s.step.id === targetStep))
-      for (const chapter of CHAPTERS)
-        for (const step of allSteps(chapter))
-          if (step.id === targetStep && step.map === name) out.push(here(chapter, step))
+    for (const chapter of CHAPTERS) {
+      const done = isChapterDone(chapter, story)
+      for (const key of chapter.places) {
+        const place = PLACES[key as keyof typeof PLACES]
+        if (!place || place.map !== name) continue
+        const id = `${chapter.id}/${key}`
+        if (done && id !== targetStep) continue
+        out.push({
+          id,
+          chapter,
+          done,
+          pos: { x: place.x, z: place.z, kind: place.precision, place }
+        })
+      }
+    }
     return out
   }, [map?.normalizedName, story, targetStep])
-  // Par défaut : chapitres en cours (et celui de l'étape demandée), comme les quêtes en cours
-  const [storyFilter, setStoryFilter] = useState('started')
+  // Par défaut : chapitres pas encore faits (et celui du lieu demandé)
+  const [storyFilter, setStoryFilter] = useState('todo')
   const [filtersOpen, setFiltersOpen] = useState(false)
   // Réglages qui s'écartent de l'affichage par défaut : rappelés sur le bouton « Filtres »
-  const activeFilters =
-    (layers.story && storyFilter !== 'started' ? 1 : 0) + (layers.labels ? 0 : 1)
-  const startedChapters = new Set(
-    CHAPTERS.filter((c) => chapterProgress(c, story).status === 'started').map((c) => c.id)
-  )
+  const activeFilters = (layers.story && storyFilter !== 'todo' ? 1 : 0) + (layers.labels ? 0 : 1)
   const storyShown = layers.story
     ? storyHere.filter(
         (s) =>
-          s.step.id === targetStep ||
+          s.id === targetStep ||
           storyFilter === 'all' ||
-          (storyFilter === 'started'
-            ? startedChapters.has(s.chapter.id)
-            : s.chapter.id === storyFilter)
+          (storyFilter === 'todo' ? !s.done : s.chapter.id === storyFilter)
       )
     : []
   const chaptersHere = [...new Map(storyHere.map((s) => [s.chapter.id, s.chapter])).values()]
@@ -548,7 +537,7 @@ export default function MapsPage({
                   value={storyFilter}
                   onChange={(e) => setStoryFilter(e.target.value)}
                 >
-                  <option value="started">Chapitres en cours</option>
+                  <option value="todo">Chapitres à faire</option>
                   <option value="all">Tous les chapitres</option>
                   {chaptersHere.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -871,25 +860,17 @@ function MapCanvas({
         }))
       : []),
     ...keyLootMarkers,
-    // Histoire : position exacte ou secteur (zone approximative)
-    ...story.flatMap((s) =>
-      s.pos
-        ? [
-            {
-              id: `story:${s.step.id}`,
-              name: s.pos.place?.label ?? s.chapter.name,
-              detail: `${s.chapter.name} : ${s.step.text}${
-                s.pos.kind === 'exact'
-                  ? ''
-                  : ` (${PRECISION_LABEL[s.pos.kind]} : ${s.pos.place?.label})`
-              }`,
-              cls: `story ${s.pos.kind}`,
-              x: s.pos.x,
-              z: s.pos.z
-            }
-          ]
-        : []
-    )
+    // Histoire : lieux mesurés des chapitres (exact ou secteur)
+    ...story.map((s) => ({
+      id: `story:${s.id}`,
+      name: s.pos.place.label,
+      detail: `${s.chapter.name} : ${s.pos.place.label}${
+        s.pos.kind === 'exact' ? '' : ` (${PRECISION_LABEL[s.pos.kind]})`
+      }`,
+      cls: `story ${s.pos.kind}`,
+      x: s.pos.x,
+      z: s.pos.z
+    }))
   ]
   const firstOfGroup = new Map<string, string>()
   for (const m of markers)
@@ -1172,42 +1153,31 @@ function MapSidebar({
       {layers.story && (
         <section>
           <h3>Histoire sur cette map</h3>
-          {story.some((s) => !s.pos) && (
-            <p className="muted">
-              Les étapes « position pas encore connue » n&apos;ont pas de repère sur la carte : on
-              n&apos;a pas encore de coordonnée fiable. Leur description reste affichée.
-            </p>
-          )}
           {story.length === 0 && (
             <p className="muted">
-              Aucune étape à faire ici pour ce filtre. Un chapitre est « en cours » dès qu&apos;une
-              étape y est cochée dans l&apos;onglet Histoire.
+              Aucun lieu d&apos;histoire à repérer ici pour ce filtre. Coche les chapitres faits
+              dans l&apos;onglet Histoire.
             </p>
           )}
           <ul>
             {story.map((s) => {
-              const id = `story:${s.step.id}`
+              const id = `story:${s.id}`
               return (
                 <li
-                  key={s.step.id}
+                  key={s.id}
                   className={`${focus === id ? 'focus' : ''} ${s.done ? 'done' : ''}`}
-                  {...activatable(() => s.pos && onFocus(focus === id ? null : id))}
+                  {...activatable(() => onFocus(focus === id ? null : id))}
                 >
-                  <span className={`dot story ${s.pos?.kind ?? 'none'}`} />
+                  <span className={`dot story ${s.pos.kind}`} />
                   <span className="grow">
-                    {s.step.text}
+                    {s.pos.place.label}
                     <span className="stations">
                       {' '}
                       · {s.chapter.name}
-                      {s.pos?.kind === 'exact' && ' · position exacte'}
-                      {s.pos &&
-                        s.pos.kind !== 'exact' &&
-                        ` · ${PRECISION_LABEL[s.pos.kind]} : ${s.pos.place?.label}`}
-                      {!s.pos && ' · position pas encore connue'}
+                      {s.pos.kind === 'exact'
+                        ? ' · position exacte'
+                        : ` · ${PRECISION_LABEL[s.pos.kind]}`}
                     </span>
-                    {s.step.where && (focus === id || !s.pos) && (
-                      <span className="stations story-where">📍 {s.step.where}</span>
-                    )}
                   </span>
                 </li>
               )

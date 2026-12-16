@@ -1,5 +1,8 @@
 MIT License
 
+This license covers the source code of this repository only. Third-party content
+(map SVGs, fonts, OCR data, game content) is not covered: see THIRD_PARTY_NOTICES.md.
+
 Copyright (c) 2026 Tarkov Tracker contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

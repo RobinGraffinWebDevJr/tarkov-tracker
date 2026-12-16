@@ -1,14 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  HIDEOUT_MODIFIERS,
-  LEVELING_SPEED,
-  MASTERY_CATEGORIES,
-  MASTERY_RULES,
-  SKILL_CATEGORIES,
-  SKILL_RULES,
-  SKILLS
-} from './skills.ts'
+import { LEVELING_SPEED, MASTERY_CATEGORIES, SKILL_CATEGORIES, SKILLS } from './skills.ts'
 import { ELITE_LEVEL, pointsBetween, pointsForLevel, searchSkills } from './skillcalc.ts'
 
 test('compétences : identifiants uniques, catégories connues, champs renseignés', () => {
@@ -17,8 +9,7 @@ test('compétences : identifiants uniques, catégories connues, champs renseign�
   const cats = new Set(SKILL_CATEGORIES.map((c) => c.id))
   for (const s of SKILLS) {
     assert.ok(cats.has(s.category), s.id)
-    assert.ok(s.name && s.summary, s.id)
-    assert.ok(s.effects.length > 0, `${s.id} : effets`)
+    assert.ok(s.name, s.id)
     assert.match(s.wiki, /^https:\/\/escapefromtarkov\.fandom\.com\/wiki\//)
   }
   for (const c of SKILL_CATEGORIES)
@@ -28,9 +19,8 @@ test('compétences : identifiants uniques, catégories connues, champs renseign�
     )
 })
 
-test('compétences : le métabolisme et la santé sont expliqués', () => {
-  const m = SKILLS.find((s) => s.id === 'metabolism')!
-  assert.match(m.summary, /manger et boire/i)
+test('compétences : la santé et le métabolisme existent', () => {
+  assert.ok(SKILLS.find((s) => s.id === 'metabolism'))
   assert.ok(SKILLS.find((s) => s.id === 'health'))
 })
 
@@ -47,7 +37,6 @@ test('maîtrise d’armes : catégories liées à une compétence, EXP positives
     }
   }
   assert.ok(MASTERY_CATEGORIES.reduce((n, c) => n + c.weapons.length, 0) >= 90)
-  assert.ok(MASTERY_RULES.length > 0 && SKILL_RULES.length > 0 && HIDEOUT_MODIFIERS.length > 0)
 })
 
 test('vitesse de progression : 129 % puis décroissance', () => {

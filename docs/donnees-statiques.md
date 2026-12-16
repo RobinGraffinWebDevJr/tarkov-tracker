@@ -20,7 +20,7 @@ absente : réessayer plus tard, ne jamais contourner le pare-feu.
 
 Ce qu'un script **peut** vérifier : joignabilité et forme de tarkov.dev, date de modification des
 pages du wiki, build du jeu. Ce qu'il **ne peut pas** vérifier : le contenu (chiffres des
-compétences, texte de l'histoire, positions, images). Pour cela, il faut une campagne.
+compétences, noms des chapitres, positions, images). Pour cela, il faut une campagne.
 
 ## Le registre
 
@@ -51,15 +51,15 @@ fiche du registre et `npm test`.
 ### `competences` — compétences et maîtrise d'armes (`skills.ts`, `skillnames.ts`)
 
 1. Ouvrir « Character skills » et « Weapon mastery » sur le wiki ; relever les pages modifiées depuis `verifiedAt`.
-2. `npm run check-data` compare déjà la liste des compétences et les seuils de maîtrise d'armes à l'API tarkov.dev (endpoint items) : corriger les écarts, et classer toute compétence nouvelle (à afficher, ou à ajouter à `SKILLS_NOT_LISTED` de `shared/skillcheck.ts`). Le reste ne se vérifie qu'au wiki : comparer les effets au niveau Élite, les quêtes qui donnent des points et les armes de maîtrise.
-3. Corriger `skills.ts` (français), ajouter les nouvelles compétences à `skillnames.ts` (clé = identifiant tarkov.dev).
+2. `npm run check-data` compare déjà la liste des compétences et les seuils de maîtrise d'armes à l'API tarkov.dev (endpoint items) : corriger les écarts, et classer toute compétence nouvelle (à afficher, ou à ajouter à `SKILLS_NOT_LISTED` de `shared/skillcheck.ts`). Le reste (liens vers les pages du wiki, armes de maîtrise) se vérifie à la main.
+3. Corriger `skills.ts` (noms français, catégories, seuils ; aucun texte du wiki, seulement des liens), ajouter les nouvelles compétences à `skillnames.ts` (clé = identifiant tarkov.dev).
 4. `npm test` (`skillnames.test.ts`, `skills.test.ts`).
 
-### `histoire` — chapitres (`story/model.ts`, `story/chapters/*`)
+### `histoire` — chapitres (`story/model.ts`, `story/chapters.ts`)
 
-1. Pour chaque chapitre, ouvrir sa page wiki et comparer les étapes et les noms (noms français officiels : tarkov.dev).
-2. Ajouter les étapes nouvelles, corriger celles qui ont changé, signaler un chapitre ajouté par BSG.
-3. `npm run check-data` signale toute section nouvelle de l'API tarkov.dev (« HISTOIRE PUBLIÉE ? » si le nom évoque l'histoire) : dans ce cas, comparer étapes et noms avec l'API et préférer l'API.
+1. Vérifier que les 10 chapitres, leurs noms français officiels (tarkov.dev), leur ordre, leurs maps et leurs liens wiki sont à jour ; signaler un chapitre ajouté par BSG.
+2. Ne recopier aucun texte du wiki (CC BY-NC-SA) : seulement des liens.
+3. `npm run check-data` signale toute section nouvelle de l'API tarkov.dev (« HISTOIRE PUBLIÉE ? » si le nom évoque l'histoire) : dans ce cas, comparer les noms avec l'API et préférer l'API.
 4. `npm test` (`story.test.ts`).
 
 ### `positions` — lieux d'histoire (`story/places.ts`)

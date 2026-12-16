@@ -1,11 +1,9 @@
 /**
- * Liste « à garder » : les objets dont le joueur a besoin pour ses quêtes, sa planque et
- * l'histoire, selon les sources qu'il choisit. Logique pure, testée sans Electron.
+ * Liste « à garder » : les objets dont le joueur a besoin pour ses quêtes, sa planque, selon les sources qu'il choisit. Logique pure, testée sans Electron.
  */
 import { computeMissing } from './compute.ts'
 import type { ItemTier } from './itemtier.ts'
 import { questStatus } from './quests.ts'
-import { chapterProgress, pathSteps } from './story/model.ts'
 import type { StoryChapter, StoryProgress } from './story/model.ts'
 import type { HideoutStation, Progress, Quest, QuestProgress } from './types.ts'
 
@@ -16,7 +14,7 @@ export interface KeepFilters {
   quests: 'off' | 'active' | 'available'
   /** Planque : prochain niveau de chaque zone, ou jusqu'au bout */
   hideout: 'off' | 'next' | 'all'
-  /** Histoire : chapitres commencés, ou tous ceux pas finis */
+  /** Sans effet (l'histoire ne fournit plus d'objets) : conservé pour les réglages déjà enregistrés */
   story: 'off' | 'started' | 'all'
   /** Quêtes et histoire limitées à une map (id tarkov.dev), null = toutes */
   map: string | null
@@ -65,11 +63,12 @@ export interface KeepInput {
   questProgress: QuestProgress
   stations: HideoutStation[]
   hideoutProgress: Progress
+  /** Sans effet (l'histoire ne fournit plus d'objets) */
   chapters: StoryChapter[]
   storyProgress: StoryProgress
   /** Nom et icône d'un objet par son id */
   item: (id: string) => ItemInfo | null
-  /** Id de l'objet nommé dans un texte de l'histoire, null si aucun ne correspond sûrement */
+  /** Sans effet (l'histoire ne fournit plus d'objets) */
   resolve: (name: string) => string | null
 }
 
@@ -78,18 +77,6 @@ const ACTION: Record<string, string> = {
   plantItem: 'à poser',
   mark: 'pour marquer'
 }
-
-/** « 3 disques durs du compartiment C-1 (trouvés en raid) » → quantité, nom, trouvé en raid */
-export function parseStoryItem(text: string): { count: number; name: string; fir: boolean } {
-  const fir = /trouv[ée]e?s? en raid/i.test(text)
-  const m = /^(\d+)\s+(.*)$/.exec(text.trim())
-  const rest = m ? m[2] : text.trim()
-  const name = rest.replace(/\s*\([^)]*\)\s*/g, ' ').trim()
-  return { count: m ? Number(m[1]) : 1, name, fir }
-}
-
-/** L'argent demandé par l'histoire n'est pas un objet à ramasser */
-const isMoney = (text: string): boolean => /\b(roubles|dollars|euros)\b|₽|\$|€/i.test(text)
 
 export function buildKeepList(input: KeepInput, f: KeepFilters): KeepEntry[] {
   const acc = new Map<string, KeepEntry>()
@@ -170,41 +157,6 @@ export function buildKeepList(input: KeepInput, f: KeepFilters): KeepEntry[] {
     }
   }
 
-  if (f.story !== 'off') {
-    const sp = input.storyProgress
-    const done = new Set(sp.done)
-    for (const c of input.chapters) {
-      const status = chapterProgress(c, sp).status
-      if (status === 'done' || (f.story === 'started' && status !== 'started')) continue
-      for (const s of pathSteps(c, sp.choices)) {
-        if (done.has(s.id) || !s.items?.length) continue
-        if (f.map && s.map !== f.map) continue
-        for (const text of s.items) {
-          if (isMoney(text)) continue
-          const { count, name, fir } = parseStoryItem(text)
-          const id = input.resolve(name)
-          const info = id ? input.item(id) : null
-          add(
-            id ?? `story:${normalizeKey(name)}`,
-            {
-              itemId: id,
-              name: info?.name ?? name.charAt(0).toUpperCase() + name.slice(1),
-              iconLink: info?.iconLink ?? null,
-              anyOf: 1
-            },
-            {
-              source: 'story',
-              label: `${c.name} : ${s.text}`,
-              count,
-              fir,
-              action: 'pour l’histoire'
-            }
-          )
-        }
-      }
-    }
-  }
-
   const order: Record<KeepSource, number> = { quests: 0, story: 1, hideout: 2 }
   return [...acc.values()].sort(
     (a, b) =>
@@ -214,13 +166,6 @@ export function buildKeepList(input: KeepInput, f: KeepFilters): KeepEntry[] {
       a.name.localeCompare(b.name, 'fr')
   )
 }
-
-const normalizeKey = (s: string): string =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
 
 /** Raisons de garder un objet précis (pour le raccourci prix) */
 export function keepReasonsFor(list: KeepEntry[], itemId: string): KeepReason[] {

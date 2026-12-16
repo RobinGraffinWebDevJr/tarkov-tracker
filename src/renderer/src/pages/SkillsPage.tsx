@@ -3,12 +3,9 @@ import { useMemo, useState } from 'react'
 import { Seg } from '../components/ui'
 import StaticDataNotice from '../components/StaticDataNotice'
 import {
-  HIDEOUT_MODIFIERS,
   LEVELING_SPEED,
   MASTERY_CATEGORIES,
-  MASTERY_RULES,
   SKILL_CATEGORIES,
-  SKILL_RULES,
   type SkillCategory
 } from '../../../shared/skills'
 import { ELITE_LEVEL, pointsBetween, searchSkills } from '../../../shared/skillcalc'
@@ -17,7 +14,7 @@ type Section = 'skills' | 'mastery' | 'leveling'
 
 const fold = (t: string): string => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-/** Compétences, maîtrise d'armes et règles de progression expliquées */
+/** Compétences (liens vers le wiki), maîtrise d'armes et calculs de points */
 export default function SkillsPage(): React.JSX.Element {
   const [section, setSection] = useState<Section>('skills')
   return (
@@ -41,8 +38,8 @@ export default function SkillsPage(): React.JSX.Element {
       {section === 'mastery' && <Mastery />}
       {section === 'leveling' && <Leveling />}
       <p className="muted">
-        Données du wiki Escape from Tarkov, traduites. Les chiffres peuvent changer avec les mises à
-        jour du jeu.
+        Noms officiels et seuils chiffrés (maîtrise, points par niveau). Pour les effets de chaque
+        compétence, ouvre sa page du wiki.
       </p>
     </div>
   )
@@ -51,7 +48,6 @@ export default function SkillsPage(): React.JSX.Element {
 function SkillList(): React.JSX.Element {
   const [text, setText] = useState('')
   const [category, setCategory] = useState<SkillCategory | 'all'>('all')
-  const [open, setOpen] = useState<string | null>(null)
   const shown = useMemo(() => searchSkills(text, category), [text, category])
   return (
     <>
@@ -59,7 +55,7 @@ function SkillList(): React.JSX.Element {
         <input
           type="search"
           value={text}
-          placeholder="Chercher une compétence ou un effet…"
+          placeholder="Chercher une compétence…"
           onChange={(e) => setText(e.target.value)}
         />
         <select
@@ -85,57 +81,16 @@ function SkillList(): React.JSX.Element {
             <h3>
               {c.name} <small className="muted">{c.text}</small>
             </h3>
-            {list.map((s) => (
-              <div key={s.id} className={`skill-card ${open === s.id ? 'open' : ''}`}>
-                <button className="skill-head" onClick={() => setOpen(open === s.id ? null : s.id)}>
-                  <strong>{s.name}</strong>
-                  <span className="muted">{s.summary}</span>
-                </button>
-                {open === s.id && (
-                  <div className="skill-body">
-                    {s.effects.length > 0 && (
-                      <>
-                        <h4>Effets</h4>
-                        <ul>
-                          {s.effects.map((e) => (
-                            <li key={e}>{e}</li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    {s.elite.length > 0 && (
-                      <>
-                        <h4>Niveau Élite (51)</h4>
-                        <ul>
-                          {s.elite.map((e) => (
-                            <li key={e}>{e}</li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    <h4>Comment la monter</h4>
-                    {s.raise.length === 0 ? (
-                      <p className="muted">Pas de détail connu.</p>
-                    ) : (
-                      <ul>
-                        {s.raise.map((e) => (
-                          <li key={e}>{e}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {s.quests.length > 0 && (
-                      <p className="muted">
-                        Quêtes qui donnent des points (noms du wiki, en anglais) :{' '}
-                        {s.quests.join(', ')}.
-                      </p>
-                    )}
-                    <a href={s.wiki} target="_blank" rel="noreferrer">
-                      Page du wiki
-                    </a>
-                  </div>
-                )}
-              </div>
-            ))}
+            <ul className="skill-rules">
+              {list.map((s) => (
+                <li key={s.id}>
+                  <strong>{s.name}</strong>{' '}
+                  <a href={s.wiki} target="_blank" rel="noreferrer">
+                    Voir sur le wiki ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
           </section>
         )
       })}
@@ -148,11 +103,6 @@ function Mastery(): React.JSX.Element {
   const q = fold(text.trim())
   return (
     <>
-      <ul className="skill-rules">
-        {MASTERY_RULES.map((r) => (
-          <li key={r}>{r}</li>
-        ))}
-      </ul>
       <div className="toolbar">
         <input
           type="search"
@@ -197,11 +147,6 @@ function Leveling(): React.JSX.Element {
   const [to, setTo] = useState(ELITE_LEVEL)
   return (
     <>
-      <ul className="skill-rules">
-        {SKILL_RULES.map((r) => (
-          <li key={r}>{r}</li>
-        ))}
-      </ul>
       <section>
         <h3>Calculateur de points</h3>
         <div className="toolbar">
@@ -230,10 +175,7 @@ function Leveling(): React.JSX.Element {
       </section>
       <section>
         <h3>Vitesse de progression dans un raid</h3>
-        <p className="muted">
-          Chaque compétence progresse plus lentement à mesure que tu y gagnes des points dans le
-          même raid. Le rythme revient à 100 % après 200 secondes sans point.
-        </p>
+        <p className="muted">Rythme de progression selon les points déjà gagnés dans le raid.</p>
         <table className="mastery-table">
           <tbody>
             {LEVELING_SPEED.map((l) => (
@@ -244,14 +186,6 @@ function Leveling(): React.JSX.Element {
             ))}
           </tbody>
         </table>
-      </section>
-      <section>
-        <h3>Planque</h3>
-        <ul className="skill-rules">
-          {HIDEOUT_MODIFIERS.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
       </section>
     </>
   )

@@ -35,13 +35,13 @@ export const HINTS: Hint[] = [
     id: 'story',
     tab: 'story',
     title: 'Histoire',
-    text: 'Les chapitres, leurs choix et les fins encore possibles. Coche les étapes faites : elles s’affichent ensuite sur les cartes.'
+    text: 'Les 10 chapitres de l’histoire, avec un lien vers le wiki pour le détail. Coche les chapitres terminés ; les lieux des autres sont repérables sur les cartes.'
   },
   {
     id: 'skills',
     tab: 'skills',
     title: 'Compétences',
-    text: 'Ce que fait chaque compétence, comment la monter, et la maîtrise des armes.'
+    text: 'La liste des compétences (avec lien vers le wiki), la maîtrise des armes et le calculateur de points.'
   },
   {
     id: 'hideout',
@@ -53,7 +53,7 @@ export const HINTS: Hint[] = [
     id: 'maps',
     tab: 'maps',
     title: 'Maps',
-    text: 'Extracts, transits, boss, quêtes et histoire. Coche les calques voulus ; « Mon spawn » puis un clic trace ta route. « Niveau » change d’étage.'
+    text: 'Extracts, transits, boss, quêtes et lieux d’histoire. Coche les calques voulus ; « Mon spawn » puis un clic trace ta route. « Niveau » change d’étage.'
   },
   {
     id: 'maps-position',
@@ -71,7 +71,7 @@ export const HINTS: Hint[] = [
     id: 'keep',
     tab: 'keep',
     title: 'À garder',
-    text: 'Les objets à ne pas vendre, pour tes quêtes, ta planque et l’histoire.'
+    text: 'Les objets à ne pas vendre, pour tes quêtes et ta planque.'
   },
   {
     id: 'loot',

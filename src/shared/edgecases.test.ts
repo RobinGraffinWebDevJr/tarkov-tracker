@@ -8,8 +8,6 @@ import { evaluateAlerts } from './pricealerts.ts'
 import { buildIndex, levenshtein, matchItem, similarity, type PriceItem } from './pricecheck.ts'
 import { objectiveNeeds } from './questneeds.ts'
 import { questMaps } from './quests.ts'
-import { reachableEndings, condMet } from './story/model.ts'
-import type { StoryBlock, StoryChapter } from './story/model.ts'
 import { emptyStoryProgress } from './story/model.ts'
 import { isNewer } from './version.ts'
 import type { Quest, QuestObjective, QuestProgress } from './types.ts'
@@ -152,27 +150,6 @@ test('à garder : quantité 1 par défaut, action et nom de secours', () => {
   assert.equal(list[0].name, 'objectif o')
   assert.equal(list[0].reasons[0].action, 'pour la quête')
   assert.deepEqual(keepReasonsFor(list, 'absent'), [])
-})
-
-test('histoire : condition « any » et bloc conditionnel non rempli', () => {
-  assert.equal(
-    condMet(
-      {
-        any: [
-          { choice: 'c', is: 'x' },
-          { choice: 'c', is: 'y' }
-        ]
-      },
-      { c: 'y' }
-    ),
-    true
-  )
-  assert.equal(condMet({ any: [{ choice: 'c', is: 'x' }] }, { c: 'y' }), false)
-  const blocks: StoryBlock[] = [
-    { kind: 'when', id: 'w', label: '', when: { choice: 'c', is: 'x' }, blocks: [] }
-  ] as unknown as StoryBlock[]
-  const chapter = { id: 'ch', blocks } as unknown as StoryChapter
-  assert.deepEqual(reachableEndings(chapter, { c: 'autre' }), [])
 })
 
 test('calculs : tri avec plusieurs coûts inconnus, palier sans dégâts, alerte déjà envoyée, versions', () => {

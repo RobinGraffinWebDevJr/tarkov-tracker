@@ -24,12 +24,12 @@ export function pointsBetween(from: number, to: number): number {
 
 const fold = (t: string): string => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-/** Compétences dont le nom, le résumé ou les effets contiennent le texte, dans une catégorie */
+/** Compétences dont le nom contient le texte, dans une catégorie */
 export function searchSkills(text: string, category: SkillCategory | 'all' = 'all'): Skill[] {
   const q = fold(text.trim())
   return SKILLS.filter((s) => {
     if (category !== 'all' && s.category !== category) return false
     if (!q) return true
-    return fold([s.name, s.summary, ...s.effects, ...s.elite].join(' ')).includes(q)
+    return fold(s.name).includes(q)
   })
 }

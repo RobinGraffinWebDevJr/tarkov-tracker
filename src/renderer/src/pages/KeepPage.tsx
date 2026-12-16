@@ -45,7 +45,7 @@ export default function KeepPage(): React.JSX.Element {
         setList(l)
         setError(null)
       })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => alive && setError(errorText(e)))
     return () => {
       alive = false
     }
@@ -90,17 +90,6 @@ export default function KeepPage(): React.JSX.Element {
           </select>
         </label>
         <label>
-          Histoire
-          <select
-            value={f.story}
-            onChange={(e) => set({ story: e.target.value as KeepFilters['story'] })}
-          >
-            <option value="started">chapitres commencés</option>
-            <option value="all">tous les chapitres pas finis</option>
-            <option value="off">non</option>
-          </select>
-        </label>
-        <label>
           Map
           <select value={f.map ?? ''} onChange={(e) => set({ map: e.target.value || null })}>
             <option value="">toutes</option>
@@ -131,7 +120,9 @@ export default function KeepPage(): React.JSX.Element {
       {error && <Banner>{error}</Banner>}
 
       {!list ? (
-        <p className="muted">Chargement…</p>
+        error ? null : (
+          <p className="muted">Chargement…</p>
+        )
       ) : shown.length === 0 ? (
         <p className="muted">
           Rien à garder avec ces filtres. Les quêtes comptent quand elles sont « en cours » dans

@@ -67,11 +67,10 @@ s'affichent ensuite dans l'onglet Quêtes.
 
 - Choisis une carte : extracts PMC, Scav et co-op, transits, boss. **À l'ouverture, seuls les
   extracts sont cochés** : coche toi-même les transits, les quêtes ou l'histoire. Ouverte depuis une
-  quête ou une étape, la carte affiche d'office ce calque.
+  quête ou un lieu d'histoire, la carte affiche d'office ce calque.
 - **Quêtes sur cette map** : les quêtes « en cours » y sont affichées. Tu peux ajouter d'autres
   quêtes que tu comptes faire, elles sont mémorisées par mode de jeu.
-- **Histoire** : les étapes de l'histoire placées sur la carte. Les étapes dont la position n'est
-  pas connue restent dans la liste avec leur description.
+- **Histoire** : les lieux des chapitres pas encore faits, placés sur la carte (position mesurée).
 - **Vue détaillée** : sur Customs, Usine, Réserve, Littoral, Forêt, Échangeur et Point zéro, la carte
   s'affiche en vue de dessus réaliste (rez-de-chaussée, tuiles tarkov.dev). Le bouton **Vue schéma**
   revient au plan dessiné, qui montre les limites et les zones dangereuses. Rues, Phare et Terminal
@@ -79,8 +78,8 @@ s'affichent ensuite dans l'onglet Quêtes.
 - Molette pour zoomer, glisser pour déplacer, double-clic pour recentrer, bouton **Plein écran**.
   En plein écran, **Masquer le panneau** replie la colonne de droite (le choix est gardé).
 - Cliquer un repère de quête met en évidence tout l'objectif.
-- Les étapes de l'histoire sans coordonnée publiée peuvent avoir un repère **approximatif** (cercle
-  en pointillés) : il montre une zone estimée, pas l'emplacement exact.
+- Certains lieux d'histoire ont un repère **approximatif** (cercle en pointillés) : il montre une
+  zone estimée, pas l'emplacement exact.
 
 ### Ta position par capture d'écran
 
@@ -189,26 +188,16 @@ de ton équipement ni de l'ordre idéal dans chaque map.
 
 ## Histoire
 
-Les chapitres d'histoire, leurs étapes, leurs choix et leurs conséquences. L'arbre du chapitre final
-(« Le ticket ») montre quelles fins restent possibles selon tes choix. Coche les étapes faites :
-un chapitre est « en cours » dès qu'une de ses étapes est cochée, et ses étapes s'affichent alors
-sur les cartes.
-
-### Les quatre fins
-
-| Fin       | Ce qu'il faut                                                                                       |
-| --------- | --------------------------------------------------------------------------------------------------- |
-| Sauveur   | Badge reprogrammé avec les codes de M. Kerman + conteneur Alpha-1 avec les preuves.                 |
-| Débiteur  | Badge au nom inconnu donné par Lightkeeper.                                                         |
-| Survivant | Lettre de Prapor pour le poste de contrôle du port (300 ou 500 millions de roubles remis à Prapor). |
-| Sombré    | Badge reprogrammé avec les codes de Prapor.                                                         |
-
-Le détail complet des étapes est dans l'onglet Histoire.
+Les 10 chapitres de l'histoire : nom officiel français, maps concernées et lien « Voir sur le
+wiki » vers la page de chaque chapitre (le détail des étapes et des choix s'y lit, pas dans
+l'appli). Coche un chapitre quand tu l'as terminé en jeu : la progression est un simple fait / pas
+fait par chapitre. Les lieux repérés d'un chapitre (positions mesurées) se voient sur les cartes
+tant que le chapitre n'est pas coché.
 
 ## À garder
 
 Les objets à ne pas vendre, regroupés par objet avec le nombre nécessaire. Choisis les sources
-(quêtes, planque, histoire) et leur étendue. « FIR » signale un objet à trouver en raid.
+(quêtes, planque) et leur étendue. « FIR » signale un objet à trouver en raid.
 
 ## Prix : raccourci en jeu
 
@@ -239,15 +228,14 @@ alertes sont gardées par mode (PvP ou PvE) et **rien n'est vérifié tant qu'il
 L'onglet **Compétences** explique le système de compétences du jeu, sans rien lire du jeu :
 
 - **Compétences** : les 35 compétences par catégorie (physiques dont le métabolisme, combat,
-  pratiques, mentales). Clique sur une carte pour voir ses effets par niveau, ce qu'elle débloque
-  au niveau Élite, comment gagner des points et les quêtes qui aident. La recherche trouve aussi
-  un effet (« recul », « fouille »…).
+  pratiques, mentales), avec leur nom officiel français et un lien « Voir sur le wiki » vers la
+  page de chacune (effets et façon de la monter y sont décrits).
 - **Maîtrise d'armes** : l'EXP à atteindre pour les niveaux de maîtrise 2 et 3 de chaque arme, avec
   recherche par nom.
-- **Progression** : règles (niveau Élite = 51, points par niveau), vitesse de progression dans un
-  raid, bonus de la planque et calculateur de points entre deux niveaux.
+- **Progression** : calculateur de points entre deux niveaux (niveau Élite = 51) et vitesse de
+  progression dans un raid.
 
-Les données viennent du wiki Escape from Tarkov, traduites ; elles peuvent changer avec le jeu.
+Les noms et seuils viennent de tarkov.dev et du jeu ; ils peuvent changer avec les mises à jour.
 
 ## Classes des objets
 
@@ -340,8 +328,12 @@ approuvé par Battlestate Games.
 
 - Données de jeu, icônes et portraits : [tarkov.dev](https://tarkov.dev).
 - Cartes : [the-hideout](https://github.com/the-hideout/tarkov-dev-svg-maps), licence CC BY-NC-SA 4.0.
-- Histoire et compétences : d'après le [wiki Escape from Tarkov](https://escapefromtarkov.fandom.com),
-  licence CC BY-NC-SA.
+  Elles ne sont pas livrées avec l'appli : elles sont téléchargées à l'exécution, pour un usage non
+  commercial.
+- Histoire et compétences : l'appli ne recopie aucun texte du wiki Escape from Tarkov ; elle renvoie
+  vers ses pages par des liens.
+
+Détail des licences : `THIRD_PARTY_NOTICES.md`.
 
 ## Mises à jour
 

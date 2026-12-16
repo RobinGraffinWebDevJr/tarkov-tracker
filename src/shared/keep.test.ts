@@ -1,8 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildKeepList, keepReasonsFor, parseStoryItem, type KeepInput } from './keep.ts'
+import { buildKeepList, keepReasonsFor, type KeepInput } from './keep.ts'
 import { emptyStoryProgress } from './story/model.ts'
-import type { StoryChapter } from './story/model.ts'
 import type { Quest, QuestObjective } from './types.ts'
 
 const obj = (id: string, p: Partial<QuestObjective>): QuestObjective => ({
@@ -28,33 +27,6 @@ const quest = (id: string, objectives: QuestObjective[], p: Partial<Quest> = {})
   objectives,
   ...p
 })
-
-const chapter: StoryChapter = {
-  id: 'ch',
-  name: 'Chapitre',
-  nameEn: 'Chapter',
-  order: 1,
-  summary: '',
-  start: '',
-  maps: ['woods'],
-  wiki: '',
-  blocks: [
-    {
-      kind: 'steps',
-      id: 'ch.b',
-      title: 'Bloc',
-      steps: [
-        { id: 'ch.a', text: 'Étape A' },
-        {
-          id: 'ch.give',
-          text: 'Remettre les disques',
-          map: 'woods',
-          items: ['3 disques durs (trouvés en raid)', '250 000 roubles', 'Objet inconnu']
-        }
-      ]
-    }
-  ]
-}
 
 const NAMES: Record<string, string> = {
   gpu: 'Carte graphique',
@@ -122,24 +94,11 @@ const input = (over: Partial<KeepInput> = {}): KeepInput => ({
     }
   ],
   hideoutProgress: { stationLevels: {}, inventory: { bolts: 1 } },
-  chapters: [chapter],
-  storyProgress: { ...emptyStoryProgress(), done: ['ch.a'] },
+  chapters: [],
+  storyProgress: emptyStoryProgress(),
   item: (id) => (NAMES[id] ? { name: NAMES[id], iconLink: null } : null),
   resolve: (name) => (name === 'disques durs' ? 'hdd' : null),
   ...over
-})
-
-test('parseStoryItem : quantité, nom sans parenthèses, trouvé en raid', () => {
-  assert.deepEqual(parseStoryItem('3 disques durs du compartiment C-1 (trouvés en raid)'), {
-    count: 3,
-    name: 'disques durs du compartiment C-1',
-    fir: true
-  })
-  assert.deepEqual(parseStoryItem('Clé USB sécurisée'), {
-    count: 1,
-    name: 'Clé USB sécurisée',
-    fir: false
-  })
 })
 
 test('quêtes en cours : objets cumulés avec la planque, facultatifs et verrouillées ignorés', () => {
@@ -176,14 +135,14 @@ test('planque jusqu’au bout : inventaire déduit', () => {
   assert.equal(list.find((e) => e.itemId === 'bolts')?.count, 3)
 })
 
-test('filtre de map : quête de la map, objectif posé sur la map, étape de l’histoire', () => {
+test('filtre de map : quête de la map, objectif posé sur la map, quête sans position', () => {
   const woods = buildKeepList(input(), {
     quests: 'active',
     hideout: 'off',
     story: 'started',
     map: 'woods'
   })
-  assert.deepEqual(woods.map((e) => e.key).sort(), ['hdd', 'ms2000', 'story:objet-inconnu'])
+  assert.deepEqual(woods.map((e) => e.key).sort(), ['ms2000'])
   const customs = buildKeepList(input(), {
     quests: 'active',
     hideout: 'off',
@@ -194,28 +153,6 @@ test('filtre de map : quête de la map, objectif posé sur la map, étape de l�
     customs.map((e) => e.key),
     ['gpu']
   )
-})
-
-test('histoire : étapes à faire des chapitres commencés, argent ignoré, objet non reconnu gardé en texte', () => {
-  const list = buildKeepList(input(), {
-    quests: 'off',
-    hideout: 'off',
-    story: 'started',
-    map: null
-  })
-  const hdd = list.find((e) => e.itemId === 'hdd')!
-  assert.equal(hdd.count, 3)
-  assert.equal(hdd.fir, true)
-  assert.equal(hdd.name, 'Disque dur')
-  assert.ok(!list.some((e) => /roubles/.test(e.name)))
-  assert.ok(list.some((e) => e.key === 'story:objet-inconnu' && e.itemId === null))
-  const notStarted = buildKeepList(input({ storyProgress: emptyStoryProgress() }), {
-    quests: 'off',
-    hideout: 'off',
-    story: 'started',
-    map: null
-  })
-  assert.equal(notStarted.length, 0, 'chapitre pas commencé')
 })
 
 test('quêtes disponibles en plus des quêtes en cours', () => {

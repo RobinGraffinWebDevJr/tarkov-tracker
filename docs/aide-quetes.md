@@ -1,6 +1,11 @@
 # Aide aux quêtes (histoire) sans quitter le tracker : réflexion
 
-Statut : **idée à approfondir plus tard**, rien n'est implémenté. Document rédigé le 25/11/2026.
+Statut : **réflexion du 25/11/2026, partiellement réalisée**. Réalisé depuis : la carte avec les
+zones des objectifs (option D, onglet Maps) et, pour quelques quêtes, des images légendées que le
+joueur dépose lui-même dans `Documents\Tarkov Tracker\images-quetes` (le dépôt ne contient aucune
+image ni aucun texte du wiki, seulement le lien vers la page ; voir `src/main/questmedia.ts`).
+**Non réalisé et abandonné** : afficher du contenu du wiki dans l'appli (options C et E), à cause de
+la licence CC BY-NC-SA. Le reste du document est conservé comme archive de la réflexion.
 
 ## Ce que l'on veut
 
@@ -18,7 +23,7 @@ déléguée à Fandom, le joueur quitte le tracker.
 ## Ce qui est déjà disponible sans Fandom (vérifié)
 
 Source : tarkov.dev (`https://json.tarkov.dev/{mode}/tasks`, `maps`) et son dépôt
-`the-hideout/tarkov-dev` (licence **MIT**, actif).
+`the-hideout/tarkov-dev` (code sous licence **MIT**, actif ; les données de jeu n'ont pas de licence connue et les **SVG de cartes** `tarkov-dev-svg-maps` sont en **CC BY-NC-SA 4.0**, téléchargés à l'exécution et non livrés).
 
 - 499 quêtes PvE, 1 384 objectifs, textes en français.
 - **429 objectifs ont une zone** avec position, taille et contour en coordonnées du jeu.
@@ -56,13 +61,13 @@ Non vérifié (à tester avant de s'engager) :
 
 ## Options
 
-| Option | Idée | Avantages | Limites |
-|---|---|---|---|
-| A. Lien externe (actuel) | « Page du wiki » ouvre Fandom | Aucun souci de licence, rien à maintenir | Le joueur quitte le tracker |
-| B. Page du wiki intégrée | Afficher la page Fandom dans une fenêtre du tracker | Aucun contenu copié | À tester : le site peut interdire l'intégration (en-têtes), pubs et défi Cloudflare dans la fenêtre ; ce n'est pas une vraie intégration |
-| C. Contenu du wiki via l'API, à la demande | Pour une quête donnée, récupérer texte et images par l'API, les afficher et les garder en cache | Ce que tu décris : dans le tracker, seulement les quêtes utiles | Licence CC BY-NC-SA (non commercial, attribution, partage à l'identique) ; images à vérifier une par une ; risque de blocage Cloudflare ; contenu à nettoyer (le wikitexte n'est pas de l'HTML propre) |
-| D. Contenu maison | Nos propres cartes et marqueurs (données tarkov.dev, MIT), nos propres textes d'aide | Aucun risque de licence ni de blocage, fonctionne hors ligne | Pas de captures « où chercher » : on a la position, pas le commentaire d'un joueur |
-| E. Hybride (recommandé à étudier) | D en base (carte + position + objectifs), puis pour chaque quête un bouton « Voir l'aide du wiki » qui affiche le texte et les images par l'API **à la demande**, avec attribution et lien vers la page d'origine | Meilleure expérience, peu de stockage, la source est toujours citée | Cumule les limites de C ; doit rester non commercial |
+| Option                                     | Idée                                                                                                                                                                                                              | Avantages                                                           | Limites                                                                                                                                                                                                |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Lien externe (actuel)                   | « Page du wiki » ouvre Fandom                                                                                                                                                                                     | Aucun souci de licence, rien à maintenir                            | Le joueur quitte le tracker                                                                                                                                                                            |
+| B. Page du wiki intégrée                   | Afficher la page Fandom dans une fenêtre du tracker                                                                                                                                                               | Aucun contenu copié                                                 | À tester : le site peut interdire l'intégration (en-têtes), pubs et défi Cloudflare dans la fenêtre ; ce n'est pas une vraie intégration                                                               |
+| C. Contenu du wiki via l'API, à la demande | Pour une quête donnée, récupérer texte et images par l'API, les afficher et les garder en cache                                                                                                                   | Ce que tu décris : dans le tracker, seulement les quêtes utiles     | Licence CC BY-NC-SA (non commercial, attribution, partage à l'identique) ; images à vérifier une par une ; risque de blocage Cloudflare ; contenu à nettoyer (le wikitexte n'est pas de l'HTML propre) |
+| D. Contenu maison                          | Nos propres cartes et marqueurs (données tarkov.dev ; cartes SVG en CC BY-NC-SA 4.0, téléchargées à l'exécution), nos propres textes d'aide                                                                       | Aucun risque de licence ni de blocage, fonctionne hors ligne        | Pas de captures « où chercher » : on a la position, pas le commentaire d'un joueur                                                                                                                     |
+| E. Hybride (recommandé à étudier)          | D en base (carte + position + objectifs), puis pour chaque quête un bouton « Voir l'aide du wiki » qui affiche le texte et les images par l'API **à la demande**, avec attribution et lien vers la page d'origine | Meilleure expérience, peu de stockage, la source est toujours citée | Cumule les limites de C ; doit rester non commercial                                                                                                                                                   |
 
 ## Recommandation provisoire
 
