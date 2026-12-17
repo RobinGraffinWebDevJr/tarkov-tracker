@@ -321,6 +321,23 @@ En bas du menu, « Signaler un bug » ouvre une nouvelle issue sur GitHub (compt
 avec la version de l'appli et ton système. GitHub t'envoie un e-mail quand elle est traitée. Tu peux
 aussi noter son numéro dans « Mes signalements » : l'appli t'indique au lancement si elle est résolue.
 
+## Ce qui se met à jour tout seul, et ce qui vieillit
+
+Les données de l'appli n'ont pas toutes la même fraîcheur :
+
+- **Dynamique en ligne** : prix, quêtes, cartes, loot et clés viennent de tarkov.dev et se
+  renouvellent seuls (de 15 minutes à quelques jours selon la donnée). Hors ligne, l'appli montre sa
+  dernière copie.
+- **Statique** : les compétences, les chapitres et lieux de l'histoire, les classes d'armure et la
+  pose des cartes sont écrits dans l'appli. Ils peuvent prendre du retard après un patch, et un
+  bandeau le signale sur Compétences et Histoire.
+- **Lue sur ton PC** : tes quêtes, raids et ventes ne sont lus dans les logs du jeu que si tu actives
+  le suivi automatique.
+- **Saisie par toi** : ta progression, tes alertes et tes réglages restent sur ton disque.
+
+Le tableau complet, fonction par fonction, est
+[ici](https://github.com/RobinGraffinWebDevJr/tarkov-tracker/blob/main/docs/statique-dynamique.md).
+
 ## Sources et crédits
 
 Escape from Tarkov et ses contenus appartiennent à Battlestate Games. Ce projet n'est ni affilié ni

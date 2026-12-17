@@ -41,6 +41,9 @@ direct pendant un raid, historique des raids (map, durée, attente, transits, é
 départ), problèmes réseau et de chargement expliqués, gains réels des quêtes et ventes au marché
 aux puces. Tout reste sur ta machine, sans pseudo, identifiant de compte en clair ni IP. Il est **expérimental**.
 
+Ce qui est fixe, ce qui se met à jour tout seul et ce qui vient de ton PC, fonction par fonction :
+[docs/statique-dynamique.md](docs/statique-dynamique.md).
+
 État détaillé, architecture, mesures et prochaines étapes : [`docs/etat-du-projet.md`](docs/etat-du-projet.md).
 
 ## Installation

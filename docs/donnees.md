@@ -46,4 +46,5 @@ dans l'appli. L'appli affiche seulement celles que tu enregistres toi-même dans
 `images-quetes`.
 
 Les données écrites à la main (compétences, histoire, positions…) et leur contrôle sont décrites
-dans [donnees-statiques.md](donnees-statiques.md).
+dans [donnees-statiques.md](donnees-statiques.md). Le tableau de ce qui est fixe et de ce qui se met
+à jour, fonction par fonction, est dans [statique-dynamique.md](statique-dynamique.md).
